@@ -1,0 +1,43 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Voicra Web Routes
+|--------------------------------------------------------------------------
+*/
+
+// Public pages
+Route::view('/', 'welcome')->name('home');
+Route::view('/pricing', 'pricing')->name('pricing');
+Route::view('/ethics', 'ethics')->name('ethics');
+
+// Auth
+Route::middleware('guest')->group(function () {
+    Route::get('/login', \App\Livewire\Auth\Login::class)->name('login');
+    Route::get('/register', \App\Livewire\Auth\Register::class)->name('register');
+});
+
+Route::post('/logout', function (\Illuminate\Http\Request $request) {
+    \Illuminate\Support\Facades\Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+    return redirect('/');
+})->name('logout')->middleware('auth');
+
+// Authenticated Livewire pages
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Dashboard
+    Route::get('/dashboard', \App\Livewire\PersonaDashboard::class)->name('dashboard');
+
+    // Onboarding wizard
+    Route::get('/onboarding/create', \App\Livewire\Onboarding\CreateMemorial::class)->name('onboarding.create');
+    Route::get('/onboarding/{personaId}/voice', \App\Livewire\Onboarding\ShareVoice::class)->name('onboarding.voice');
+    Route::get('/onboarding/{personaId}/words', \App\Livewire\Onboarding\ShareWords::class)->name('onboarding.words');
+    Route::get('/onboarding/{personaId}/consent', \App\Livewire\Onboarding\ConsentEthics::class)->name('onboarding.consent');
+    Route::get('/onboarding/{personaId}/building', \App\Livewire\Onboarding\BuildingMemorial::class)->name('onboarding.building');
+
+    // Conversation
+    Route::get('/chat/{personaId}', \App\Livewire\ConversationChat::class)->name('chat');
+});

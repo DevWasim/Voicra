@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\AudioSample;
+use App\Services\WhisperService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class TranscribeAudioJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 3;
+    public int $timeout = 600;
+
+    public function __construct(
+        private AudioSample $audioSample
+    ) {
+        $this->onQueue('transcription');
+    }
+
+    public function handle(WhisperService $whisper): void
+    {
+        Log::info("TranscribeAudioJob: Starting", ['sample_id' => $this->audioSample->id]);
+
+        try {
+            // Download audio from Minio to temp file
+            $content = Storage::disk('s3')->get($this->audioSample->storage_path);
+            $tempPath = tempnam(sys_get_temp_dir(), 'voicra_audio_');
+            file_put_contents($tempPath, $content);
+
+            // Send to Whisper container
+            $result = $whisper->transcribe($tempPath, $this->audioSample->original_filename);
+
+            // Quality check
+            $confidence = $result['confidence'] ?? 0;
+            $duration = $result['duration'] ?? 0;
+            $minConfidence = config('voicra.whisper.min_confidence', 0.72);
+            $minDuration = config('voicra.whisper.min_duration', 45);
+
+            $qualityScore = 'clean';
+            if ($duration < $minDuration) {
+                $qualityScore = 'too_short';
+            } elseif ($confidence < $minConfidence) {
+                $qualityScore = 'noisy';
+            }
+
+            $this->audioSample->update([
+                'transcription_text' => $result['text'] ?? '',
+                'whisper_confidence' => $confidence,
+                'duration_seconds' => $duration,
+                'quality_score' => $qualityScore,
+                'status' => ($qualityScore === 'clean') ? 'transcribed' : 'failed',
+                'error_message' => ($qualityScore !== 'clean')
+                    ? "Audio quality check failed: {$qualityScore}. " .
+                      ($qualityScore === 'too_short'
+                          ? "Duration {$duration}s is below minimum {$minDuration}s. Please upload a longer recording."
+                          : "Confidence {$confidence} is below minimum {$minConfidence}. Please upload cleaner audio without background noise.")
+                    : null,
+            ]);
+
+            Log::info("TranscribeAudioJob: Complete", [
+                'sample_id' => $this->audioSample->id,
+                'quality' => $qualityScore,
+                'confidence' => $confidence,
+                'duration' => $duration,
+            ]);
+        } catch (\Exception $e) {
+            $this->audioSample->update([
+                'status' => 'failed',
+                'error_message' => "Transcription error: {$e->getMessage()}",
+            ]);
+            throw $e;
+        } finally {
+            if (isset($tempPath) && file_exists($tempPath)) {
+                unlink($tempPath);
+            }
+        }
+    }
+}

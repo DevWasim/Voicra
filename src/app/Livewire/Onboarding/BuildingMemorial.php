@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Livewire\Onboarding;
+
+use App\Jobs\CloneVoiceJob;
+use App\Jobs\GeneratePersonalitySummaryJob;
+use App\Models\Persona;
+use Livewire\Component;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * Step 5: Building Your Memorial — live progress screen with polling.
+ */
+class BuildingMemorial extends Component
+{
+    public Persona $persona;
+    public array $progress = [];
+    public bool $isReady = false;
+
+    public function mount(string $personaId): void
+    {
+        $this->persona = Persona::forUser(Auth::id())->findOrFail($personaId);
+
+        // Kick off build if not already processing
+        if ($this->persona->status === 'draft') {
+            $this->persona->update(['status' => 'processing']);
+
+            if ($this->persona->audioSamples()->where('status', 'transcribed')->exists()) {
+                CloneVoiceJob::dispatch($this->persona);
+            }
+
+            if ($this->persona->memoryChunks()->exists()) {
+                GeneratePersonalitySummaryJob::dispatch($this->persona);
+            }
+        }
+
+        $this->checkProgress();
+    }
+
+    public function checkProgress(): void
+    {
+        $this->persona->refresh();
+
+        $audioSamples = $this->persona->audioSamples;
+        $hasAudio = $audioSamples->isNotEmpty();
+        $memoryCount = $this->persona->memoryChunks()->count();
+        $hasMemories = $memoryCount > 0;
+
+        $this->progress = [
+            'voice_cloning' => [
+                'label' => 'Voice Cloning (ElevenLabs)',
+                'status' => !$hasAudio ? 'skipped'
+                    : ($this->persona->eleven_voice_id ? 'complete' : 'processing'),
+                'detail' => $this->persona->eleven_voice_id ? 'Voice ready' : ($hasAudio ? 'Cloning voice...' : 'No audio uploaded'),
+            ],
+            'memory_processing' => [
+                'label' => 'Memory Processing (Whisper + Embeddings)',
+                'status' => !$hasMemories ? 'skipped' : 'complete',
+                'detail' => $hasMemories ? "{$memoryCount} memories indexed" : 'No memories uploaded — you can add them later',
+            ],
+            'personality_analysis' => [
+                'label' => 'Personality Analysis (Claude)',
+                'status' => !$hasMemories ? 'skipped'
+                    : ($this->persona->personality_summary ? 'complete' : 'processing'),
+                'detail' => $this->persona->personality_summary
+                    ? 'Personality profile ready'
+                    : (!$hasMemories ? 'Needs memories to analyze' : 'Analyzing personality...'),
+            ],
+            'confidence_score' => [
+                'label' => 'Confidence Score',
+                'status' => !$hasMemories ? 'skipped'
+                    : ($memoryCount > 5 ? 'complete' : 'processing'),
+                'detail' => !$hasMemories ? 'Add memories to improve accuracy'
+                    : ($memoryCount > 5 ? 'Retrieval quality: Good' : 'Building confidence baseline...'),
+            ],
+        ];
+
+        // Check if all actionable steps are done (skipped counts as done)
+        $allStepsDone = collect($this->progress)->every(
+            fn ($step) => in_array($step['status'], ['complete', 'skipped'])
+        );
+
+        if ($allStepsDone && $this->persona->status !== 'ready') {
+            $this->persona->update(['status' => 'ready']);
+            $this->isReady = true;
+        } elseif ($this->persona->status === 'ready') {
+            $this->isReady = true;
+        }
+    }
+
+    public function startConversation(): void
+    {
+        $this->redirect(route('chat', ['personaId' => $this->persona->id]));
+    }
+
+    public function render()
+    {
+        $this->checkProgress();
+        return view('livewire.onboarding.building-memorial')->layout('components.layouts.app');
+    }
+}

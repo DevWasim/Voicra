@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Persona extends Model
+{
+    use HasFactory, HasUuids, SoftDeletes;
+
+    protected $fillable = [
+        'user_id',
+        'name',
+        'relationship',
+        'date_of_birth',
+        'date_of_death',
+        'profile_photo_path',
+        'eleven_voice_id',
+        'embedding_model',
+        'personality_summary',
+        'memory_confidence_threshold',
+        'consent_verified',
+        'consent_verified_at',
+        'status',
+        'deceased_phone',
+        'deceased_display_name',
+    ];
+
+    protected $casts = [
+        'date_of_birth' => 'date',
+        'date_of_death' => 'date',
+        'memory_confidence_threshold' => 'float',
+        'consent_verified' => 'boolean',
+        'consent_verified_at' => 'datetime',
+    ];
+
+    // ─── Relationships ──────────────────────────────────
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function memoryChunks(): HasMany
+    {
+        return $this->hasMany(MemoryChunk::class);
+    }
+
+    public function audioSamples(): HasMany
+    {
+        return $this->hasMany(AudioSample::class);
+    }
+
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    public function consentVerification(): HasOne
+    {
+        return $this->hasOne(ConsentVerification::class);
+    }
+
+    // ─── Scopes ─────────────────────────────────────────
+
+    public function scopeReady($query)
+    {
+        return $query->where('status', 'ready');
+    }
+
+    public function scopeForUser($query, int $userId)
+    {
+        return $query->where('user_id', $userId);
+    }
+
+    // ─── Helpers ────────────────────────────────────────
+
+    public function isReady(): bool
+    {
+        return $this->status === 'ready';
+    }
+
+    public function hasVoice(): bool
+    {
+        return !empty($this->eleven_voice_id);
+    }
+
+    public function hasConsent(): bool
+    {
+        return $this->consent_verified && $this->consent_verified_at !== null;
+    }
+
+    public function getMemoryChunkCount(): int
+    {
+        return $this->memoryChunks()->count();
+    }
+
+    public function getTranscribedAudioCount(): int
+    {
+        return $this->audioSamples()->where('status', 'transcribed')->count();
+    }
+
+    /**
+     * Check if the persona matches a given sender name or phone number.
+     */
+    public function matchesSender(string $sender): bool
+    {
+        $sender = trim(strtolower($sender));
+        $matches = [
+            strtolower($this->name ?? ''),
+            strtolower($this->deceased_display_name ?? ''),
+            strtolower($this->deceased_phone ?? ''),
+        ];
+
+        return in_array($sender, array_filter($matches));
+    }
+}
