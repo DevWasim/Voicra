@@ -33,6 +33,11 @@ class EmbeddingService
      */
     public function embed(string $text): array
     {
+        if (!$this->apiKey || str_contains($this->apiKey, 'your-openai')) {
+            Log::info('EmbeddingService: Using mock embedding (no API key)');
+            return array_fill(0, 1536, 0.0);
+        }
+
         $response = Http::withHeaders([
             'Authorization' => "Bearer {$this->apiKey}",
             'Content-Type' => 'application/json',

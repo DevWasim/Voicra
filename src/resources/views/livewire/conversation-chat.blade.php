@@ -49,7 +49,7 @@
         <div class="persona-avatar-container">
             <div class="persona-avatar breathing">
                 @if($persona->profile_photo_path)
-                <img src="{{ Storage::disk('s3')->temporaryUrl($persona->profile_photo_path, now()->addHour()) }}" 
+                <img src="@voicraUrl($persona->profile_photo_path)" 
                      alt="{{ $persona->name }}"
                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
                 <div class="avatar-placeholder" style="display: none;">{{ substr($persona->name, 0, 1) }}</div>
@@ -123,7 +123,7 @@
                 <input
                     type="text"
                     wire:model="messageInput"
-                    placeholder="Type a message..."
+                    :placeholder="isRecording ? 'Listening...' : 'Type a message...'"
                     class="chat-input"
                     autocomplete="off"
                     @keydown.enter="$wire.sendMessage()"
@@ -137,8 +137,9 @@
                         <line x1="8" y1="23" x2="16" y2="23"/>
                     </svg>
                 </button>
-                <button type="submit" class="send-btn" @if($showSessionLimit) disabled @endif>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <button type="submit" class="send-btn" @if($showSessionLimit) disabled @endif wire:loading.attr="disabled">
+                    <svg wire:loading.remove width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    <svg wire:loading width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="animate-spin"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
                 </button>
             </div>
         </form>

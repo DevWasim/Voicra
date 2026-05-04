@@ -169,8 +169,14 @@ class PersonaRAGService
      */
     private function callClaude(string $systemPrompt, array $messages): string
     {
+        $apiKey = config('voicra.anthropic.api_key');
+        if (!$apiKey || str_contains($apiKey, 'your-anthropic')) {
+            Log::info('PersonaRAGService: Using mock response (no API key)');
+            return "I received your message, but my AI brain is not fully connected yet (missing API keys). However, I can still hear you and I'm glad we're talking.";
+        }
+
         $response = Http::withHeaders([
-            'x-api-key' => config('voicra.anthropic.api_key'),
+            'x-api-key' => $apiKey,
             'anthropic-version' => '2023-06-01',
             'Content-Type' => 'application/json',
         ])->timeout(60)->post('https://api.anthropic.com/v1/messages', [

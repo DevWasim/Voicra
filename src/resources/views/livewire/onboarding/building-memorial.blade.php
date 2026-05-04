@@ -11,7 +11,7 @@
         <div class="building-header">
             <div class="persona-avatar breathing large">
                 @if($persona->profile_photo_path)
-                <img src="{{ Storage::disk('s3')->temporaryUrl($persona->profile_photo_path, now()->addHour()) }}" alt="{{ $persona->name }}">
+                <img src="@voicraUrl($persona->profile_photo_path)" alt="{{ $persona->name }}">
                 @else
                 <div class="avatar-placeholder large">{{ substr($persona->name, 0, 1) }}</div>
                 @endif

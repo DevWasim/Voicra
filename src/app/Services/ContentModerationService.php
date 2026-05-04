@@ -22,8 +22,13 @@ class ContentModerationService
     public function check(string $message, Persona $persona): array
     {
         try {
+            $apiKey = config('voicra.anthropic.api_key');
+            if (!$apiKey || str_contains($apiKey, 'your-anthropic')) {
+                return ['blocked' => false, 'message' => null];
+            }
+
             $response = Http::withHeaders([
-                'x-api-key' => config('voicra.anthropic.api_key'),
+                'x-api-key' => $apiKey,
                 'anthropic-version' => '2023-06-01',
                 'Content-Type' => 'application/json',
             ])->timeout(15)->post('https://api.anthropic.com/v1/messages', [
