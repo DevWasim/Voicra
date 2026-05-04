@@ -1,55 +1,96 @@
-FROM php:8.4-fpm
+# syntax=docker/dockerfile:1.7
+# ─────────────────────────────────────────────────────────────
+#  Voicra — Laravel 13 (PHP 8.3-fpm) multi-stage image
+#  Stages:
+#    1. composer-deps  — vendor/ only, cacheable
+#    2. node-build     — front-end assets via Vite
+#    3. runtime        — final php-fpm image (app, horizon, scheduler)
+# ─────────────────────────────────────────────────────────────
 
-# System dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    libpq-dev \
-    libzip-dev \
-    zip \
-    unzip \
-    supervisor \
-    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd zip opcache \
-    && pecl install redis \
-    && docker-php-ext-enable redis \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+# ---------- 1) Composer dependencies ----------
+FROM composer:2.7 AS composer-deps
+WORKDIR /app
+COPY src/composer.json src/composer.lock ./
+RUN --mount=type=cache,target=/tmp/composer-cache \
+    COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_CACHE_DIR=/tmp/composer-cache \
+    composer install \
+        --no-dev \
+        --no-interaction \
+        --no-scripts \
+        --prefer-dist \
+        --optimize-autoloader
 
-# Install Composer
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# ---------- 2) Node / Vite asset build ----------
+FROM node:20-alpine AS node-build
+WORKDIR /app
+COPY src/package.json src/package-lock.json* ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund --ignore-scripts || npm install --ignore-scripts
+COPY src/ ./
+RUN npm run build || echo "vite build skipped"
 
-# Install Node.js 20 LTS for Vite asset building
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
-    && apt-get install -y nodejs \
-    && npm install -g npm@latest
+# ---------- 3) Runtime ----------
+FROM php:8.3-fpm-bookworm AS runtime
 
-# PHP-FPM healthcheck script
-RUN curl -o /usr/local/bin/php-fpm-healthcheck \
-    https://raw.githubusercontent.com/renatomefi/php-fpm-healthcheck/master/php-fpm-healthcheck \
+ARG WWW_USER=www-data
+ENV DEBIAN_FRONTEND=noninteractive \
+    COMPOSER_ALLOW_SUPERUSER=1 \
+    PHP_OPCACHE_VALIDATE_TIMESTAMPS=0
+
+# System deps + PHP extensions
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        git curl unzip zip ca-certificates supervisor tini \
+        libpng-dev libonig-dev libxml2-dev libpq-dev libzip-dev \
+        libicu-dev libjpeg-dev libfreetype6-dev libwebp-dev \
+        libssl-dev libcurl4-openssl-dev procps; \
+    docker-php-ext-configure gd --with-jpeg --with-freetype --with-webp; \
+    docker-php-ext-configure intl; \
+    docker-php-ext-install -j"$(nproc)" \
+        pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd zip opcache intl sockets; \
+    pecl install redis-6.1.0 && docker-php-ext-enable redis; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Composer binary (for cli use inside container)
+COPY --from=composer:2.7 /usr/bin/composer /usr/bin/composer
+
+# PHP / FPM config
+COPY docker/app/php.ini       /usr/local/etc/php/conf.d/zz-voicra.ini
+COPY docker/app/php-fpm.conf  /usr/local/etc/php-fpm.d/zz-voicra.conf
+COPY docker/app/opcache.ini   /usr/local/etc/php/conf.d/zz-opcache.ini
+
+# PHP-FPM healthcheck (status endpoint)
+RUN curl -fsSL -o /usr/local/bin/php-fpm-healthcheck \
+        https://raw.githubusercontent.com/renatomefi/php-fpm-healthcheck/master/php-fpm-healthcheck \
     && chmod +x /usr/local/bin/php-fpm-healthcheck
 
-# Configure PHP-FPM status page
-RUN echo "pm.status_path = /status" >> /usr/local/etc/php-fpm.d/zz-docker.conf
-
-# Set working directory
 WORKDIR /var/www
 
-# Copy application
-COPY ./src /var/www
+# Application source
+COPY --chown=${WWW_USER}:${WWW_USER} src/ /var/www/
 
-# Install dependencies if composer.json exists
-RUN if [ -f "composer.json" ]; then \
-    composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev; \
-    fi
+# Vendor + built assets from earlier stages
+COPY --from=composer-deps --chown=${WWW_USER}:${WWW_USER} /app/vendor      /var/www/vendor
+COPY --from=node-build    --chown=${WWW_USER}:${WWW_USER} /app/public/build /var/www/public/build
 
-# Set permissions
-RUN chown -R www-data:www-data /var/www \
-    && chmod -R 755 /var/www/storage 2>/dev/null || true \
-    && chmod -R 755 /var/www/bootstrap/cache 2>/dev/null || true
+# Supervisord configs (queue/horizon/scheduler — used by horizon/scheduler containers)
+COPY docker/app/supervisord.conf /etc/supervisor/supervisord.conf
+COPY docker/app/supervisor.d/    /etc/supervisor/conf.d/
+
+# Entrypoint
+COPY docker/app/entrypoint.sh /usr/local/bin/voicra-entrypoint
+RUN chmod +x /usr/local/bin/voicra-entrypoint
+
+# Storage perms
+RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views \
+             storage/logs bootstrap/cache \
+    && chown -R ${WWW_USER}:${WWW_USER} storage bootstrap/cache \
+    && chmod -R ug+rwX storage bootstrap/cache
+
+USER ${WWW_USER}
 
 EXPOSE 9000
-
-CMD ["php-fpm"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/voicra-entrypoint"]
+CMD ["php-fpm", "-F"]

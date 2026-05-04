@@ -24,8 +24,15 @@ return new class extends Migration
             $table->index(['persona_id', 'source_type']);
         });
 
-        // Add pgvector column (not supported by Blueprint)
-        DB::statement('ALTER TABLE memory_chunks ADD COLUMN embedding vector(1536)');
+        // Add pgvector column (not supported by Blueprint) — Postgres only.
+        // SQLite (local dev) falls back to a JSON-encoded text column.
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE memory_chunks ADD COLUMN embedding vector(1536)');
+        } else {
+            Schema::table('memory_chunks', function (Blueprint $table) {
+                $table->text('embedding')->nullable();
+            });
+        }
     }
 
     public function down(): void
