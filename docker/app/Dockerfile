@@ -19,6 +19,8 @@ RUN --mount=type=cache,target=/tmp/composer-cache \
         --no-scripts \
         --prefer-dist \
         --optimize-autoloader \
+        --ignore-platform-req=ext-pcntl
+        --optimize-autoloader \
         --ignore-platform-reqs
 
 # ---------- 2) Node / Vite asset build ----------
@@ -42,7 +44,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-        git curl unzip zip ca-certificates supervisor tini \
+        git curl unzip zip ca-certificates supervisor tini libfcgi-bin \
         libpng-dev libonig-dev libxml2-dev libpq-dev libzip-dev \
         libicu-dev libjpeg-dev libfreetype6-dev libwebp-dev \
         libssl-dev libcurl4-openssl-dev procps libfcgi-bin; \
