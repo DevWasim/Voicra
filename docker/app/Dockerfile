@@ -18,7 +18,8 @@ RUN --mount=type=cache,target=/tmp/composer-cache \
         --no-interaction \
         --no-scripts \
         --prefer-dist \
-        --optimize-autoloader
+        --optimize-autoloader \
+        --ignore-platform-reqs
 
 # ---------- 2) Node / Vite asset build ----------
 FROM node:20-alpine AS node-build
@@ -30,7 +31,7 @@ COPY src/ ./
 RUN npm run build || echo "vite build skipped"
 
 # ---------- 3) Runtime ----------
-FROM php:8.3-fpm-bookworm AS runtime
+FROM php:8.4-fpm-bookworm AS runtime
 
 ARG WWW_USER=www-data
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -44,7 +45,7 @@ RUN set -eux; \
         git curl unzip zip ca-certificates supervisor tini \
         libpng-dev libonig-dev libxml2-dev libpq-dev libzip-dev \
         libicu-dev libjpeg-dev libfreetype6-dev libwebp-dev \
-        libssl-dev libcurl4-openssl-dev procps; \
+        libssl-dev libcurl4-openssl-dev procps libfcgi-bin; \
     docker-php-ext-configure gd --with-jpeg --with-freetype --with-webp; \
     docker-php-ext-configure intl; \
     docker-php-ext-install -j"$(nproc)" \

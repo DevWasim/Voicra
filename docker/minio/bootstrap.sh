@@ -1,7 +1,6 @@
 #!/usr/bin/env sh
 # ─── MinIO bootstrap (runs once via the `minio-init` service) ──
 # Creates the Voicra bucket and applies a private policy.
-set -eu
 
 MC=/usr/bin/mc
 ALIAS=voicra
