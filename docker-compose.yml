@@ -92,6 +92,8 @@ services:
       VOICRA_RUN_MIGRATIONS: "1"
     volumes:
       - ./src:/var/www
+      - /var/www/vendor
+      - /var/www/bootstrap/cache
       - app-storage:/var/www/storage
     depends_on:
       postgres:    { condition: service_healthy }
@@ -117,6 +119,8 @@ services:
       VOICRA_RUN_MIGRATIONS: "0"
     volumes:
       - ./src:/var/www
+      - /var/www/vendor
+      - /var/www/bootstrap/cache
       - app-storage:/var/www/storage
     depends_on:
       app:   { condition: service_healthy }
@@ -143,6 +147,8 @@ services:
       VOICRA_OPTIMIZE: "0"
     volumes:
       - ./src:/var/www
+      - /var/www/vendor
+      - /var/www/bootstrap/cache
       - app-storage:/var/www/storage
     depends_on:
       app:   { condition: service_healthy }
@@ -266,6 +272,16 @@ services:
       resources:
         limits:
           memory: 4G
+
+  # ─── Composer (utility service) ────────────────────────
+  composer:
+    <<: *app-image
+    container_name: voicra-composer
+    volumes:
+      - ./src:/var/www
+    working_dir: /var/www
+    entrypoint: ["composer"]
+    networks: [voicra]
 
 volumes:
   postgres-data:  { driver: local }

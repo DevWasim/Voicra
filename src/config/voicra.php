@@ -113,4 +113,33 @@ return [
             'priority_synthesis' => true,
         ],
     ],
+
+    // ─── Celebrity Voice Protection ───────────────────────
+    'protection' => [
+        'enabled' => env('VOICRA_PROTECTION_ENABLED', true),
+        'default_threshold' => env('VOICRA_PROTECTION_THRESHOLD', 0.85),
+    ],
+
+    // ─── Embedding Service ─────────────────────────────────
+    'embedding' => [
+        'api_key' => env('ELEVENLABS_API_KEY'),
+        'api_url' => env('ELEVENLABS_EMBEDDING_URL', 'https://api.elevenlabs.io/v1/voices/embeddings'),
+    ],
+
+    // ─── Voice Cloning Settings ───────────────────────────
+    'voice_clone' => [
+        'max_audio_files' => env('VOICRA_VOICE_CLONE_MAX_FILES', 10),
+        'max_file_size_mb' => env('VOICRA_VOICE_CLONE_MAX_FILE_SIZE_MB', 50),
+        'min_total_duration_seconds' => env('VOICRA_VOICE_CLONE_MIN_DURATION', 30),
+        'min_whisper_confidence' => env('VOICRA_VOICE_CLONE_MIN_CONFIDENCE', 0.65),
+        'min_confidence_for_cloning' => env('VOICRA_VOICE_CLONE_MIN_FOR_CLONING', 0.75),
+        'min_audio_samples' => env('VOICRA_VOICE_CLONE_MIN_SAMPLES', 1),
+    ],
+
+    // ─── Audio Upload Settings ───────────────────────────
+    'audio_upload' => [
+        'max_size_mb' => env('VOICRA_AUDIO_UPLOAD_MAX_MB', 50),
+        'min_size_bytes' => env('VOICRA_AUDIO_UPLOAD_MIN_BYTES', 1024),
+        'allowed_formats' => ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'webm'],
+    ],
 ];

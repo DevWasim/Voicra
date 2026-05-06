@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Pages;
 
 use App\Filament\Admin\Widgets\SystemHealthWidget;
 use App\Filament\Admin\Widgets\VoicraStatsOverview;
+use App\Filament\Admin\Widgets\VoiceProtectionWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 class Dashboard extends BaseDashboard
@@ -16,6 +17,7 @@ class Dashboard extends BaseDashboard
     {
         return [
             VoicraStatsOverview::class,
+            VoiceProtectionWidget::class,
             SystemHealthWidget::class,
         ];
     }
