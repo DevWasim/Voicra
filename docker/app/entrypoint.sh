@@ -38,6 +38,9 @@ wait_for_redis() {
 wait_for_db
 wait_for_redis
 
+# Fix bootstrap/cache permissions (volume mount may have different owner)
+chown -R www-data:www-data /var/www/bootstrap/cache 2>/dev/null || true
+
 # Storage symlink (idempotent)
 [ -L public/storage ] || php artisan storage:link --quiet || true
 

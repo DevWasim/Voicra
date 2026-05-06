@@ -13,6 +13,16 @@ Route::view('/', 'welcome')->name('home');
 Route::view('/pricing', 'pricing')->name('pricing');
 Route::view('/ethics', 'ethics')->name('ethics');
 
+// Language switcher
+Route::get('/locale/{locale}', function (string $locale, \Illuminate\Http\Request $request) {
+    $supported = ['en', 'uz'];
+    if (in_array($locale, $supported, true)) {
+        $request->session()->put('locale', $locale);
+        cookie()->queue('locale', $locale, 60 * 24 * 365);
+    }
+    return redirect($request->headers->get('referer') ?: '/');
+})->name('locale.switch');
+
 // Auth
 Route::middleware('guest')->group(function () {
     Route::get('/login', \App\Livewire\Auth\Login::class)->name('login');

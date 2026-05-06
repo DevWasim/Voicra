@@ -19,8 +19,7 @@ RUN --mount=type=cache,target=/tmp/composer-cache \
         --no-scripts \
         --prefer-dist \
         --optimize-autoloader \
-        --ignore-platform-req=ext-pcntl
-        --optimize-autoloader \
+        --ignore-platform-req=ext-pcntl \
         --ignore-platform-reqs
 
 # ---------- 2) Node / Vite asset build ----------
