@@ -1,6 +1,13 @@
 <div class="max-w-2xl mx-auto fade-enter">
-    <x-slot:header>Ethics & Consent</x-slot:header>
-    <x-slot:subtitle>Building a digital sanctuary requires deep respect and responsibility.</x-slot:subtitle>
+    <div class="mb-8">
+        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-xs font-bold text-white/30 hover:text-[#D6B57A] uppercase tracking-[0.15em] transition-colors mb-6">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Back to Sanctuary
+        </a>
+        <p class="text-[#D6B57A] text-sm font-semibold uppercase tracking-[0.15em] mb-2">Step 4 of 5</p>
+        <h1 class="text-3xl font-display font-bold text-[#F8F5F2] mb-1">Ethics & Consent</h1>
+        <p class="text-[#B8C0CC]">Building a digital sanctuary requires deep respect and responsibility.</p>
+    </div>
 
     <div class="card-premium">
         <!-- Step Progress -->
