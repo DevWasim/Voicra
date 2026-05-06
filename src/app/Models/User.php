@@ -70,7 +70,7 @@ class User extends Authenticatable
         return LogOptions::defaults()
             ->logFillable()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            //->dontSubmitEmptyLogs()
             ->useLogName('people');
     }
 }

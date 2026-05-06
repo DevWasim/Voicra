@@ -11,8 +11,7 @@
 FROM composer:2.7 AS composer-deps
 WORKDIR /app
 COPY src/composer.json src/composer.lock ./
-RUN --mount=type=cache,target=/tmp/composer-cache \
-    COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_CACHE_DIR=/tmp/composer-cache \
+RUN COMPOSER_ALLOW_SUPERUSER=1 \
     composer install \
         --no-dev \
         --no-interaction \
@@ -26,8 +25,7 @@ RUN --mount=type=cache,target=/tmp/composer-cache \
 FROM node:20-alpine AS node-build
 WORKDIR /app
 COPY src/package.json src/package-lock.json* ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --no-audit --no-fund --ignore-scripts || npm install --ignore-scripts
+RUN npm ci --no-audit --no-fund --ignore-scripts || npm install --ignore-scripts
 COPY src/ ./
 RUN npm run build || echo "vite build skipped"
 
@@ -76,6 +74,11 @@ COPY --chown=${WWW_USER}:${WWW_USER} src/ /var/www/
 # Vendor + built assets from earlier stages
 COPY --from=composer-deps --chown=${WWW_USER}:${WWW_USER} /app/vendor      /var/www/vendor
 COPY --from=node-build    --chown=${WWW_USER}:${WWW_USER} /app/public/build /var/www/public/build
+
+# Remove stale Laravel package discovery cache generated outside the no-dev image
+RUN rm -f /var/www/bootstrap/cache/packages.php /var/www/bootstrap/cache/services.php || true \
+    && composer dump-autoload --optimize --classmap-authoritative --no-dev --working-dir=/var/www \
+    && php /var/www/artisan package:discover --ansi
 
 # Supervisord configs (queue/horizon/scheduler — used by horizon/scheduler containers)
 COPY docker/app/supervisord.conf /etc/supervisor/supervisord.conf
