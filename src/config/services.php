@@ -33,6 +33,8 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+        'admin_security_webhook' => env('SLACK_ADMIN_SECURITY_WEBHOOK'),
+        'moderation_webhook' => env('SLACK_MODERATION_WEBHOOK'),
     ],
 
 ];

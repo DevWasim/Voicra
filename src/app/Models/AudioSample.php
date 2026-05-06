@@ -15,8 +15,11 @@ class AudioSample extends Model
         'persona_id',
         'original_filename',
         'storage_path',
+        'format',
+        'file_size_bytes',
         'duration_seconds',
         'transcription_text',
+        'low_confidence_segments',
         'whisper_confidence',
         'quality_score',
         'status',
@@ -26,6 +29,8 @@ class AudioSample extends Model
     protected $casts = [
         'duration_seconds' => 'float',
         'whisper_confidence' => 'float',
+        'file_size_bytes' => 'integer',
+        'low_confidence_segments' => 'array',
     ];
 
     // ─── Relationships ──────────────────────────────────

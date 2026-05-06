@@ -19,12 +19,17 @@ class ConversationMessage extends Model
         'confidence_score',
         'chunks_used',
         'retrieved_chunk_ids',
+        'flagged',
+        'system_prompt_snapshot',
+        'moderation_metadata',
     ];
 
     protected $casts = [
         'confidence_score' => 'float',
         'chunks_used' => 'integer',
         'retrieved_chunk_ids' => 'array',
+        'flagged' => 'boolean',
+        'moderation_metadata' => 'array',
     ];
 
     // ─── Relationships ──────────────────────────────────

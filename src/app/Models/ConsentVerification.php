@@ -21,6 +21,7 @@ class ConsentVerification extends Model
         'ethics_policy_confirmed',
         'ip_address',
         'user_agent',
+        'consent_document_version_hash',
         'verified_at',
     ];
 

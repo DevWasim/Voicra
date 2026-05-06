@@ -36,6 +36,15 @@ Route::post('/logout', function (\Illuminate\Http\Request $request) {
     return redirect('/');
 })->name('logout')->middleware('auth');
 
+Route::post('/stripe/webhook', \App\Http\Controllers\StripeWebhookController::class)
+    ->name('stripe.webhook');
+
+Route::get('/voicra-admin/invitations/{invitation}/{token}', [\App\Http\Controllers\AdminInvitationController::class, 'show'])
+    ->name('admin.invitation.accept');
+
+Route::post('/voicra-admin/invitations/{invitation}/{token}', [\App\Http\Controllers\AdminInvitationController::class, 'accept'])
+    ->name('admin.invitation.accept.post');
+
 // Authenticated Livewire pages
 Route::middleware(['auth', 'verified'])->group(function () {
     // Dashboard

@@ -19,6 +19,17 @@ class Conversation extends Model
         'ended_at',
         'message_count',
         'session_number',
+        'flagged',
+        'flag_reason',
+        'flag_severity',
+        'moderation_confidence',
+        'review_status',
+        'flagged_at',
+        'last_message_preview',
+        'confidence_score_average',
+        'crisis_detected_at',
+        'crisis_trigger_excerpt',
+        'crisis_false_positive_at',
     ];
 
     protected $casts = [
@@ -26,6 +37,12 @@ class Conversation extends Model
         'ended_at' => 'datetime',
         'message_count' => 'integer',
         'session_number' => 'integer',
+        'flagged' => 'boolean',
+        'moderation_confidence' => 'float',
+        'flagged_at' => 'datetime',
+        'confidence_score_average' => 'float',
+        'crisis_detected_at' => 'datetime',
+        'crisis_false_positive_at' => 'datetime',
     ];
 
     // ─── Relationships ──────────────────────────────────
@@ -43,6 +60,11 @@ class Conversation extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(ConversationMessage::class)->orderBy('created_at');
+    }
+
+    public function flaggedQueueItem(): HasMany
+    {
+        return $this->hasMany(FlaggedConversation::class);
     }
 
     // ─── Scopes ─────────────────────────────────────────

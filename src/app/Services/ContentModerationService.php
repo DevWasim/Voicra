@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Conversation;
+use App\Models\FlaggedConversation;
 use App\Models\Persona;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -67,5 +69,36 @@ class ContentModerationService
         }
 
         return ['blocked' => false, 'message' => null];
+    }
+
+    public function queueFlaggedConversation(
+        Conversation $conversation,
+        string $reason,
+        string $severity = 'medium',
+        ?float $confidence = null,
+        ?string $highlightedMessageId = null,
+    ): FlaggedConversation {
+        $conversation->update([
+            'flagged' => true,
+            'flag_reason' => $reason,
+            'flag_severity' => $severity,
+            'moderation_confidence' => $confidence,
+            'review_status' => 'pending',
+            'flagged_at' => now(),
+        ]);
+
+        return FlaggedConversation::firstOrCreate(
+            ['conversation_id' => $conversation->id, 'flag_reason' => $reason],
+            [
+                'user_id' => $conversation->user_id,
+                'persona_id' => $conversation->persona_id,
+                'highlighted_message_id' => $highlightedMessageId,
+                'severity' => $severity,
+                'confidence_score' => $confidence,
+                'status' => 'pending',
+                'priority' => $severity === 'critical',
+                'flagged_at' => now(),
+            ],
+        );
     }
 }

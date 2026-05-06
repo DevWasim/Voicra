@@ -2,7 +2,27 @@
 
 namespace App\Providers;
 
+use App\Models\AdminUser;
+use App\Models\Announcement;
+use App\Models\FlaggedConversation;
+use App\Models\GriefResource;
+use App\Models\Persona;
+use App\Models\Subscription;
+use App\Models\SystemSetting;
+use App\Models\User;
+use App\Policies\AdminUserPolicy;
+use App\Policies\AnnouncementPolicy;
+use App\Policies\FlaggedConversationPolicy;
+use App\Policies\GriefResourcePolicy;
+use App\Policies\PersonaPolicy;
+use App\Policies\SubscriptionPolicy;
+use App\Policies\SystemSettingPolicy;
+use App\Policies\UserPolicy;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Http\Request;
+use Illuminate\Cache\RateLimiting\Limit;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +39,27 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::before(function ($user, string $ability): ?bool {
+            if ($user instanceof AdminUser && $user->hasRole('Super Admin')) {
+                return true;
+            }
+
+            return null;
+        });
+
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Persona::class, PersonaPolicy::class);
+        Gate::policy(Subscription::class, SubscriptionPolicy::class);
+        Gate::policy(FlaggedConversation::class, FlaggedConversationPolicy::class);
+        Gate::policy(GriefResource::class, GriefResourcePolicy::class);
+        Gate::policy(Announcement::class, AnnouncementPolicy::class);
+        Gate::policy(AdminUser::class, AdminUserPolicy::class);
+        Gate::policy(SystemSetting::class, SystemSettingPolicy::class);
+
+        RateLimiter::for('voicra-admin-login', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
         if ($this->app->environment('local')) {
             try {
                 \Illuminate\Support\Facades\Storage::disk('s3')->buildTemporaryUrlsUsing(function ($path, $expiration, $options) {

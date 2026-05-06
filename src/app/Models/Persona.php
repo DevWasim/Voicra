@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
 class Persona extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -28,6 +30,10 @@ class Persona extends Model
         'consent_verified',
         'consent_verified_at',
         'status',
+        'voice_clone_status',
+        'storage_bytes',
+        'confidence_score_average',
+        'last_conversation_at',
         'deceased_phone',
         'deceased_display_name',
     ];
@@ -38,6 +44,9 @@ class Persona extends Model
         'memory_confidence_threshold' => 'float',
         'consent_verified' => 'boolean',
         'consent_verified_at' => 'datetime',
+        'storage_bytes' => 'integer',
+        'confidence_score_average' => 'float',
+        'last_conversation_at' => 'datetime',
     ];
 
     // ─── Relationships ──────────────────────────────────
@@ -88,12 +97,21 @@ class Persona extends Model
 
     public function hasVoice(): bool
     {
-        return !empty($this->eleven_voice_id);
+        return ! empty($this->eleven_voice_id);
     }
 
     public function hasConsent(): bool
     {
         return $this->consent_verified && $this->consent_verified_at !== null;
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logFillable()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('people');
     }
 
     public function getMemoryChunkCount(): int

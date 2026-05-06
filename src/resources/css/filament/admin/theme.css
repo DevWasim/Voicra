@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+@source '../../../../app/Filament/**/*.php';
+@source '../../../../resources/views/filament/**/*.blade.php';
+@source '../../../../vendor/filament/**/*.blade.php';
+
+:root {
+    --voicra-charcoal: #1a1a2e;
+    --voicra-ivory: #f5f0e8;
+    --voicra-rose-gold: #c9956c;
+    --voicra-sage: #8fada8;
+}
+
+.fi-body,
+.fi-sidebar,
+.fi-topbar nav,
+.fi-simple-layout {
+    background: var(--voicra-charcoal);
+    color: var(--voicra-ivory);
+}
+
+.fi-main,
+.fi-section,
+.fi-ta-ctn,
+.fi-fo-field-wrp,
+.fi-modal-window {
+    background-color: var(--voicra-ivory);
+    color: var(--voicra-charcoal);
+}
+
+.voicra-wordmark span,
+.voicra-login-mark {
+    color: var(--voicra-ivory);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.voicra-login-wordmark {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.voicra-login-wordmark p {
+    color: var(--voicra-sage);
+    margin-top: .35rem;
+}
+
+.fi-btn-color-primary {
+    background-color: var(--voicra-rose-gold);
+}
+
+.fi-badge-color-success {
+    color: #24423a;
+}
