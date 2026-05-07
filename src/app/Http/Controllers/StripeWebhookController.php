@@ -8,131 +8,179 @@ use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Stripe\Webhook;
+use Stripe\Exception\SignatureVerificationException;
 
 class StripeWebhookController extends Controller
 {
-    private const HANDLED_EVENTS = [
+    private string $webhookSecret;
+    private array $handledEvents = [
         'customer.subscription.created',
         'customer.subscription.updated',
         'customer.subscription.deleted',
         'invoice.payment_succeeded',
         'invoice.payment_failed',
-        'customer.updated',
+        'checkout.session.completed',
     ];
+
+    public function __construct()
+    {
+        $this->webhookSecret = config('voicra.stripe.webhook_secret', '');
+    }
 
     public function __invoke(Request $request): JsonResponse
     {
-        $payload = $request->all();
-        $eventId = (string) Arr::get($payload, 'id');
-        $type = (string) Arr::get($payload, 'type');
-
-        if ($eventId === '' || $type === '') {
-            return response()->json(['message' => 'Malformed Stripe event'], 422);
+        if (empty($this->webhookSecret)) {
+            return response()->json(['error' => 'Configuration error'], 500);
         }
 
-        if (! in_array($type, self::HANDLED_EVENTS, true)) {
+        $signature = $request->header('Stripe-Signature');
+        if (empty($signature)) {
+            return response()->json(['error' => 'Missing signature'], 400);
+        }
+
+        $payload = $request->getContent();
+
+        try {
+            $event = Webhook::constructEvent($payload, $signature, $this->webhookSecret, 300);
+        } catch (SignatureVerificationException $e) {
+            Log::error('StripeWebhook: Invalid signature', ['error' => $e->getMessage()]);
+            return response()->json(['error' => 'Invalid signature'], 400);
+        } catch (\Exception $e) {
+            Log::error('StripeWebhook: Payload parse failed', ['error' => $e->getMessage()]);
+            return response()->json(['error' => 'Invalid payload'], 400);
+        }
+
+        $eventId = $event->id;
+        $eventType = $event->type;
+
+        if (!in_array($eventType, $this->handledEvents, true)) {
             return response()->json(['message' => 'Ignored']);
         }
 
-        $event = StripeEvent::firstOrCreate(
-            ['stripe_event_id' => $eventId],
-            ['type' => $type, 'payload' => $payload],
-        );
-
-        if ($event->processed_at !== null) {
+        $existingEvent = StripeEvent::where('stripe_event_id', $eventId)->first();
+        if ($existingEvent && $existingEvent->processed_at !== null) {
             return response()->json(['message' => 'Already processed']);
         }
 
-        DB::transaction(function () use ($event, $type, $payload): void {
-            match ($type) {
-                'customer.subscription.created',
-                'customer.subscription.updated' => $this->upsertSubscription($payload),
-                'customer.subscription.deleted' => $this->cancelSubscription($payload),
-                'invoice.payment_succeeded',
-                'invoice.payment_failed' => $this->recordInvoiceEvent($payload, $type),
-                'customer.updated' => $this->syncCustomer($payload),
-                default => null,
-            };
+        $stripeEvent = StripeEvent::firstOrCreate(
+            ['stripe_event_id' => $eventId],
+            ['type' => $eventType, 'payload' => $event->toArray()]
+        );
 
-            $event->forceFill(['processed_at' => now()])->save();
-        });
-
-        return response()->json(['message' => 'Processed']);
+        try {
+            DB::transaction(function () use ($event, $eventType, $stripeEvent) {
+                $this->processEvent($event, $eventType);
+                $stripeEvent->update(['processed_at' => now()]);
+            });
+            return response()->json(['message' => 'Processed']);
+        } catch (\Exception $e) {
+            Log::error('StripeWebhook: Processing failed', [
+                'event_id' => $eventId,
+                'type' => $eventType,
+                'error' => $e->getMessage(),
+            ]);
+            return response()->json(['error' => 'Processing failed'], 500);
+        }
     }
 
-    private function upsertSubscription(array $payload): void
+    private function processEvent($event, string $type): void
     {
-        $object = Arr::get($payload, 'data.object', []);
-        $customer = Arr::get($object, 'customer');
-        $stripePrice = Arr::get($object, 'items.data.0.price.id');
-        $amount = ((int) Arr::get($object, 'items.data.0.price.unit_amount', 0)) / 100;
-        $interval = Arr::get($object, 'items.data.0.price.recurring.interval');
-        $user = User::where('stripe_id', $customer)->first();
+        match ($type) {
+            'customer.subscription.created', 'customer.subscription.updated' => $this->handleSubscription($event),
+            'customer.subscription.deleted' => $this->handleSubscriptionCanceled($event),
+            'invoice.payment_succeeded' => $this->handlePaymentSucceeded($event),
+            'invoice.payment_failed' => $this->handlePaymentFailed($event),
+            'checkout.session.completed' => $this->handleCheckoutCompleted($event),
+            default => null,
+        };
+    }
 
-        if (! $user) {
+    private function handleSubscription($event): void
+    {
+        $object = $event->data->object;
+        $customerId = $object->customer;
+        $user = User::where('stripe_id', $customerId)->first();
+
+        if (!$user) {
+            Log::warning('StripeWebhook: User not found', ['customer' => $customerId]);
             return;
         }
 
-        $plan = Plan::where('monthly_price_usd', $amount)->orWhere('annual_price_usd', $amount)->first();
+        $stripePriceId = $object->items->data[0]->price->id ?? null;
+        $plan = $this->findPlanByPriceId($stripePriceId);
 
         Subscription::updateOrCreate(
-            ['stripe_id' => Arr::get($object, 'id')],
+            ['stripe_id' => $object->id],
             [
                 'user_id' => $user->id,
                 'plan_id' => $plan?->id,
-                'plan_name' => $plan?->display_name,
-                'type' => 'default',
-                'stripe_status' => Arr::get($object, 'status', 'active'),
-                'stripe_price' => $stripePrice,
-                'billing_cycle' => $interval,
-                'current_period_start' => $this->fromStripeTimestamp(Arr::get($object, 'current_period_start')),
-                'current_period_end' => $this->fromStripeTimestamp(Arr::get($object, 'current_period_end')),
-                'amount' => $amount,
-                'currency' => Arr::get($object, 'currency', 'usd'),
-                'auto_renew' => ! (bool) Arr::get($object, 'cancel_at_period_end', false),
-                'quantity' => Arr::get($object, 'quantity', 1),
-                'trial_ends_at' => $this->fromStripeTimestamp(Arr::get($object, 'trial_end')),
-                'ends_at' => $this->fromStripeTimestamp(Arr::get($object, 'ended_at')),
-            ],
+                'plan_name' => $plan?->display_name ?? 'Unknown',
+                'stripe_status' => $object->status,
+                'stripe_price' => $stripePriceId,
+                'billing_cycle' => $object->items->data[0]->price->recurring->interval ?? 'month',
+                'current_period_start' => $this->parseTs($object->current_period_start),
+                'current_period_end' => $this->parseTs($object->current_period_end),
+                'amount' => (($object->items->data[0]->price->unit_amount ?? 0) / 100),
+                'currency' => $object->currency ?? 'usd',
+                'auto_renew' => !$object->cancel_at_period_end,
+            ]
         );
+
+        $user->update(['subscription_tier' => $plan?->slug ?? 'free']);
+
+        Log::info('StripeWebhook: Subscription updated', ['user_id' => $user->id, 'plan' => $plan?->slug]);
     }
 
-    private function cancelSubscription(array $payload): void
+    private function handleSubscriptionCanceled($event): void
     {
-        $object = Arr::get($payload, 'data.object', []);
+        $object = $event->data->object;
+        $subscription = Subscription::where('stripe_id', $object->id)->first();
 
-        Subscription::where('stripe_id', Arr::get($object, 'id'))->update([
-            'stripe_status' => 'cancelled',
-            'auto_renew' => false,
-            'ends_at' => $this->fromStripeTimestamp(Arr::get($object, 'ended_at')) ?? now(),
-        ]);
-    }
-
-    private function syncCustomer(array $payload): void
-    {
-        $object = Arr::get($payload, 'data.object', []);
-        $email = Arr::get($object, 'email');
-
-        if ($email) {
-            User::where('stripe_id', Arr::get($object, 'id'))->update(['email' => $email]);
+        if ($subscription) {
+            $subscription->update(['stripe_status' => 'canceled', 'auto_renew' => false]);
+            $subscription->user?->update(['subscription_tier' => 'free']);
         }
     }
 
-    private function recordInvoiceEvent(array $payload, string $type): void
+    private function handlePaymentSucceeded($event): void
     {
-        activity('revenue')
-            ->withProperties([
-                'stripe_invoice_id' => Arr::get($payload, 'data.object.id'),
-                'stripe_customer_id' => Arr::get($payload, 'data.object.customer'),
-                'event_type' => $type,
-            ])
-            ->log($type === 'invoice.payment_succeeded' ? 'invoice_paid' : 'invoice_payment_failed');
+        $object = $event->data->object;
+        $user = User::where('stripe_id', $object->customer)->first();
+        if ($user) {
+            $user->update(['free_access' => false]);
+        }
+        activity('revenue')->withProperties(['invoice_id' => $object->id])->log('invoice_paid');
     }
 
-    private function fromStripeTimestamp(mixed $timestamp): ?\Illuminate\Support\Carbon
+    private function handlePaymentFailed($event): void
     {
-        return $timestamp ? now()->createFromTimestamp((int) $timestamp) : null;
+        $object = $event->data->object;
+        Subscription::whereHas('user', fn($q) => $q->where('stripe_id', $object->customer))
+            ->active()
+            ->update(['stripe_status' => 'past_due']);
+    }
+
+    private function handleCheckoutCompleted($event): void
+    {
+        Log::info('StripeWebhook: Checkout completed', ['session_id' => $event->data->object->id]);
+    }
+
+    private function findPlanByPriceId(?string $priceId): ?Plan
+    {
+        if (!$priceId) return null;
+        $map = [
+            config('voicra.stripe.remembrance_monthly_price_id') => 'remembrance',
+            config('voicra.stripe.eternal_monthly_price_id') => 'eternal',
+        ];
+        $slug = $map[$priceId] ?? null;
+        return $slug ? Plan::where('slug', $slug)->first() : null;
+    }
+
+    private function parseTs($ts): ?\Carbon\Carbon
+    {
+        return $ts ? now()->createFromTimestamp((int) $ts) : null;
     }
 }

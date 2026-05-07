@@ -4,6 +4,7 @@ use App\Http\Controllers\AudioSampleController;
 use App\Http\Controllers\ChatExportController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PersonaController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 | All routes require Sanctum authentication unless noted.
 */
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth')->group(function () {
 
     // ─── Personas ───────────────────────────────────────
     Route::post('/personas', [PersonaController::class, 'store']);
@@ -34,6 +35,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/personas/{id}/finalize', [OnboardingController::class, 'finalize']);
 
     // ─── Conversations ──────────────────────────────────
+    // --- Payment ---
+    Route::post('/checkout/session', [PaymentController::class, 'createCheckoutSession']);
+    Route::post('/billing/portal', [PaymentController::class, 'portal']);
+
     Route::post('/conversations', [ConversationController::class, 'store']);
     Route::post('/conversations/{id}/messages', [ConversationController::class, 'sendMessage']);
     Route::get('/conversations/{id}/audio/{messageId}', [ConversationController::class, 'audioUrl']);
