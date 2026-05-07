@@ -2,6 +2,8 @@
    Voicra Premium Dashboard — Bright Minimal Report UI
    ────────────────────────────────────────────────────────── */
 
+@import "./app.css";
+
 :root {
     --dash-bg: #F5F6FA;
     --dash-white: #FFFFFF;

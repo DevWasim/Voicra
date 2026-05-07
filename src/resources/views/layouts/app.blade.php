@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- THIS IS THE ALTERNATIVE LAYOUT -->
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">

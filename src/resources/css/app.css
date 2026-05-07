@@ -66,6 +66,11 @@ body {
     overflow-x: hidden;
 }
 
+/* Force dark background for onboarding sections in the dashboard layout */
+.dash-main:has(.card-premium) {
+    background-color: var(--color-bg-dark) !important;
+}
+
 h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     font-weight: 600;
