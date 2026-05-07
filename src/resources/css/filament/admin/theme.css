@@ -4,51 +4,259 @@
 @source '../../../../resources/views/filament/**/*.blade.php';
 @source '../../../../vendor/filament/**/*.blade.php';
 
+/* ─── Voicra Admin — Clean Professional Theme ─────────────── */
+
 :root {
-    --voicra-charcoal: #1a1a2e;
-    --voicra-ivory: #f5f0e8;
-    --voicra-rose-gold: #c9956c;
-    --voicra-sage: #8fada8;
+    --voicra-bg: #F8FAFC;
+    --voicra-surface: #FFFFFF;
+    --voicra-border: #E2E8F0;
+    --voicra-text: #0F172A;
+    --voicra-text-muted: #64748B;
+    --voicra-indigo: #6366F1;
+    --voicra-indigo-light: #EEF2FF;
 }
 
-.fi-body,
-.fi-sidebar,
-.fi-topbar nav,
-.fi-simple-layout {
-    background: var(--voicra-charcoal);
-    color: var(--voicra-ivory);
+/* ─── Global Background ───────────────────────────────────── */
+.fi-body {
+    background: var(--voicra-bg) !important;
 }
 
-.fi-main,
-.fi-section,
-.fi-ta-ctn,
-.fi-fo-field-wrp,
+/* ─── Sidebar ─────────────────────────────────────────────── */
+.fi-sidebar {
+    background: var(--voicra-surface) !important;
+    border-right: 1px solid var(--voicra-border) !important;
+}
+
+.fi-sidebar-nav-groups {
+    padding: 0.5rem !important;
+}
+
+.fi-sidebar-item a {
+    border-radius: 0.5rem !important;
+    transition: all 150ms ease !important;
+}
+
+.fi-sidebar-item a:hover {
+    background: var(--voicra-indigo-light) !important;
+}
+
+.fi-sidebar-item-active a,
+.fi-sidebar-item-active > a {
+    background: var(--voicra-indigo-light) !important;
+    color: var(--voicra-indigo) !important;
+    font-weight: 600 !important;
+}
+
+.fi-sidebar-item-active a .fi-sidebar-item-icon,
+.fi-sidebar-item-active > a .fi-sidebar-item-icon {
+    color: var(--voicra-indigo) !important;
+}
+
+/* ─── Top Bar ─────────────────────────────────────────────── */
+.fi-topbar {
+    background: var(--voicra-surface) !important;
+    border-bottom: 1px solid var(--voicra-border) !important;
+}
+
+/* ─── Main Content Area ───────────────────────────────────── */
+.fi-main {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+/* ─── Sections / Cards ────────────────────────────────────── */
+.fi-section {
+    background: var(--voicra-surface) !important;
+    border: 1px solid var(--voicra-border) !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04) !important;
+}
+
+.fi-section-header {
+    border-bottom: 1px solid var(--voicra-border) !important;
+}
+
+/* ─── Stats Overview Widgets ──────────────────────────────── */
+.fi-wi-stats-overview-stat {
+    background: var(--voicra-surface) !important;
+    border: 1px solid var(--voicra-border) !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04) !important;
+    transition: box-shadow 200ms ease, transform 200ms ease !important;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.08) !important;
+    transform: translateY(-1px) !important;
+}
+
+/* ─── Tables ──────────────────────────────────────────────── */
+.fi-ta-ctn {
+    background: var(--voicra-surface) !important;
+    border: 1px solid var(--voicra-border) !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+}
+
+.fi-ta-row {
+    border-bottom: 1px solid #F1F5F9 !important;
+    transition: background-color 150ms ease !important;
+}
+
+.fi-ta-row:hover {
+    background-color: #F8FAFC !important;
+}
+
+.fi-ta-header-cell {
+    background: #F8FAFC !important;
+    font-weight: 600 !important;
+    color: var(--voicra-text-muted) !important;
+    text-transform: uppercase !important;
+    font-size: 0.7rem !important;
+    letter-spacing: 0.05em !important;
+}
+
+/* ─── Form Fields ─────────────────────────────────────────── */
+.fi-fo-field-wrp {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+.fi-input {
+    background: var(--voicra-surface) !important;
+    border: 1px solid var(--voicra-border) !important;
+    border-radius: 0.5rem !important;
+    color: var(--voicra-text) !important;
+    transition: border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+.fi-input:focus {
+    border-color: var(--voicra-indigo) !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
+}
+
+/* ─── Buttons ─────────────────────────────────────────────── */
+.fi-btn-color-primary {
+    background: var(--voicra-indigo) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0.5rem !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    transition: all 150ms ease !important;
+}
+
+.fi-btn-color-primary:hover {
+    background: #4F46E5 !important;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25) !important;
+}
+
+/* ─── Badges ──────────────────────────────────────────────── */
+.fi-badge {
+    border-radius: 9999px !important;
+    font-weight: 500 !important;
+    font-size: 0.7rem !important;
+}
+
+/* ─── Modal ───────────────────────────────────────────────── */
 .fi-modal-window {
-    background-color: var(--voicra-ivory);
-    color: var(--voicra-charcoal);
+    background: var(--voicra-surface) !important;
+    border: 1px solid var(--voicra-border) !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
 }
 
-.voicra-wordmark span,
-.voicra-login-mark {
-    color: var(--voicra-ivory);
+/* ─── Wordmark ────────────────────────────────────────────── */
+.voicra-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+}
+
+.voicra-wordmark-text {
+    font-size: 1.25rem;
     font-weight: 700;
-    letter-spacing: 0;
+    letter-spacing: -0.025em;
+    color: var(--voicra-text);
+    line-height: 1;
+}
+
+.voicra-wordmark-badge {
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--voicra-indigo);
+    background: var(--voicra-indigo-light);
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+}
+
+/* ─── Login Page ──────────────────────────────────────────── */
+.fi-simple-layout {
+    background: linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F8FAFC 100%) !important;
 }
 
 .voicra-login-wordmark {
     text-align: center;
-    margin-bottom: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.voicra-login-mark {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--voicra-text);
 }
 
 .voicra-login-wordmark p {
-    color: var(--voicra-sage);
-    margin-top: .35rem;
+    color: var(--voicra-text-muted);
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+    font-weight: 400;
 }
 
-.fi-btn-color-primary {
-    background-color: var(--voicra-rose-gold);
+/* ─── Page Headers ────────────────────────────────────────── */
+.fi-header-heading {
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
 }
 
-.fi-badge-color-success {
-    color: #24423a;
+/* ─── Tabs ────────────────────────────────────────────────── */
+.fi-tabs {
+    border-bottom: 1px solid var(--voicra-border) !important;
+}
+
+.fi-tabs-item-active button {
+    border-color: var(--voicra-indigo) !important;
+    color: var(--voicra-indigo) !important;
+}
+
+/* ─── Notifications ───────────────────────────────────────── */
+.fi-no {
+    border-radius: 0.75rem !important;
+}
+
+/* ─── Scrollbar Refinement ────────────────────────────────── */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
 }

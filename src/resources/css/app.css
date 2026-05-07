@@ -35,13 +35,13 @@
     --color-border-strong: rgba(248, 245, 242, 0.15);
     
     /* Effects */
-    --shadow-cinematic: 0 20px 50px rgba(0, 0, 0, 0.5);
-    --shadow-glow: 0 0 20px rgba(214, 181, 122, 0.15);
-    --shadow-glow-strong: 0 0 30px rgba(214, 181, 122, 0.3);
-    --glass-blur: blur(16px);
+    --shadow-cinematic: 0 30px 60px -12px rgba(0, 0, 0, 0.6), 0 18px 36px -18px rgba(0, 0, 0, 0.4);
+    --shadow-glow: 0 0 24px rgba(214, 181, 122, 0.15);
+    --shadow-glow-strong: 0 0 36px rgba(214, 181, 122, 0.3);
+    --glass-blur: blur(24px);
     
     /* Sizing */
-    --radius-3xl: 24px;
+    --radius-3xl: 28px;
     --radius-2xl: 20px;
     --radius-xl: 16px;
     --radius-lg: 12px;
@@ -260,15 +260,25 @@ h1, h2, h3, h4, .font-display {
     -webkit-backdrop-filter: var(--glass-blur);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-3xl);
-    padding: 32px;
+    padding: 36px;
     box-shadow: var(--shadow-cinematic);
     transition: var(--transition-calm);
+    position: relative;
+    overflow: hidden;
+}
+
+.card-premium::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 100%);
+    pointer-events: none;
 }
 
 .card-premium:hover {
     border-color: var(--color-border-strong);
-    transform: translateY(-2px);
-    box-shadow: 0 25px 55px rgba(0, 0, 0, 0.55);
+    transform: translateY(-4px);
+    box-shadow: 0 40px 80px -12px rgba(0, 0, 0, 0.7), 0 0 40px rgba(214, 181, 122, 0.08);
 }
 
 .card-interactive {
@@ -298,26 +308,42 @@ h1, h2, h3, h4, .font-display {
     border: none;
     white-space: nowrap;
     text-decoration: none;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-pill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.btn-pill:hover::after {
+    opacity: 1;
 }
 
 .btn-pill:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
 }
 
 .btn-gold {
     background: linear-gradient(135deg, var(--color-accent-gold), #B08E59);
     color: #0F172A;
-    box-shadow: 0 8px 20px rgba(214, 181, 122, 0.25);
+    box-shadow: 0 8px 24px rgba(214, 181, 122, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .btn-gold:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 30px rgba(214, 181, 122, 0.4);
-    filter: brightness(1.1);
+    box-shadow: 0 16px 32px rgba(214, 181, 122, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    filter: brightness(1.05);
 }
 
 .btn-gold:active {
-    transform: translateY(0) scale(0.98);
+    transform: translateY(0) scale(0.97);
 }
 
 .btn-ghost {
@@ -493,13 +519,15 @@ h1, h2, h3, h4, .font-display {
 
 .input-premium {
     width: 100%;
-    background: rgba(15, 23, 42, 0.6);
+    background: rgba(15, 23, 42, 0.5);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-lg);
-    padding: 14px 20px;
+    padding: 16px 20px;
     color: var(--color-text-main);
     font-size: 1rem;
     transition: var(--transition-smooth);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(8px);
 }
 
 .input-premium::placeholder {
@@ -509,13 +537,13 @@ h1, h2, h3, h4, .font-display {
 .input-premium:focus {
     outline: none;
     border-color: var(--color-accent-gold);
-    box-shadow: 0 0 0 4px rgba(214, 181, 122, 0.1);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 0 4px rgba(214, 181, 122, 0.15);
     background: rgba(15, 23, 42, 0.8);
 }
 
 textarea.input-premium {
     resize: vertical;
-    min-height: 120px;
+    min-height: 140px;
     line-height: 1.6;
 }
 

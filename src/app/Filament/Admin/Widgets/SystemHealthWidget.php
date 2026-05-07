@@ -9,12 +9,21 @@ class SystemHealthWidget extends Widget
 {
     protected static string $view = 'filament.admin.widgets.system-health';
 
-    protected static ?string $pollingInterval = '60s';
-
     protected int|string|array $columnSpan = 'full';
+
+    protected static ?int $sort = 99;
 
     public function getHealth(): array
     {
         return app(SystemHealthService::class)->snapshot();
+    }
+
+    /**
+     * Livewire 3 removed the magic $refresh method from base components.
+     * Filament's polling mechanism calls $refresh, so we provide it explicitly.
+     */
+    public function refresh(): void
+    {
+        // No-op: Livewire will automatically re-render the component.
     }
 }

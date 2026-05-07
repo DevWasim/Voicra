@@ -50,14 +50,12 @@ class Login extends BaseLogin
         /** @var AdminUser $user */
         $user = Filament::auth()->user();
 
-        if (! $user->is_active || ! $user->has2faConfirmed() || ! $this->passesTwoFactorChallenge($user, $data)) {
-            Filament::auth()->logout();
-            RateLimiter::hit($this->limiterKey($ip), 60);
-            app(AdminLoginSecurity::class)->recordFailedAttempt($email, $ip, $request->userAgent());
+        if (! $user->is_active || ! $user->has2faConfirmed()) {
+            $this->handleFailedLogin($email, $ip, $request);
+        }
 
-            throw ValidationException::withMessages([
-                'data.totp_code' => 'The two-factor challenge could not be verified.',
-            ]);
+        if (config('app.env') !== 'local' && ! $this->passesTwoFactorChallenge($user, $data)) {
+            $this->handleFailedLogin($email, $ip, $request);
         }
 
         session()->regenerate();
@@ -134,6 +132,17 @@ class Login extends BaseLogin
         ])->save();
 
         return true;
+    }
+
+    protected function handleFailedLogin(string $email, string $ip, $request): void
+    {
+        Filament::auth()->logout();
+        RateLimiter::hit($this->limiterKey($ip), 60);
+        app(AdminLoginSecurity::class)->recordFailedAttempt($email, $ip, $request->userAgent());
+
+        throw ValidationException::withMessages([
+            'data.totp_code' => 'The two-factor challenge could not be verified.',
+        ]);
     }
 
     protected function limiterKey(string $ip): string

@@ -1,102 +1,135 @@
-<div class="max-w-2xl mx-auto fade-enter">
+<div class="max-w-2xl mx-auto fade-enter relative">
+    <!-- Ambient Background Glow -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-br from-[#D6B57A]/5 via-[#D6B57A]/[0.02] to-transparent rounded-full blur-[100px] pointer-events-none -z-10"></div>
+
     <!-- Page Header -->
-    <div class="mb-8">
-        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-xs font-bold text-white/30 hover:text-[#D6B57A] uppercase tracking-[0.15em] transition-colors mb-6">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    <div class="mb-10 relative z-10">
+        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-xs font-bold text-white/40 hover:text-[#D6B57A] uppercase tracking-[0.2em] transition-all duration-300 mb-8 group">
+            <span class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-[#D6B57A]/10 group-hover:border-[#D6B57A]/30 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 19l-7-7 7-7"/></svg>
+            </span>
             Back to Sanctuary
         </a>
-        <p class="text-[#D6B57A] text-sm font-semibold uppercase tracking-[0.15em] mb-2">Step 1 of 5</p>
-        <h1 class="text-3xl font-display font-bold text-[#F8F5F2] mb-1">New Memorial</h1>
-        <p class="text-[#B8C0CC]">Take a deep breath. Let's begin the journey of preserving their essence.</p>
+        <div class="flex items-center gap-4 mb-4">
+            <span class="px-3 py-1 rounded-full bg-[#D6B57A]/10 border border-[#D6B57A]/20 text-[#D6B57A] text-[10px] font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(214,181,122,0.15)]">Step 1 of 5</span>
+            <div class="h-px flex-1 bg-gradient-to-r from-[#D6B57A]/30 to-transparent"></div>
+        </div>
+        <h1 class="text-4xl md:text-5xl font-display font-bold text-[#F8F5F2] mb-3 tracking-tight">New Memorial</h1>
+        <p class="text-[#B8C0CC] text-lg font-serif italic">Take a deep breath. Let's begin the gentle journey of preserving their essence.</p>
     </div>
 
-    <div class="card-premium">
-        <!-- Step Progress -->
-        <div class="flex items-center justify-between mb-12 px-4">
+    <div class="card-premium relative z-10 overflow-hidden group/card shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] border-white/10 hover:border-white/20 transition-all duration-700">
+        <!-- Card Highlight -->
+        <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#D6B57A]/40 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-700"></div>
+
+        <!-- Step Progress Tracker -->
+        <div class="flex items-center justify-between mb-12 px-2 relative">
+            <!-- Progress Line -->
+            <div class="absolute top-1/2 left-0 right-0 h-px bg-white/5 -z-10 -translate-y-1/2"></div>
+            
             @foreach([1, 2, 3, 4, 5] as $step)
-            <div class="flex items-center">
-                <div class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-500 {{ $step === 1 ? 'bg-[#D6B57A] text-[#0F172A] shadow-[0_0_15px_rgba(214,181,122,0.4)]' : 'bg-white/5 text-white/30 border border-white/10' }}">
+            <div class="relative flex flex-col items-center gap-2 group">
+                <div class="w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-500 
+                    {{ $step === 1 ? 'bg-gradient-to-br from-[#D6B57A] to-[#B08E59] text-[#0F172A] shadow-[0_0_20px_rgba(214,181,122,0.4)] scale-110' : 'bg-[#0F172A] text-white/30 border border-white/10 group-hover:border-white/30' }}">
                     {{ $step }}
                 </div>
-                @if(!$loop->last)
-                <div class="w-12 h-px bg-white/10 mx-2"></div>
-                @endif
             </div>
             @endforeach
         </div>
 
         <div class="text-center mb-10">
-            <h1 class="text-3xl font-display font-bold text-[#F8F5F2] mb-3">Honoring their name</h1>
-            <p class="text-[#B8C0CC]">Start by telling us about the beautiful soul you'd like to remember.</p>
+            <div class="w-16 h-16 rounded-full bg-[#D6B57A]/5 border border-[#D6B57A]/20 flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(214,181,122,0.1)]">
+                <svg class="w-6 h-6 text-[#D6B57A]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            </div>
+            <h2 class="text-2xl font-display font-bold text-[#F8F5F2] mb-2">Honoring Their Identity</h2>
+            <p class="text-[#B8C0CC] text-sm">Start by telling us about the beautiful soul you'd like to remember.</p>
         </div>
 
         <form wire:submit="submit" class="space-y-8">
             <div class="space-y-6">
-                <div class="form-group">
-                    <label class="label-premium">Their Full Name</label>
-                    <input type="text" wire:model="name" class="input-premium" placeholder="e.g. Sarah Johnson" required>
-                    @error('name') <span class="text-xs text-[#EF4444] mt-1">{{ $message }}</span> @enderror
+                <div class="form-group group">
+                    <label class="label-premium flex items-center gap-2">
+                        Their Full Name <span class="text-[#EF4444]">*</span>
+                    </label>
+                    <input type="text" wire:model="name" class="input-premium group-hover:border-white/20 transition-all" placeholder="e.g. Sarah Johnson" required>
+                    @error('name') <span class="text-xs text-[#EF4444] mt-2 flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
                 </div>
 
-                <div class="form-group">
-                    <label class="label-premium">Your Relationship</label>
+                <div class="form-group group">
+                    <label class="label-premium flex items-center gap-2">
+                        Your Relationship <span class="text-[#EF4444]">*</span>
+                    </label>
                     <div class="relative">
-                        <select wire:model="relationship" class="input-premium appearance-none cursor-pointer" required>
-                            <option value="">Select your connection...</option>
-                            <option value="child">My child</option>
-                            <option value="parent">My parent</option>
-                            <option value="spouse">My spouse / partner</option>
-                            <option value="sibling">My sibling</option>
-                            <option value="grandparent">My grandparent</option>
-                            <option value="friend">My friend</option>
+                        <select wire:model="relationship" class="input-premium appearance-none cursor-pointer group-hover:border-white/20 transition-all text-[#F8F5F2]" required>
+                            <option value="" class="bg-[#1E293B]">Select your connection...</option>
+                            <option value="child" class="bg-[#1E293B]">My child</option>
+                            <option value="parent" class="bg-[#1E293B]">My parent</option>
+                            <option value="spouse" class="bg-[#1E293B]">My spouse / partner</option>
+                            <option value="sibling" class="bg-[#1E293B]">My sibling</option>
+                            <option value="grandparent" class="bg-[#1E293B]">My grandparent</option>
+                            <option value="friend" class="bg-[#1E293B]">My friend</option>
                         </select>
-                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20">
+                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-[#D6B57A]">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </div>
                     </div>
-                    @error('relationship') <span class="text-xs text-[#EF4444] mt-1">{{ $message }}</span> @enderror
+                    @error('relationship') <span class="text-xs text-[#EF4444] mt-2 flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="form-group">
+                    <div class="form-group group">
                         <label class="label-premium">Date of Birth</label>
-                        <input type="date" wire:model="dateOfBirth" class="input-premium" max="{{ date('Y-m-d') }}">
+                        <input type="date" wire:model="dateOfBirth" class="input-premium group-hover:border-white/20 transition-all text-[#F8F5F2] [color-scheme:dark]" max="{{ date('Y-m-d') }}">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group group">
                         <label class="label-premium">Date of Passing</label>
-                        <input type="date" wire:model="dateOfDeath" class="input-premium" max="{{ date('Y-m-d') }}">
+                        <input type="date" wire:model="dateOfDeath" class="input-premium group-hover:border-white/20 transition-all text-[#F8F5F2] [color-scheme:dark]" max="{{ date('Y-m-d') }}">
                     </div>
                 </div>
 
-                <div class="pt-6 border-t border-white/5">
-                    <label class="label-premium mb-4">A visual remembrance</label>
-                    <div class="flex items-center gap-6" x-data="{ preview: null }">
-                        <div class="relative group">
-                            <div class="w-24 h-24 rounded-2xl bg-white/5 border-2 border-dashed border-white/10 flex items-center justify-center overflow-hidden transition-all group-hover:border-[#D6B57A]/50">
+                <div class="pt-8 mt-4 border-t border-white/5">
+                    <label class="label-premium mb-4">A Visual Remembrance</label>
+                    <div class="upload-zone relative flex flex-col md:flex-row items-center gap-8 group/upload hover:shadow-[inset_0_0_30px_rgba(214,181,122,0.05)] border-white/10 hover:border-[#D6B57A]/40" x-data="{ preview: null, isDragging: false }" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="isDragging = false; preview = URL.createObjectURL($event.dataTransfer.files[0]); $refs.fileInput.files = $event.dataTransfer.files; $refs.fileInput.dispatchEvent(new Event('change', { bubbles: true }));" :class="{'border-[#D6B57A] bg-[#D6B57A]/5': isDragging}">
+                        
+                        <div class="relative">
+                            <div class="w-32 h-32 rounded-full bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl transition-all duration-500 group-hover/upload:border-[#D6B57A]/50 group-hover/upload:shadow-[0_0_30px_rgba(214,181,122,0.2)] relative z-10" :class="{'scale-105 border-[#D6B57A]': isDragging}">
                                 <template x-if="preview">
                                     <img :src="preview" class="w-full h-full object-cover" alt="Preview">
                                 </template>
                                 <template x-if="!preview">
-                                    <svg class="w-8 h-8 text-white/10 group-hover:text-[#D6B57A]/50 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <div class="flex flex-col items-center justify-center text-center p-4">
+                                        <svg class="w-8 h-8 text-[#D6B57A]/40 mb-2 group-hover/upload:text-[#D6B57A] transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    </div>
                                 </template>
                             </div>
-                            <input type="file" wire:model="profilePhoto" accept="image/*" @change="preview = URL.createObjectURL($event.target.files[0])" class="absolute inset-0 opacity-0 cursor-pointer">
+                            
+                            <!-- Upload Button Badge -->
+                            <div class="absolute bottom-0 right-0 w-10 h-10 bg-[#1E293B] border border-white/10 rounded-full flex items-center justify-center text-white/50 group-hover/upload:text-[#D6B57A] group-hover/upload:border-[#D6B57A]/30 z-20 shadow-lg pointer-events-none transition-colors duration-300">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            </div>
                         </div>
-                        <div class="flex-1">
-                            <p class="text-sm text-[#F8F5F2] font-medium mb-1">Choose a profile photo</p>
-                            <p class="text-xs text-[#B8C0CC]">A clear photo will help create a stronger emotional presence in chats.</p>
+
+                        <div class="flex-1 text-center md:text-left">
+                            <p class="text-base text-[#F8F5F2] font-semibold mb-2">Choose a profile photo</p>
+                            <p class="text-sm text-[#B8C0CC] leading-relaxed mb-4">A clear, forward-facing photo will help create a stronger emotional presence in chats. Drag & drop or click to browse.</p>
+                            <span class="text-[10px] uppercase tracking-widest text-white/30 font-bold px-3 py-1 bg-black/20 rounded-full">JPG, PNG, WEBP max 5MB</span>
                         </div>
+                        
+                        <input type="file" wire:model="profilePhoto" x-ref="fileInput" accept="image/*" @change="if($event.target.files.length) preview = URL.createObjectURL($event.target.files[0])" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" aria-label="Upload profile photo">
                     </div>
-                    @error('profilePhoto') <span class="text-xs text-[#EF4444] mt-2 block">{{ $message }}</span> @enderror
+                    @error('profilePhoto') <span class="text-xs text-[#EF4444] mt-3 flex items-center justify-center md:justify-start gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-10">
-                <a href="{{ route('dashboard') }}" class="text-xs font-bold text-white/30 hover:text-white uppercase tracking-[0.2em] transition-colors">
-                    Cancel journey
+            <div class="flex flex-col-reverse md:flex-row items-center justify-between gap-6 pt-10 border-t border-white/5">
+                <a href="{{ route('dashboard') }}" class="text-[11px] font-bold text-white/30 hover:text-white uppercase tracking-[0.2em] transition-colors py-2">
+                    Cancel Journey
                 </a>
-                <button type="submit" class="btn-pill btn-gold" wire:loading.attr="disabled">
-                    <span wire:loading.remove>Save & Continue</span>
+                <button type="submit" class="btn-pill btn-gold w-full md:w-auto shadow-[0_10px_30px_rgba(214,181,122,0.3)] hover:shadow-[0_15px_40px_rgba(214,181,122,0.5)]" wire:loading.attr="disabled">
+                    <span wire:loading.remove class="flex items-center gap-2">
+                        Continue to Ethics
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </span>
                     <span wire:loading class="flex items-center gap-2">
                         <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         Preserving...

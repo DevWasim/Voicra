@@ -22,8 +22,6 @@ class CrisisIntervention extends Page
 
     protected static string $view = 'filament.admin.pages.crisis-intervention';
 
-    protected static ?string $pollingInterval = '30s';
-
     public static function canAccess(): bool
     {
         return auth('admin')->user()?->hasAnyRole(['Super Admin', 'Operations Manager']) ?? false;

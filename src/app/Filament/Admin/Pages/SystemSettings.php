@@ -41,6 +41,21 @@ class SystemSettings extends Page implements HasForms
         $settings = app(SettingStore::class);
 
         $this->form->fill([
+            'anthropic_api_key' => $settings->get('api', 'anthropic_api_key'),
+            'anthropic_enabled' => $settings->get('api', 'anthropic_enabled', true),
+            'openai_api_key' => $settings->get('api', 'openai_api_key'),
+            'openai_enabled' => $settings->get('api', 'openai_enabled', true),
+            'elevenlabs_api_key' => $settings->get('api', 'elevenlabs_api_key'),
+            'elevenlabs_enabled' => $settings->get('api', 'elevenlabs_enabled', true),
+            'gemini_api_key' => $settings->get('api', 'gemini_api_key'),
+            'gemini_enabled' => $settings->get('api', 'gemini_enabled', false),
+            'groq_api_key' => $settings->get('api', 'groq_api_key'),
+            'groq_enabled' => $settings->get('api', 'groq_enabled', false),
+            'whisper_service_url' => $settings->get('api', 'whisper_service_url', config('voicra.whisper.url')),
+            'minio_endpoint' => $settings->get('api', 'minio_endpoint'),
+            'minio_key' => $settings->get('api', 'minio_key'),
+            'minio_secret' => $settings->get('api', 'minio_secret'),
+            'minio_bucket' => $settings->get('api', 'minio_bucket'),
             'monthly_api_budget_usd' => $settings->get('system', 'monthly_api_budget_usd', 1000),
             'free_conversation_limit' => $settings->get('limits', 'free_conversation_limit', 30),
             'free_persona_limit' => $settings->get('limits', 'free_persona_limit', 1),
@@ -66,18 +81,70 @@ class SystemSettings extends Page implements HasForms
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('API Keys')
+                Forms\Components\Section::make('API Keys & Providers')
+                    ->description('Configure AI models and cloud storage. Toggles control if the provider can be used for responses.')
                     ->collapsed()
-                    ->columns(2)
                     ->schema([
-                        Forms\Components\TextInput::make('anthropic_api_key')->password()->revealable()->helperText('Stored in database settings; test ping after save.'),
-                        Forms\Components\TextInput::make('elevenlabs_api_key')->password()->revealable(),
-                        Forms\Components\TextInput::make('openai_api_key')->password()->revealable(),
-                        Forms\Components\TextInput::make('whisper_service_url')->url()->placeholder(config('voicra.whisper.url')),
-                        Forms\Components\TextInput::make('minio_endpoint'),
-                        Forms\Components\TextInput::make('minio_key'),
-                        Forms\Components\TextInput::make('minio_secret')->password()->revealable(),
-                        Forms\Components\TextInput::make('minio_bucket'),
+                        Forms\Components\Grid::make(2)
+                            ->schema([
+                                Forms\Components\Group::make([
+                                    Forms\Components\TextInput::make('anthropic_api_key')
+                                        ->password()
+                                        ->revealable()
+                                        ->label('Anthropic API Key'),
+                                    Forms\Components\Toggle::make('anthropic_enabled')
+                                        ->label('Enable Anthropic')
+                                        ->helperText('Allow Claude-powered responses.'),
+                                ]),
+                                Forms\Components\Group::make([
+                                    Forms\Components\TextInput::make('openai_api_key')
+                                        ->password()
+                                        ->revealable()
+                                        ->label('OpenAI API Key'),
+                                    Forms\Components\Toggle::make('openai_enabled')
+                                        ->label('Enable OpenAI')
+                                        ->helperText('Allow OpenAI-powered embeddings/responses.'),
+                                ]),
+                                Forms\Components\Group::make([
+                                    Forms\Components\TextInput::make('gemini_api_key')
+                                        ->password()
+                                        ->revealable()
+                                        ->label('Google Gemini API Key'),
+                                    Forms\Components\Toggle::make('gemini_enabled')
+                                        ->label('Enable Gemini')
+                                        ->helperText('Allow Gemini-powered responses.'),
+                                ]),
+                                Forms\Components\Group::make([
+                                    Forms\Components\TextInput::make('groq_api_key')
+                                        ->password()
+                                        ->revealable()
+                                        ->label('Groq API Key'),
+                                    Forms\Components\Toggle::make('groq_enabled')
+                                        ->label('Enable Groq')
+                                        ->helperText('Allow Groq-powered high-speed responses.'),
+                                ]),
+                                Forms\Components\Group::make([
+                                    Forms\Components\TextInput::make('elevenlabs_api_key')
+                                        ->password()
+                                        ->revealable()
+                                        ->label('ElevenLabs API Key'),
+                                    Forms\Components\Toggle::make('elevenlabs_enabled')
+                                        ->label('Enable ElevenLabs')
+                                        ->helperText('Allow voice cloning and synthesis.'),
+                                ]),
+                                Forms\Components\TextInput::make('whisper_service_url')
+                                    ->url()
+                                    ->placeholder(config('voicra.whisper.url'))
+                                    ->label('Whisper Service URL'),
+                            ]),
+
+                        Forms\Components\Grid::make(4)
+                            ->schema([
+                                Forms\Components\TextInput::make('minio_endpoint'),
+                                Forms\Components\TextInput::make('minio_key'),
+                                Forms\Components\TextInput::make('minio_secret')->password()->revealable(),
+                                Forms\Components\TextInput::make('minio_bucket'),
+                            ]),
                     ]),
                 Forms\Components\Section::make('Platform Limits')
                     ->collapsed()
@@ -160,9 +227,15 @@ class SystemSettings extends Page implements HasForms
             }
 
             $group = match (true) {
-                str_contains($key, 'api_key') || str_starts_with($key, 'minio_') || $key === 'whisper_service_url' => 'api',
-                str_starts_with($key, 'enable_') || $key === 'maintenance_mode' || $key === 'maintenance_message' => 'flags',
+                str_contains($key, 'api_key') || 
+                in_array($key, ['anthropic_enabled', 'openai_enabled', 'elevenlabs_enabled', 'gemini_enabled', 'groq_enabled']) || 
+                str_starts_with($key, 'minio_') || 
+                $key === 'whisper_service_url' => 'api',
+                
                 str_contains($key, 'email') || str_contains($key, 'sender') => 'mail',
+                
+                str_starts_with($key, 'enable_') || $key === 'maintenance_mode' || $key === 'maintenance_message' => 'flags',
+                
                 default => 'limits',
             };
 

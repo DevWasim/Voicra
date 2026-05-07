@@ -16,7 +16,7 @@ class SystemSetting extends Model
     {
         return [
             'locked' => 'boolean',
-            'payload' => 'array',
+            'payload' => 'encrypted:json',
         ];
     }
 

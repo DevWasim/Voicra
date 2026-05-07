@@ -1,7 +1,7 @@
 <x-filament-panels::page.simple>
     <div class="voicra-login-wordmark">
         <div class="voicra-login-mark">Voicra</div>
-        <p>Control your memorial universe</p>
+        <p>Admin Console</p>
     </div>
 
     @if (filament()->hasRegistration())

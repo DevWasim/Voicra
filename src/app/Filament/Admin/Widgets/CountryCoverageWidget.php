@@ -12,6 +12,8 @@ class CountryCoverageWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    protected static ?int $sort = 98;
+
     public function coverage(): array
     {
         if (! Schema::hasTable('grief_resources')) {
@@ -27,5 +29,14 @@ class CountryCoverageWidget extends Widget
         });
 
         return $coverage;
+    }
+
+    /**
+     * Livewire 3 removed the magic $refresh method from base components.
+     * Filament's polling mechanism calls $refresh, so we provide it explicitly.
+     */
+    public function refresh(): void
+    {
+        // No-op: Livewire will automatically re-render the component.
     }
 }

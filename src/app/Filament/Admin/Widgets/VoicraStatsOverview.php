@@ -9,6 +9,11 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class VoicraStatsOverview extends StatsOverviewWidget
 {
+    protected function getPollingInterval(): ?string
+    {
+        return null;
+    }
+
     protected int|string|array $columnSpan = 'full';
 
     protected function getColumns(): int

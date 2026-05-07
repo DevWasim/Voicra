@@ -14,12 +14,12 @@ class SettingStore
             return $default;
         }
 
-        $payload = DB::table('settings')
+        $setting = SystemSetting::query()
             ->where('group', $group)
             ->where('name', $name)
-            ->value('payload');
+            ->first();
 
-        return $payload === null ? $default : json_decode($payload, true);
+        return $setting ? $setting->payload : $default;
     }
 
     public function put(string $group, string $name, mixed $value): void
@@ -43,10 +43,10 @@ class SettingStore
             return [];
         }
 
-        return DB::table('settings')
+        return SystemSetting::query()
             ->where('group', $group)
+            ->get()
             ->pluck('payload', 'name')
-            ->map(fn ($payload) => json_decode($payload, true))
             ->toArray();
     }
 }

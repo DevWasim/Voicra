@@ -39,12 +39,16 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('favicon.ico'))
             ->login(Login::class)
             ->authGuard('admin')
+            ->darkMode(false)
+            ->font('Inter')
+            ->sidebarCollapsibleOnDesktop()
             ->colors([
-                'primary' => Color::hex('#c9956c'),
-                'gray' => Color::hex('#f5f0e8'),
-                'success' => Color::hex('#8fada8'),
-                'danger' => Color::hex('#b94a48'),
-                'warning' => Color::hex('#d6a85f'),
+                'primary' => Color::Indigo,
+                'gray' => Color::Slate,
+                'success' => Color::Emerald,
+                'danger' => Color::Rose,
+                'warning' => Color::Amber,
+                'info' => Color::Sky,
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\\Filament\\Admin\\Resources')

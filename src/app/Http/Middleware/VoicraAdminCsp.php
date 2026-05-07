@@ -15,7 +15,18 @@ class VoicraAdminCsp
 
         $response->headers->set(
             'Content-Security-Policy',
-            "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            implode('; ', [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net",
+                "style-src 'self' 'unsafe-inline' fonts.bunny.net fonts.googleapis.com",
+                "img-src 'self' data: blob: ui-avatars.com",
+                "font-src 'self' data: fonts.bunny.net fonts.gstatic.com",
+                "media-src 'self' blob:",
+                "connect-src 'self'",
+                "frame-ancestors 'none'",
+                "base-uri 'self'",
+                "form-action 'self'",
+            ])
         );
 
         return $response;

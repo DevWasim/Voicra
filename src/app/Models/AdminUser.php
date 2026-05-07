@@ -70,6 +70,10 @@ class AdminUser extends Authenticatable implements FilamentUser, HasName
 
     public function has2faConfirmed(): bool
     {
+        if (config('app.env') === 'local') {
+            return true;
+        }
+
         return $this->two_factor_secret !== null
             && $this->two_factor_confirmed_at !== null;
     }
@@ -84,7 +88,6 @@ class AdminUser extends Authenticatable implements FilamentUser, HasName
         return LogOptions::defaults()
             ->logFillable()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
             ->useLogName('admin');
     }
 }

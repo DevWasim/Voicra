@@ -6,11 +6,20 @@ use Spatie\LaravelSettings\Settings;
 
 class VoicraApiSettings extends Settings
 {
+    public ?string $openai_api_key;
+    public bool $openai_enabled = true;
+
     public ?string $anthropic_api_key;
+    public bool $anthropic_enabled = true;
 
     public ?string $elevenlabs_api_key;
+    public bool $elevenlabs_enabled = true;
 
-    public ?string $openai_api_key;
+    public ?string $gemini_api_key;
+    public bool $gemini_enabled = false;
+
+    public ?string $groq_api_key;
+    public bool $groq_enabled = false;
 
     public ?string $whisper_service_url;
 
