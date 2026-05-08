@@ -16,6 +16,13 @@ use Illuminate\Support\Facades\Log;
  */
 class ContentModerationService
 {
+    private ApiKeyResolver $keys;
+
+    public function __construct(ApiKeyResolver $keys)
+    {
+        $this->keys = $keys;
+    }
+
     /**
      * Check a user message for harmful content.
      *
@@ -24,7 +31,7 @@ class ContentModerationService
     public function check(string $message, Persona $persona): array
     {
         try {
-            $apiKey = config('voicra.anthropic.api_key');
+            $apiKey = $this->keys->anthropicKey();
             if (!$apiKey || str_contains($apiKey, 'your-anthropic')) {
                 return ['blocked' => false, 'message' => null];
             }

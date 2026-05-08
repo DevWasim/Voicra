@@ -14,6 +14,11 @@ class CountryCoverageWidget extends Widget
 
     protected static ?int $sort = 98;
 
+    protected function getPollingInterval(): ?string
+    {
+        return null;
+    }
+
     public function coverage(): array
     {
         if (! Schema::hasTable('grief_resources')) {

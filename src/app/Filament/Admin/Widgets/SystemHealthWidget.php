@@ -13,6 +13,11 @@ class SystemHealthWidget extends Widget
 
     protected static ?int $sort = 99;
 
+    protected function getPollingInterval(): ?string
+    {
+        return null;
+    }
+
     public function getHealth(): array
     {
         return app(SystemHealthService::class)->snapshot();

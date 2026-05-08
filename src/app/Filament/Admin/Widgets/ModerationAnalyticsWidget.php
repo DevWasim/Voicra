@@ -10,6 +10,13 @@ class ModerationAnalyticsWidget extends ChartWidget
 {
     protected static ?string $heading = 'Moderation Analytics';
 
+    protected int|string|array $columnSpan = 'full';
+
+    protected function getPollingInterval(): ?string
+    {
+        return null;
+    }
+
     protected function getData(): array
     {
         $labels = ['harmful_content', 'out_of_character', 'abuse_attempt', 'crisis_signal', 'consent_issue'];

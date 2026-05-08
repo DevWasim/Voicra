@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\Schema;
 
 class RevenueOverviewWidget extends StatsOverviewWidget
 {
+    protected function getPollingInterval(): ?string
+    {
+        return null;
+    }
+
     protected function getStats(): array
     {
         $mrr = app(AdminMetrics::class)->mrr();

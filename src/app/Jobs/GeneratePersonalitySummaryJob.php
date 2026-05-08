@@ -40,10 +40,16 @@ class GeneratePersonalitySummaryJob implements ShouldQueue
             return;
         }
 
+        $apiKey = app(\App\Services\ApiKeyResolver::class)->anthropicKey();
+        if (!$apiKey) {
+            Log::warning("GeneratePersonalitySummaryJob: No Anthropic API key configured");
+            return;
+        }
+
         $memoryText = $chunks->map(fn($c) => "[{$c->source_type}]: {$c->raw_text}")->implode("\n\n");
 
         $response = Http::withHeaders([
-            'x-api-key' => config('voicra.anthropic.api_key'),
+            'x-api-key' => $apiKey,
             'anthropic-version' => '2023-06-01',
             'Content-Type' => 'application/json',
         ])->timeout(90)->post('https://api.anthropic.com/v1/messages', [

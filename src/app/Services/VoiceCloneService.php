@@ -20,14 +20,14 @@ use Illuminate\Support\Str;
  */
 class VoiceCloneService
 {
-    private string $apiKey;
+    private ?string $apiKey;
     private string $baseUrl = 'https://api.elevenlabs.io/v1';
     private ?CelebrityVoiceProtectionService $protectionService = null;
     private ?AudioQualityValidationService $qualityService = null;
 
-    public function __construct()
+    public function __construct(ApiKeyResolver $keys)
     {
-        $this->apiKey = config('voicra.elevenlabs.api_key');
+        $this->apiKey = $keys->elevenlabsKey();
     }
 
     protected function getProtectionService(): CelebrityVoiceProtectionService

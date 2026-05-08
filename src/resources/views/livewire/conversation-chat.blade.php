@@ -109,7 +109,7 @@
                     </div>
                     
                     <div class="flex items-center gap-2 mt-2 px-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <span class="text-[9px] uppercase tracking-[0.2em] text-[#B8C0CC]/50">{{ \Carbon\Carbon::parse($msg['created_at'])->format('h:i A') }}</span>
+                        <span class="text-[9px] uppercase tracking-[0.2em] text-[#B8C0CC]/50">{{ $msg['created_at'] }}</span>
                         @if($msg['role'] === 'user')
                         <svg class="w-3 h-3 text-[#D6B57A]/50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         @endif

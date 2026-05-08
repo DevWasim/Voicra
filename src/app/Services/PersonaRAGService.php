@@ -21,13 +21,16 @@ class PersonaRAGService
 {
     private EmbeddingService $embeddingService;
     private ContentModerationService $moderationService;
+    private ApiKeyResolver $keys;
 
     public function __construct(
         EmbeddingService $embeddingService,
-        ContentModerationService $moderationService
+        ContentModerationService $moderationService,
+        ApiKeyResolver $keys
     ) {
         $this->embeddingService = $embeddingService;
         $this->moderationService = $moderationService;
+        $this->keys = $keys;
     }
 
     /**
@@ -72,8 +75,8 @@ class PersonaRAGService
         // Step 6: Build messages array for Claude
         $messages = $this->buildMessages($conversationHistory, $userMessage);
 
-        // Step 7: Call Claude API
-        $response = $this->callClaude($systemPrompt, $messages);
+        // Step 7: Call LLM (Anthropic → Groq → Gemini fallback chain)
+        $response = $this->callLLM($systemPrompt, $messages);
 
         // Step 8: Apply confidence disclaimer if needed
         $content = $response;
@@ -165,16 +168,59 @@ class PersonaRAGService
     }
 
     /**
-     * Call Claude API (non-streaming for job context).
+     * Call an LLM provider. Tries providers in priority order:
+     * 1. Anthropic (Claude) — primary
+     * 2. Groq (Llama) — fast fallback
+     * 3. Gemini — secondary fallback
+     *
+     * Returns the generated text.
      */
-    private function callClaude(string $systemPrompt, array $messages): string
+    private function callLLM(string $systemPrompt, array $messages): string
     {
-        $apiKey = config('voicra.anthropic.api_key');
-        if (!$apiKey || str_contains($apiKey, 'your-anthropic')) {
-            Log::info('PersonaRAGService: Using mock response (no API key)');
-            return "I received your message, but my AI brain is not fully connected yet (missing API keys). However, I can still hear you and I'm glad we're talking.";
+        // Try Anthropic first
+        $anthropicKey = $this->keys->anthropicKey();
+        if ($anthropicKey && !str_contains($anthropicKey, 'your-anthropic') && $this->keys->anthropicEnabled()) {
+            Log::info('PersonaRAGService: Using Anthropic (Claude)');
+            return $this->callAnthropic($systemPrompt, $messages, $anthropicKey);
         }
 
+        // Try Groq (OpenAI-compatible API)
+        $groqKey = $this->keys->groqKey();
+        if ($groqKey && !str_contains($groqKey, 'your-groq')) {
+            Log::info('PersonaRAGService: Using Groq (Llama) as fallback');
+            return $this->callOpenAICompatible(
+                'https://api.groq.com/openai/v1/chat/completions',
+                $groqKey,
+                'llama-3.3-70b-versatile',
+                $systemPrompt,
+                $messages,
+                'Groq'
+            );
+        }
+
+        // Try Gemini (OpenAI-compatible endpoint)
+        $geminiKey = $this->keys->geminiKey();
+        if ($geminiKey && !str_contains($geminiKey, 'your-gemini')) {
+            Log::info('PersonaRAGService: Using Google Gemini as fallback');
+            return $this->callOpenAICompatible(
+                'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+                $geminiKey,
+                'gemini-2.0-flash',
+                $systemPrompt,
+                $messages,
+                'Gemini'
+            );
+        }
+
+        Log::warning('PersonaRAGService: No LLM API keys configured in DB or .env');
+        return "I received your message, but my AI brain is not fully connected yet (missing API keys). Please ask the admin to configure at least one AI provider (Anthropic, Groq, or Gemini) in the API Vault.";
+    }
+
+    /**
+     * Call Anthropic Claude API.
+     */
+    private function callAnthropic(string $systemPrompt, array $messages, string $apiKey): string
+    {
         $response = Http::withHeaders([
             'x-api-key' => $apiKey,
             'anthropic-version' => '2023-06-01',
@@ -195,9 +241,47 @@ class PersonaRAGService
             throw new \RuntimeException("Claude API call failed: {$response->status()}");
         }
 
+        return $response->json('content.0.text', '');
+    }
+
+    /**
+     * Call an OpenAI-compatible chat completions endpoint (Groq, Gemini, etc.).
+     */
+    private function callOpenAICompatible(
+        string $url,
+        string $apiKey,
+        string $model,
+        string $systemPrompt,
+        array $messages,
+        string $providerName
+    ): string {
+        // Prepend system message for OpenAI-compatible APIs
+        $apiMessages = array_merge(
+            [['role' => 'system', 'content' => $systemPrompt]],
+            $messages
+        );
+
+        $response = Http::withHeaders([
+            'Authorization' => "Bearer {$apiKey}",
+            'Content-Type' => 'application/json',
+        ])->timeout(60)->post($url, [
+            'model' => $model,
+            'messages' => $apiMessages,
+            'max_tokens' => (int) config('voicra.anthropic.max_tokens', 400),
+            'temperature' => (float) config('voicra.anthropic.temperature', 0.75),
+        ]);
+
+        if ($response->failed()) {
+            Log::error("PersonaRAGService: {$providerName} API failed", [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+            throw new \RuntimeException("{$providerName} API call failed: {$response->status()}");
+        }
+
         $data = $response->json();
 
-        return $data['content'][0]['text'] ?? '';
+        return $data['choices'][0]['message']['content'] ?? '';
     }
 
     /**
@@ -216,7 +300,7 @@ class PersonaRAGService
         $messages = $this->buildMessages($conversationHistory, $userMessage);
 
         $response = Http::withHeaders([
-            'x-api-key' => config('voicra.anthropic.api_key'),
+            'x-api-key' => $this->keys->anthropicKey(),
             'anthropic-version' => '2023-06-01',
             'Content-Type' => 'application/json',
         ])->timeout(120)->withOptions([

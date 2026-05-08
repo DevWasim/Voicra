@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use Althinect\FilamentSpatieRolesPermissions\FilamentSpatieRolesPermissionsPlugin;
 use App\Filament\Admin\Pages\ApiUsageCost;
+use App\Filament\Admin\Pages\ApiVault;
 use App\Filament\Admin\Pages\CrisisIntervention;
 use App\Filament\Admin\Pages\Dashboard;
 use App\Filament\Admin\Pages\SystemSettings;
@@ -56,6 +57,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
                 CrisisIntervention::class,
+                ApiVault::class,
                 ApiUsageCost::class,
                 SystemSettings::class,
             ])

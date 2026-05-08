@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\Log;
  */
 class EmbeddingService
 {
-    private string $apiKey;
+    private ?string $apiKey;
     private string $model;
     private string $baseUrl = 'https://api.openai.com/v1';
 
-    public function __construct()
+    public function __construct(ApiKeyResolver $keys)
     {
-        $this->apiKey = config('voicra.openai.api_key');
+        $this->apiKey = $keys->openaiKey();
         $this->model = config('voicra.openai.embedding_model', 'text-embedding-3-small');
     }
 

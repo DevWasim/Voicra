@@ -2,6 +2,9 @@
 
 namespace App\Filament\Admin\Pages;
 
+use App\Filament\Admin\Widgets\CountryCoverageWidget;
+use App\Filament\Admin\Widgets\ModerationAnalyticsWidget;
+use App\Filament\Admin\Widgets\RevenueOverviewWidget;
 use App\Filament\Admin\Widgets\SystemHealthWidget;
 use App\Filament\Admin\Widgets\VoicraStatsOverview;
 use App\Filament\Admin\Widgets\VoiceProtectionWidget;
@@ -18,7 +21,10 @@ class Dashboard extends BaseDashboard
         return [
             VoicraStatsOverview::class,
             VoiceProtectionWidget::class,
+            RevenueOverviewWidget::class,
+            ModerationAnalyticsWidget::class,
             SystemHealthWidget::class,
+            CountryCoverageWidget::class,
         ];
     }
 }
