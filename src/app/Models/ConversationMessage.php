@@ -14,8 +14,11 @@ class ConversationMessage extends Model
     protected $fillable = [
         'conversation_id',
         'role',
+        'message_type',
         'content',
         'audio_path',
+        'audio_url',
+        'audio_duration_seconds',
         'confidence_score',
         'chunks_used',
         'retrieved_chunk_ids',
@@ -30,6 +33,7 @@ class ConversationMessage extends Model
         'retrieved_chunk_ids' => 'array',
         'flagged' => 'boolean',
         'moderation_metadata' => 'array',
+        'audio_duration_seconds' => 'float',
     ];
 
     // ─── Relationships ──────────────────────────────────

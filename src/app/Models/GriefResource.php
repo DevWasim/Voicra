@@ -36,7 +36,6 @@ class GriefResource extends Model
         return LogOptions::defaults()
             ->logFillable()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
             ->useLogName('content');
     }
 }

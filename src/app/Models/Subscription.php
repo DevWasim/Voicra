@@ -49,7 +49,6 @@ class Subscription extends CashierSubscription
         return LogOptions::defaults()
             ->logFillable()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
             ->useLogName('revenue');
     }
 }

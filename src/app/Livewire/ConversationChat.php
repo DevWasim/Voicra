@@ -8,11 +8,13 @@ use App\Models\Persona;
 use App\Services\PersonaRAGService;
 use App\Services\SessionGuardService;
 use App\Jobs\SynthesizeVoiceJob;
+use App\Jobs\ProcessVoiceNoteJob;
 use App\Models\AuditLog;
 use Livewire\Component;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ConversationChat extends Component
 {
@@ -26,6 +28,10 @@ class ConversationChat extends Component
     public ?string $sessionLimitMessage = null;
     public ?array $griefNudge = null;
     public ?string $latestAudioUrl = null;
+
+    // Voice Note Mode state
+    public bool $isProcessingVoiceNote = false;
+    public ?string $voiceNoteError = null;
 
     public function mount(string $personaId): void
     {
@@ -82,8 +88,11 @@ class ConversationChat extends Component
             ->map(fn($m) => [
                 'id' => $m->id,
                 'role' => $m->role,
+                'message_type' => $m->message_type ?? 'text',
                 'content' => $m->content,
                 'audio_path' => $m->audio_path,
+                'audio_url' => $m->audio_url,
+                'audio_duration_seconds' => $m->audio_duration_seconds,
                 'confidence_score' => $m->confidence_score,
                 'confidence_level' => $m->getConfidenceLevel(),
                 'confidence_color' => $m->getConfidenceColor(),
@@ -111,8 +120,11 @@ class ConversationChat extends Component
         $this->messages[] = [
             'id' => $userMsg->id,
             'role' => 'user',
+            'message_type' => 'text',
             'content' => $content,
             'audio_path' => null,
+            'audio_url' => null,
+            'audio_duration_seconds' => null,
             'confidence_score' => null,
             'confidence_level' => null,
             'confidence_color' => null,
@@ -145,8 +157,11 @@ class ConversationChat extends Component
         $this->messages[] = [
             'id' => $personaMsg->id,
             'role' => 'persona',
+            'message_type' => 'text',
             'content' => $result['content'],
             'audio_path' => null,
+            'audio_url' => null,
+            'audio_duration_seconds' => null,
             'confidence_score' => $result['confidence_score'],
             'confidence_level' => $personaMsg->getConfidenceLevel(),
             'confidence_color' => $personaMsg->getConfidenceColor(),
@@ -169,6 +184,106 @@ class ConversationChat extends Component
     }
 
     /**
+     * Handle a voice note submission from the browser's MediaRecorder.
+     *
+     * Receives Base64-encoded audio/webm, validates, stores to Minio,
+     * and dispatches the async processing pipeline.
+     *
+     * @param string $base64audio  Data URL from FileReader.readAsDataURL()
+     */
+    public function handleVoiceNote(string $base64audio): void
+    {
+        if (!$this->conversation) return;
+
+        $this->voiceNoteError = null;
+        $this->isProcessingVoiceNote = true;
+
+        try {
+            // ─── Decode Base64 ──────────────────────────────────────
+            // Strip the data URL prefix: "data:audio/webm;codecs=opus;base64,..."
+            $parts = explode(',', $base64audio, 2);
+            $binaryAudio = base64_decode($parts[1] ?? $parts[0]);
+
+            if ($binaryAudio === false || empty($binaryAudio)) {
+                $this->voiceNoteError = 'Invalid audio data received';
+                $this->isProcessingVoiceNote = false;
+                return;
+            }
+
+            // ─── Validate MIME type ─────────────────────────────────
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mimeType = $finfo->buffer($binaryAudio);
+            $allowedMimes = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'video/webm', 'application/octet-stream'];
+
+            if (!in_array($mimeType, $allowedMimes)) {
+                $this->voiceNoteError = 'Unsupported audio format';
+                $this->isProcessingVoiceNote = false;
+                return;
+            }
+
+            // ─── Enforce 2MB max size ───────────────────────────────
+            $maxBytes = (int) (config('voicra.voice_note.max_size_mb', 2) * 1024 * 1024);
+            if (strlen($binaryAudio) > $maxBytes) {
+                $this->voiceNoteError = 'Voice note is too long — please keep it under 60 seconds';
+                $this->isProcessingVoiceNote = false;
+                return;
+            }
+
+            // ─── Save to Minio ──────────────────────────────────────
+            $uuid = Str::uuid()->toString();
+            $minioPath = "voice-notes/" . Auth::id() . "/{$uuid}.webm";
+            Storage::disk('s3')->put($minioPath, $binaryAudio, 'private');
+
+            // ─── Create user message placeholder ────────────────────
+            $userMsg = ConversationMessage::create([
+                'conversation_id' => $this->conversation->id,
+                'role' => 'user',
+                'message_type' => 'voice_note',
+                'content' => '🎙️ Voice note — transcribing...',
+            ]);
+
+            $this->messages[] = [
+                'id' => $userMsg->id,
+                'role' => 'user',
+                'message_type' => 'voice_note',
+                'content' => '🎙️ Voice note — transcribing...',
+                'audio_path' => null,
+                'audio_url' => null,
+                'audio_duration_seconds' => null,
+                'confidence_score' => null,
+                'confidence_level' => null,
+                'confidence_color' => null,
+                'chunks_used' => null,
+                'created_at' => now()->format('g:i A'),
+            ];
+
+            // ─── Dispatch async processing pipeline ─────────────────
+            ProcessVoiceNoteJob::dispatch(
+                minioPath: $minioPath,
+                personaId: $this->persona->id,
+                conversationId: $this->conversation->id,
+                userId: Auth::id(),
+                userMessageId: $userMsg->id,
+            );
+
+            // Record session time
+            app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
+
+            AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
+
+            $this->dispatch('scroll-to-bottom');
+
+        } catch (\Exception $e) {
+            $this->voiceNoteError = 'Failed to process voice note — please try again';
+            $this->isProcessingVoiceNote = false;
+            \Log::error('ConversationChat: handleVoiceNote failed', [
+                'error' => $e->getMessage(),
+                'persona_id' => $this->persona->id,
+            ]);
+        }
+    }
+
+    /**
      * Poll for audio availability on latest persona message.
      */
     public function checkAudio(): void
@@ -186,6 +301,15 @@ class ConversationChat extends Component
             $index = array_search($lastPersonaMsg['id'], array_column($this->messages, 'id'));
             if ($index !== false) {
                 $this->messages[$index]['audio_path'] = $msg->audio_path;
+                $this->messages[$index]['audio_url'] = $url;
+            }
+        }
+
+        // Check if voice note processing completed
+        if ($this->isProcessingVoiceNote) {
+            $lastMsg = collect($this->messages)->where('role', 'persona')->last();
+            if ($lastMsg && $lastMsg['message_type'] === 'voice_note') {
+                $this->isProcessingVoiceNote = false;
             }
         }
     }
@@ -198,6 +322,11 @@ class ConversationChat extends Component
     public function dismissNudge(): void
     {
         $this->griefNudge = null;
+    }
+
+    public function dismissVoiceNoteError(): void
+    {
+        $this->voiceNoteError = null;
     }
 
     public function endConversation(): void

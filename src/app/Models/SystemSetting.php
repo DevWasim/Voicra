@@ -25,7 +25,6 @@ class SystemSetting extends Model
         return LogOptions::defaults()
             ->logOnly(['group', 'name', 'payload'])
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
             ->useLogName('system');
     }
 }

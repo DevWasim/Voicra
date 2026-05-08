@@ -110,7 +110,6 @@ class Persona extends Model
         return LogOptions::defaults()
             ->logFillable()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
             ->useLogName('people');
     }
 

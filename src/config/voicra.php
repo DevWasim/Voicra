@@ -97,4 +97,26 @@ return [
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Voice Note Mode Configuration
+    |--------------------------------------------------------------------------
+    */
+    'voice_note' => [
+        'max_duration_seconds' => env('VOICE_NOTE_MAX_DURATION_SECONDS', 60),
+        'max_size_mb' => env('VOICE_NOTE_MAX_SIZE_MB', 2),
+        'whisper_confidence_threshold' => env('VOICE_NOTE_WHISPER_CONFIDENCE', 0.65),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Live Call Mode Configuration (Phase 2)
+    |--------------------------------------------------------------------------
+    */
+    'live_call' => [
+        'max_duration_seconds' => env('LIVE_CALL_MAX_DURATION_SECONDS', 5400),
+        'vad_silence_threshold' => env('LIVE_CALL_VAD_SILENCE_THRESHOLD', 0.015),
+        'max_chunk_accumulation_seconds' => env('LIVE_CALL_MAX_CHUNK_ACCUMULATION_SECONDS', 30),
+    ],
 ];
