@@ -25,11 +25,11 @@
         <a href="{{ route('dashboard') }}" class="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-[#B8C0CC] hover:text-[#D6B57A] transition-all duration-300">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
         </a>
-        <div class="w-12 h-12 rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)]">
+        <div class="w-14 h-14 p-1 rounded-[20px] border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)] flex items-center justify-center">
             @if($persona->profile_photo_path)
-            <img src="@voicraUrl($persona->profile_photo_path)" class="w-full h-full object-cover" alt="{{ $persona->name }}">
+            <img id="persona-avatar" src="@voicraUrl($persona->profile_photo_path)" class="w-full h-full object-cover rounded-2xl" alt="{{ $persona->name }}" style="will-change: transform; transform-origin: center center;">
             @else
-            <div class="w-full h-full bg-gradient-to-br from-[#1E293B] to-[#0F172A] flex items-center justify-center text-xl font-display font-bold text-[#D6B57A]">
+            <div id="persona-avatar" class="w-full h-full bg-gradient-to-br from-[#1E293B] to-[#0F172A] flex items-center justify-center text-xl font-display font-bold text-[#D6B57A] rounded-2xl" style="will-change: transform; transform-origin: center center;">
                 {{ substr($persona->name, 0, 1) }}
             </div>
             @endif
@@ -39,6 +39,9 @@
             <p class="text-[11px] text-[#D6B57A]/80 uppercase tracking-[0.2em] font-semibold">{{ $persona->relationship }} · Memory Sanctuary</p>
         </div>
         <div class="flex items-center gap-2">
+            <button id="voicra-start-call-btn" class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-gradient-to-br from-[#D6B57A] to-[#B08E59] flex items-center justify-center text-[#0F172A] shadow-[0_0_15px_rgba(214,181,122,0.3)] hover:scale-105 transition-transform" aria-label="Start Live Call">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            </button>
             <div class="px-3 py-1.5 rounded-full bg-[#D6B57A]/10 border border-[#D6B57A]/20 flex items-center gap-2 shadow-[0_0_10px_rgba(214,181,122,0.1)]">
                 <span class="w-2 h-2 rounded-full bg-[#D6B57A] shadow-[0_0_5px_#D6B57A] animate-pulse"></span>
                 <span class="text-[10px] font-bold text-[#D6B57A] uppercase tracking-widest">Listening</span>
@@ -93,9 +96,27 @@
                         
                         {{-- Voice note badge --}}
                         @if(($msg['message_type'] ?? 'text') === 'voice_note' && $msg['role'] === 'user')
-                        <div class="flex items-center gap-2 mb-2 text-[#D6B57A]/60">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
-                            <span class="text-[9px] font-bold uppercase tracking-widest">Voice Note</span>
+                        <div class="flex flex-col gap-2 mb-2">
+                            <div class="flex items-center gap-2 text-[#D6B57A]/60">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                                <span class="text-[9px] font-bold uppercase tracking-widest">Voice Note</span>
+                            </div>
+                            @if($msg['audio_path'] || $msg['audio_url'])
+                            <div class="w-full flex items-center gap-3 bg-black/10 border border-white/5 rounded-2xl py-2 px-3 mt-1">
+                                <button class="shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-[#8fada8] to-[#6d8a85] flex items-center justify-center text-[#0F172A] shadow-[0_0_15px_rgba(143,173,168,0.3)] hover:scale-110 transition-transform" @click="playMessageAudio('{{ $msg['id'] }}', true)">
+                                    <svg x-show="currentMsgId !== '{{ $msg['id'] }}' || !isPlaying" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    <svg x-show="currentMsgId === '{{ $msg['id'] }}' && isPlaying" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6"/></svg>
+                                </button>
+                                <div class="flex-1 min-w-[200px] flex flex-col gap-1.5 py-1">
+                                    <canvas id="waveform-{{ $msg['id'] }}" width="400" height="48" style="width: 100%; height: 48px; border-radius: 8px; background: transparent;"></canvas>
+                                    <input type="range" id="scrubber-{{ $msg['id'] }}" min="0" max="100" value="0" step="0.1" class="w-full appearance-none h-[3px] rounded-sm bg-transparent scrubber-input" style="background: linear-gradient(to right, #8fada8 0%, rgba(245,240,232,0.2) 0%);">
+                                    <div class="flex justify-between w-full">
+                                        <span id="time-current-{{ $msg['id'] }}" style="color: #f5f0e8; font-size: 11px;">0:00</span>
+                                        <span id="time-total-{{ $msg['id'] }}" style="color: #f5f0e8; font-size: 11px;">0:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
                         </div>
                         @endif
 
@@ -105,21 +126,22 @@
 
                         {{-- AI Specific Elements --}}
                         @if($msg['role'] === 'persona')
-                        <div class="mt-4 flex items-center gap-4 pt-4 border-t border-white/10">
+                        <div class="mt-4 flex flex-col gap-3 pt-4 border-t border-white/10">
                             @if($msg['audio_path'] || $msg['audio_url'])
-                            <button class="flex items-center gap-3 bg-black/20 hover:bg-[#D6B57A]/10 border border-white/5 hover:border-[#D6B57A]/30 rounded-full py-1.5 px-3 transition-all duration-300 group/play" @click="playMessageAudio('{{ $msg['id'] }}')">
-                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-[#D6B57A] to-[#B08E59] flex items-center justify-center text-[#0F172A] shadow-[0_0_15px_rgba(214,181,122,0.3)] group-hover/play:scale-110 transition-transform">
-                                    <svg x-show="!isPlaying" class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                                    <svg x-show="isPlaying" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6"/></svg>
+                            <div class="w-full flex items-center gap-3 bg-black/20 hover:bg-[#D6B57A]/10 border border-white/5 hover:border-[#D6B57A]/30 rounded-2xl py-2 px-3 transition-all duration-300">
+                                <button class="shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-[#D6B57A] to-[#B08E59] flex items-center justify-center text-[#0F172A] shadow-[0_0_15px_rgba(214,181,122,0.3)] hover:scale-110 transition-transform" @click="playMessageAudio('{{ $msg['id'] }}', false)">
+                                    <svg x-show="currentMsgId !== '{{ $msg['id'] }}' || !isPlaying" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    <svg x-show="currentMsgId === '{{ $msg['id'] }}' && isPlaying" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6"/></svg>
+                                </button>
+                                <div class="flex-1 min-w-[200px] flex flex-col gap-1.5 py-1">
+                                    <canvas id="waveform-{{ $msg['id'] }}" width="400" height="48" style="width: 100%; height: 48px; border-radius: 8px; background: transparent;"></canvas>
+                                    <input type="range" id="scrubber-{{ $msg['id'] }}" min="0" max="100" value="0" step="0.1" class="w-full appearance-none h-[3px] rounded-sm bg-transparent scrubber-input" style="background: linear-gradient(to right, #c9956c 0%, rgba(245,240,232,0.2) 0%);">
+                                    <div class="flex justify-between w-full">
+                                        <span id="time-current-{{ $msg['id'] }}" style="color: #f5f0e8; font-size: 11px;">0:00</span>
+                                        <span id="time-total-{{ $msg['id'] }}" style="color: #f5f0e8; font-size: 11px;">0:00</span>
+                                    </div>
                                 </div>
-                                {{-- Waveform bars --}}
-                                <div class="flex items-end gap-[2px] h-6">
-                                    <template x-for="(h, i) in waveformBars.slice(0, 5)" :key="i">
-                                        <div class="w-1 rounded-full bg-[#D6B57A]/40 transition-all duration-75" :style="`height: ${h}px`" :class="{'bg-[#D6B57A]': isPlaying}"></div>
-                                    </template>
-                                </div>
-                                <span class="text-[9px] font-bold text-[#D6B57A] uppercase tracking-widest pl-1 pr-2">Listen</span>
-                            </button>
+                            </div>
                             @endif
 
                             @if($msg['confidence_score'] !== null)
@@ -241,13 +263,42 @@
         }
         @keyframes breathe {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.06); }
+            50% { transform: scale(1.04); }
         }
         .animate-breathe {
-            animation: breathe 3s ease-in-out infinite;
+            animation: breathe 4s ease-in-out infinite;
             will-change: transform;
+        }
+        input[type="range"].scrubber-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #c9956c;
+            cursor: pointer;
+        }
+        input[type="range"].scrubber-input::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #c9956c;
+            cursor: pointer;
+            border: none;
         }
     </style>
 
+    <script>
+        window.voicraPersonaId = '{{ $persona->id }}';
+        window.voicraUserId = '{{ auth()->id() ?? "" }}';
+        window.voicraPersonaName = `{!! addslashes($persona->name) !!}`;
+        const __avatarImgEl = document.getElementById('persona-avatar');
+        window.voicraPersonaAvatarUrl = __avatarImgEl && __avatarImgEl.tagName.toLowerCase() === 'img' ? __avatarImgEl.src : '';
+        window.voicraElevenVoiceId = '{{ $persona->eleven_voice_id ?? "" }}';
+        window.voicraReverbKey = '{{ config("broadcasting.connections.reverb.key") }}';
+        window.voicraReverbHost = '{{ config("broadcasting.connections.reverb.options.host") }}';
+        window.voicraReverbPort = '{{ config("broadcasting.connections.reverb.options.port") }}';
+        window.voicraSanctumToken = '';
+    </script>
     @vite(['resources/js/voice-note.js', 'resources/js/echo.js'])
 </div>
