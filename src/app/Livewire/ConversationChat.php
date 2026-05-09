@@ -7,6 +7,7 @@ use App\Models\ConversationMessage;
 use App\Models\Persona;
 use App\Services\PersonaRAGService;
 use App\Services\SessionGuardService;
+use App\Services\CrisisInterventionService;
 use App\Jobs\SynthesizeVoiceJob;
 use App\Jobs\ProcessVoiceNoteJob;
 use App\Models\AuditLog;
@@ -32,6 +33,8 @@ class ConversationChat extends Component
     // Voice Note Mode state
     public bool $isProcessingVoiceNote = false;
     public ?string $voiceNoteError = null;
+    public bool $showCrisisBanner = false;
+    public ?array $crisisResources = null;
 
     public function mount(string $personaId): void
     {
@@ -108,6 +111,15 @@ class ConversationChat extends Component
 
         $content = trim($this->messageInput);
         $this->messageInput = '';
+
+        $crisisService = app(CrisisInterventionService::class);
+        $crisisCheck = $crisisService->checkMessage($content);
+
+        if ($crisisCheck['is_crisis']) {
+            $this->showCrisisBanner = true;
+            $this->crisisResources = $crisisCheck['resources'];
+        }
+
         $this->isTyping = true;
 
         // Save user message
@@ -327,6 +339,11 @@ class ConversationChat extends Component
     public function dismissVoiceNoteError(): void
     {
         $this->voiceNoteError = null;
+    }
+
+    public function dismissCrisisBanner(): void
+    {
+        $this->showCrisisBanner = false;
     }
 
     public function endConversation(): void

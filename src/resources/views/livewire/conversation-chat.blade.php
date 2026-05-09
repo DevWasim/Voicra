@@ -83,6 +83,47 @@
         </div>
         @endif
 
+        {{-- Crisis Support Banner --}}
+        @if($showCrisisBanner)
+        <div class="px-8 py-4 bg-gradient-to-r from-[#7C3AED]/15 via-[#7C3AED]/10 to-transparent border-b border-[#7C3AED]/20 backdrop-blur-md">
+            <div class="max-w-4xl mx-auto flex items-start gap-3">
+                <span class="text-2xl mt-1">🕊️</span>
+                <div class="flex-1">
+                    <h4 class="text-sm font-bold text-white mb-1">You Don't Have to Carry This Alone</h4>
+                    <p class="text-xs text-white/70 leading-relaxed mb-3">You're in a safe space, but professional support is available 24/7:</p>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="tel:988" class="flex items-center gap-2 bg-[#7C3AED]/20 hover:bg-[#7C3AED]/30 rounded-xl px-4 py-2 transition-colors">
+                            <span>📞</span>
+                            <div>
+                                <span class="text-xs font-bold text-white">988 Lifeline</span>
+                                <span class="block text-[10px] text-white/50">Call or text 988</span>
+                            </div>
+                        </a>
+                        <a href="sms:741741" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 rounded-xl px-4 py-2 transition-colors">
+                            <span>💬</span>
+                            <div>
+                                <span class="text-xs font-bold text-white">Crisis Text Line</span>
+                                <span class="block text-[10px] text-white/50">Text HOME to 741741</span>
+                            </div>
+                        </a>
+                        @foreach($crisisResources ?? [] as $resource)
+                        <a href="{{ $resource['contact'] }}" target="_blank" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 rounded-xl px-4 py-2 transition-colors">
+                            <span>{{ $resource['type'] === 'hotline' ? '📞' : '🌐' }}</span>
+                            <div>
+                                <span class="text-xs font-bold text-white">{{ $resource['title'] }}</span>
+                                <span class="block text-[10px] text-white/50">{{ $resource['organization'] }}</span>
+                            </div>
+                        </a>
+                        @endforeach
+                    </div>
+                </div>
+                <button wire:click="dismissCrisisBanner" class="text-white/40 hover:text-white transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        @endif
+
         {{-- Messages Feed --}}
         <div class="flex-1 overflow-y-auto px-6 py-8 space-y-8 scroll-smooth" id="chat-messages" x-ref="chatMessages">
             @forelse($messages as $msg)

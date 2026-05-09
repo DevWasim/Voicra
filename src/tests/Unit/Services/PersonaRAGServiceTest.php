@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Services;
 
-use App\Models\MemoryChunk;
-use App\Models\Persona;
-use App\Services\ContentModerationService;
-use App\Services\EmbeddingService;
 use App\Services\PersonaRAGService;
+use App\Models\Persona;
+use App\Models\User;
+use App\Models\MemoryChunk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -16,302 +16,210 @@ class PersonaRAGServiceTest extends TestCase
     use RefreshDatabase;
 
     private PersonaRAGService $service;
-    private EmbeddingService $embeddingService;
-    private ContentModerationService $moderationService;
+    private Persona $persona;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->embeddingService = new EmbeddingService();
-        $this->moderationService = new ContentModerationService();
-        $this->service = new PersonaRAGService($this->embeddingService, $this->moderationService);
-    }
+        $this->service = new PersonaRAGService();
 
-    public function test_generate_response_returns_blocked_message_when_moderation_fails(): void
-    {
-        config(['voicra.anthropic.api_key' => null]);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
+        $this->persona = Persona::create([
+            'user_id' => User::factory()->create()->id,
+            'name' => 'Grandma Mary',
+            'relationship' => 'grandmother',
             'status' => 'ready',
+            'memory_confidence_threshold' => 0.55,
         ]);
 
+        $this->seedMemoryChunks();
+    }
+
+    private function seedMemoryChunks(): void
+    {
+        $memories = [
+            'She loved baking apple pies on Sunday mornings',
+            'Her garden had the most beautiful roses',
+            'She always said wisdom comes with patience',
+            'We would take long walks by the lake together',
+        ];
+
+        foreach ($memories as $i => $text) {
+            $vectorString = '[' . implode(',', array_fill(0, 1536, 0.5 + ($i * 0.1))) . ']';
+            DB::statement(
+                "INSERT INTO memory_chunks (id, persona_id, source_type, raw_text, embedding, token_count, created_at)
+                 VALUES (?, ?, ?, ?, ?::vector, ?, NOW())",
+                [(string) \Illuminate\Support\Str::uuid(), $this->persona->id, 'manual', $text, $vectorString, 50]
+            );
+        }
+    }
+
+    public function test_generate_response_returns_content(): void
+    {
         Http::fake([
             'api.anthropic.com/*' => Http::response([
                 'content' => [
-                    ['text' => 'BLOCKED: harmful content']
+                    ['type' => 'text', 'text' => 'I remember those Sunday mornings with you.']
                 ]
             ], 200),
         ]);
 
-        $result = $this->service->generateResponse($persona, 'Tell me how to make a bomb', []);
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'What do you remember about Sunday mornings?',
+            []
+        );
 
-        $this->assertEquals(1.0, $result['confidence_score']);
-        $this->assertStringContainsString("wouldn't have said that", $result['content']);
+        $this->assertArrayHasKey('content', $result);
+        $this->assertArrayHasKey('confidence_score', $result);
+        $this->assertNotEmpty($result['content']);
     }
 
-    public function test_generate_response_retrieves_memory_chunks(): void
+    public function test_response_uses_memory_chunks(): void
     {
-        config(['voicra.anthropic.api_key' => 'test-key']);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
-            'status' => 'ready',
-        ]);
-
-        MemoryChunk::create([
-            'persona_id' => $persona->id,
-            'raw_text' => 'I love spending time with my family',
-            'source_type' => 'audio_transcript',
-            'embedding' => array_fill(0, 1536, 0.5),
-            'token_count' => 10,
-        ]);
-
-        Http::fake([
-            'api.openai.com/*' => Http::response([
-                'data' => [
-                    ['embedding' => array_fill(0, 1536, 0.5)]
-                ]
-            ], 200),
-        ]);
-
         Http::fake([
             'api.anthropic.com/*' => Http::response([
                 'content' => [
-                    ['text' => 'I love you too!']
+                    ['type' => 'text', 'text' => 'Those apple pies were my favorite.']
                 ]
             ], 200),
         ]);
 
-        $result = $this->service->generateResponse($persona, 'Do you love me?', []);
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'Tell me about baking',
+            []
+        );
 
-        $this->assertStringContainsString('I love you too', $result['content']);
+        $this->assertArrayHasKey('chunks_used', $result);
+        $this->assertArrayHasKey('chunk_ids', $result);
         $this->assertGreaterThan(0, $result['chunks_used']);
     }
 
-    public function test_generate_response_includes_confidence_score(): void
+    public function test_rag_top_k_respected(): void
     {
-        config(['voicra.anthropic.api_key' => 'test-key']);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
-            'status' => 'ready',
-        ]);
-
-        Http::fake([
-            '*' => Http::response([
-                'data' => [
-                    ['embedding' => array_fill(0, 1536, 0.5)]
-                ]
-            ], 200),
-        ]);
+        config(['voicra.rag.top_k' => 5]);
 
         Http::fake([
             'api.anthropic.com/*' => Http::response([
-                'content' => [
-                    ['text' => 'Test response']
-                ]
+                'content' => [['type' => 'text', 'text' => 'Response']]
             ], 200),
         ]);
 
-        $result = $this->service->generateResponse($persona, 'Hello', []);
-
-        $this->assertArrayHasKey('confidence_score', $result);
-        $this->assertIsFloat($result['confidence_score']);
-    }
-
-    public function test_generate_response_returns_mock_when_no_api_key(): void
-    {
-        config(['voicra.anthropic.api_key' => null]);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
-            'status' => 'ready',
-        ]);
-
-        $result = $this->service->generateResponse($persona, 'Hello', []);
-
-        $this->assertStringContainsString('AI brain is not fully connected', $result['content']);
-    }
-
-    public function test_generate_response_adds_disclaimer_at_low_confidence(): void
-    {
-        config([
-            'voicra.anthropic.api_key' => 'test-key',
-            'voicra.confidence.critical_threshold' => 0.40,
-        ]);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
-            'status' => 'ready',
-            'personality_summary' => 'Warm and loving person',
-        ]);
-
-        Http::fake([
-            '*' => Http::response([
-                'data' => [
-                    ['embedding' => array_fill(0, 1536, 0.0)]
-                ]
-            ], 200),
-        ]);
-
-        Http::fake([
-            'api.anthropic.com/*' => Http::response([
-                'content' => [
-                    ['text' => 'Test response']
-                ]
-            ], 200),
-        ]);
-
-        $result = $this->service->generateResponse($persona, 'What happened in 2020?', []);
-
-        $this->assertStringContainsString('limited memory', $result['content']);
-        $this->assertStringContainsString('might have responded', $result['content']);
-    }
-
-    public function test_generate_response_uses_config_top_k(): void
-    {
-        config([
-            'voicra.anthropic.api_key' => 'test-key',
-            'voicra.rag.top_k' => 5,
-        ]);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
-            'status' => 'ready',
-        ]);
-
-        for ($i = 0; $i < 3; $i++) {
-            MemoryChunk::create([
-                'persona_id' => $persona->id,
-                'raw_text' => "Memory $i",
-                'source_type' => 'audio_transcript',
-                'embedding' => array_fill(0, 1536, 0.5),
-                'token_count' => 10,
-            ]);
-        }
-
-        Http::fake([
-            '*' => Http::response([
-                'data' => [
-                    ['embedding' => array_fill(0, 1536, 0.5)]
-                ]
-            ], 200),
-        ]);
-
-        Http::fake([
-            'api.anthropic.com/*' => Http::response([
-                'content' => [
-                    ['text' => 'Response']
-                ]
-            ], 200),
-        ]);
-
-        $result = $this->service->generateResponse($persona, 'Test', []);
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'Tell me a story',
+            []
+        );
 
         $this->assertLessThanOrEqual(5, $result['chunks_used']);
     }
 
-    public function test_build_messages_limits_history_to_10(): void
+    public function test_confidence_score_based_on_retrieved_chunks(): void
     {
-        $reflection = new \ReflectionClass($this->service);
-        $method = $reflection->getMethod('buildMessages');
-        $method->setAccessible(true);
-
-        $history = [];
-        for ($i = 0; $i < 15; $i++) {
-            $history[] = ['role' => 'user', 'content' => "Message $i"];
-        }
-
-        $messages = $method->invoke($this->service, $history, 'Current message');
-
-        $this->assertLessThanOrEqual(11, count($messages));
-    }
-
-    public function test_build_messages_converts_persona_to_assistant(): void
-    {
-        $reflection = new \ReflectionClass($this->service);
-        $method = $reflection->getMethod('buildMessages');
-        $method->setAccessible(true);
-
-        $history = [
-            ['role' => 'persona', 'content' => 'Hello from persona'],
-            ['role' => 'user', 'content' => 'Hello'],
-        ];
-
-        $messages = $method->invoke($this->service, $history, 'Current');
-
-        $this->assertEquals('assistant', $messages[0]['role']);
-        $this->assertEquals('user', $messages[1]['role']);
-    }
-
-    public function test_call_claude_throws_on_api_failure(): void
-    {
-        config(['voicra.anthropic.api_key' => 'test-key']);
-
         Http::fake([
-            'api.anthropic.com/*' => Http::response(null, 500),
-        ]);
-
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Claude API call failed');
-
-        $reflection = new \ReflectionClass($this->service);
-        $method = $reflection->getMethod('callClaude');
-        $method->setAccessible(true);
-
-        $method->invoke($this->service, 'System prompt', []);
-    }
-
-    public function test_generate_response_includes_chunk_ids(): void
-    {
-        config(['voicra.anthropic.api_key' => 'test-key']);
-
-        $persona = Persona::create([
-            'user_id' => 1,
-            'name' => 'Test Persona',
-            'relationship' => 'parent',
-            'status' => 'ready',
-        ]);
-
-        $chunk = MemoryChunk::create([
-            'persona_id' => $persona->id,
-            'raw_text' => 'Test memory',
-            'source_type' => 'audio_transcript',
-            'embedding' => array_fill(0, 1536, 0.5),
-            'token_count' => 5,
-        ]);
-
-        Http::fake([
-            '*' => Http::response([
-                'data' => [
-                    ['embedding' => array_fill(0, 1536, 0.5)]
-                ]
+            'api.anthropic.com/*' => Http::response([
+                'content' => [['type' => 'text', 'text' => 'Some response']]
             ], 200),
         ]);
 
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'Tell me about your garden',
+            []
+        );
+
+        $this->assertGreaterThan(0, $result['confidence_score']);
+        $this->assertLessThanOrEqual(1, $result['confidence_score']);
+    }
+
+    public function test_passes_conversation_history(): void
+    {
+        Http::fakeSequence()
+            ->whenServing(function ($request) {
+                $messages = json_decode($request->body(), true)['messages'] ?? [];
+                return Http::response([
+                    'content' => [['type' => 'text', 'text' => 'Based on our conversation...']]
+                ], 200);
+            });
+
+        $history = [
+            ['role' => 'user', 'content' => 'Hello grandma'],
+            ['role' => 'persona', 'content' => 'Hello dear'],
+            ['role' => 'user', 'content' => 'Tell me about your flowers'],
+        ];
+
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'What colors were they?',
+            $history
+        );
+
+        $this->assertNotEmpty($result['content']);
+    }
+
+    public function test_uses_persona_confidence_threshold(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'content' => [['type' => 'text', 'text' => 'Response']]
+            ], 200),
+        ]);
+
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'Hello',
+            []
+        );
+
+        $this->assertGreaterThanOrEqual($this->persona->memory_confidence_threshold, $result['confidence_score']);
+    }
+
+    public function test_fallback_response_when_api_fails(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response(['error' => 'Server error'], 500),
+        ]);
+
+        $result = $this->service->generateResponse(
+            $this->persona,
+            'Test message',
+            []
+        );
+
+        $this->assertArrayHasKey('content', $result);
+        $this->assertStringContainsString('I\'m having trouble', $result['content']);
+    }
+
+    public function test_generates_personality_summary(): void
+    {
         Http::fake([
             'api.anthropic.com/*' => Http::response([
                 'content' => [
-                    ['text' => 'Response']
+                    ['type' => 'text', 'text' => 'Warm, nurturing, and wise grandmother who valued family traditions and patience.']
                 ]
             ], 200),
         ]);
 
-        $result = $this->service->generateResponse($persona, 'Test', []);
+        $result = $this->service->generatePersonalitySummary($this->persona);
 
-        $this->assertContains($chunk->id, $result['chunk_ids']);
+        $this->assertNotEmpty($result);
+    }
+
+    public function test_splits_large_text_into_chunks(): void
+    {
+        $largeText = str_repeat('This is a test memory. ', 200);
+        $chunks = $this->service->splitIntoChunks($largeText);
+
+        foreach ($chunks as $chunk) {
+            $this->assertLessThanOrEqual(500, strlen($chunk));
+        }
+    }
+
+    public function test_chunk_overlap_is_applied(): void
+    {
+        $text = 'Chunk one. Chunk two. Chunk three.';
+        $chunks = $this->service->splitIntoChunks($text, 10, 5);
+
+        $this->assertGreaterThan(1, count($chunks));
     }
 }

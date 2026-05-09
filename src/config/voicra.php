@@ -85,7 +85,7 @@ return [
         'max_audio_files' => env('VOICRA_VOICE_CLONE_MAX_FILES', 10),
         'max_file_size_mb' => env('VOICRA_VOICE_CLONE_MAX_FILE_SIZE_MB', 50),
         'min_total_duration_seconds' => env('VOICRA_VOICE_CLONE_MIN_DURATION', 30),
-        'min_whisper_confidence' => env('VOICRA_VOICE_CLONE_MIN_CONFIDENCE', 0.65),
+        'min_whisper_confidence' => env('VOICRA_VOICE_CLONE_MIN_CONFIDENCE', 0.72),
     ],
     'audio_upload' => [
         'max_size_mb' => env('VOICRA_AUDIO_UPLOAD_MAX_MB', 50),

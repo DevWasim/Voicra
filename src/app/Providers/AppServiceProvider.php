@@ -10,6 +10,7 @@ use App\Models\Persona;
 use App\Models\Subscription;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Observers\PersonaObserver;
 use App\Policies\AdminUserPolicy;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\FlaggedConversationPolicy;
@@ -55,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Announcement::class, AnnouncementPolicy::class);
         Gate::policy(AdminUser::class, AdminUserPolicy::class);
         Gate::policy(SystemSetting::class, SystemSettingPolicy::class);
+
+        Persona::observe(PersonaObserver::class);
 
         RateLimiter::for('voicra-admin-login', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
