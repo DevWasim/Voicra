@@ -1,8 +1,47 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+|--------------------------------------------------------------------------
+| Voicra Production Scheduler
+|--------------------------------------------------------------------------
+|
+| CRITICAL: These scheduled tasks run on a dedicated cron server
+| to avoid duplicate execution when multiple app instances are deployed.
+|
+| @see Voicra Health Check: https://internal/docs/scheduler-ha
+*/
+
+Schedule::command('voicra:cleanup-temp-audio')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/cleanup-audio.log'))
+    ->emailOutputOnFailure(config('mail.admin_email'));
+
+Schedule::command('cashier:run')
+    ->daily()
+    ->at('01:00')
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->appendOutputTo(storage_path('logs/cashier-run.log'))
+    ->emailOutputOnFailure(config('mail.admin_email'));
+
+Schedule::command('voicra:data-retention --force')
+    ->monthly()
+    ->at('03:00')
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/data-retention.log'))
+    ->emailOutputOnFailure(config('mail.admin_email'));
+
+Schedule::command('model:prune', '--model=AuditLog')
+    ->daily()
+    ->at('04:00')
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->appendOutputTo(storage_path('logs/audit-prune.log'));

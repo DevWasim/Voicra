@@ -34,6 +34,12 @@ class GenerateEmbeddingsJob implements ShouldQueue
         $this->onQueue('embeddings');
     }
 
+    /**
+     * OpenAI batch embedding limit — qat'iy 50 item.
+     * Nega: OpenAI API rate limiting, cost control, memory management.
+     */
+    private const OPENAI_BATCH_LIMIT = 50;
+
     public function handle(EmbeddingService $embeddingService): void
     {
         Log::info("GenerateEmbeddingsJob: Processing {$this->sourceType}", [
@@ -41,34 +47,46 @@ class GenerateEmbeddingsJob implements ShouldQueue
             'chunk_count' => count($this->chunks),
         ]);
 
-        // Batch embed all chunks at once for efficiency
-        $texts = array_column($this->chunks, 'raw_text');
-        $embeddings = $embeddingService->embedBatch($texts);
+        $batches = array_chunk($this->chunks, self::OPENAI_BATCH_LIMIT);
+        $totalInserted = 0;
 
-        // Insert all chunks with their embeddings
-        DB::transaction(function () use ($embeddings) {
-            foreach ($this->chunks as $index => $chunk) {
-                $vectorString = '[' . implode(',', $embeddings[$index]) . ']';
+        foreach ($batches as $batchIndex => $batch) {
+            Log::info("GenerateEmbeddingsJob: Processing batch", [
+                'persona_id' => $this->persona->id,
+                'batch' => $batchIndex + 1,
+                'size' => count($batch),
+            ]);
 
-                DB::statement(
-                    "INSERT INTO memory_chunks (id, persona_id, source_type, raw_text, embedding, metadata, token_count, created_at, updated_at)
-                     VALUES (?, ?, ?, ?, ?::vector, ?::jsonb, ?, NOW(), NOW())",
-                    [
-                        (string) Str::uuid(),
-                        $this->persona->id,
-                        $this->sourceType,
-                        $chunk['raw_text'],
-                        $vectorString,
-                        json_encode($chunk['metadata'] ?? []),
-                        $chunk['token_count'] ?? 0,
-                    ]
-                );
-            }
-        });
+            $texts = array_column($batch, 'raw_text');
+            $embeddings = $embeddingService->embedBatch($texts);
+
+            DB::transaction(function () use ($embeddings, $batch) {
+                foreach ($batch as $index => $chunk) {
+                    $vectorString = '[' . implode(',', $embeddings[$index]) . ']';
+
+                    DB::statement(
+                        "INSERT INTO memory_chunks (id, persona_id, source_type, raw_text, embedding, metadata, token_count, created_at, updated_at)
+                         VALUES (?, ?, ?, ?, ?::vector, ?::jsonb, ?, NOW(), NOW())",
+                        [
+                            (string) Str::uuid(),
+                            $this->persona->id,
+                            $this->sourceType,
+                            $chunk['raw_text'],
+                            $vectorString,
+                            json_encode($chunk['metadata'] ?? []),
+                            $chunk['token_count'] ?? 0,
+                        ]
+                    );
+                    $totalInserted++;
+                }
+            });
+
+            usleep(100000);
+        }
 
         Log::info("GenerateEmbeddingsJob: Complete", [
             'persona_id' => $this->persona->id,
-            'chunks_stored' => count($this->chunks),
+            'chunks_stored' => $totalInserted,
         ]);
     }
 }

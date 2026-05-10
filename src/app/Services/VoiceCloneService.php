@@ -260,7 +260,7 @@ class VoiceCloneService
             ->where('status', 'transcribed')
             ->avg('whisper_confidence');
 
-        $minConfidence = config('voicra.voice_clone.min_whisper_confidence', 0.65);
+        $minConfidence = config('voicra.voice_clone.min_whisper_confidence', 0.72);
 
         if ($avgConfidence < $minConfidence) {
             throw new AudioQualityException(

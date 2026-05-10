@@ -7,6 +7,7 @@ use App\Events\VoiceResponseReady;
 use App\Models\ApiUsageLog;
 use App\Models\ConversationMessage;
 use App\Services\ApiKeyResolver;
+use App\Services\AudioWatermarkService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -123,6 +124,14 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
 
             // Write complete audio to Minio
             Storage::disk('s3')->put($audioPath, $audioBytes, 'private');
+
+            // Embed provenance watermark (EU AI Act compliance)
+            $tempPath = tempnam(sys_get_temp_dir(), 'voicra_wm_');
+            file_put_contents($tempPath, $audioBytes);
+            app(AudioWatermarkService::class)->embedWatermark($tempPath, $this->userId, $this->personaId);
+            $watermarkedBytes = file_get_contents($tempPath);
+            @unlink($tempPath);
+            Storage::disk('s3')->put($audioPath, $watermarkedBytes, 'private');
 
             $ttsMs = (int) ((microtime(true) - $ttsStart) * 1000);
 
