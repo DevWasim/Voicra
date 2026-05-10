@@ -196,69 +196,129 @@ class ConversationChat extends Component
     }
 
     /**
-     * Handle a voice note submission from the browser's MediaRecorder.
-     *
-     * Receives Base64-encoded audio/webm, validates, stores to Minio,
-     * and dispatches the async processing pipeline.
-     *
-     * @param string $base64audio  Data URL from FileReader.readAsDataURL()
+     * Handle a voice note submission (either Base64 audio or plain text transcript).
      */
-    public function handleVoiceNote(string $base64audio): void
+    public function handleVoiceText(string $payload, float $confidence = 0.0, int $personaId = 0): void
     {
         if (!$this->conversation) return;
 
         $this->voiceNoteError = null;
         $this->isProcessingVoiceNote = true;
 
+        $engine = app(\App\Services\Admin\SettingStore::class)->get('api', 'transcription_engine', 'webspeech');
+
+        if ($engine === 'whisper') {
+            try {
+                // ─── Decode Base64 ──────────────────────────────────────
+                $parts = explode(',', $payload, 2);
+                $binaryAudio = base64_decode($parts[1] ?? $parts[0]);
+
+                if ($binaryAudio === false || empty($binaryAudio)) {
+                    $this->voiceNoteError = 'Invalid audio data received';
+                    $this->isProcessingVoiceNote = false;
+                    return;
+                }
+
+                // ─── Validate MIME type ─────────────────────────────────
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $mimeType = $finfo->buffer($binaryAudio);
+                $allowedMimes = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'video/webm', 'application/octet-stream'];
+
+                if (!in_array($mimeType, $allowedMimes)) {
+                    $this->voiceNoteError = 'Unsupported audio format';
+                    $this->isProcessingVoiceNote = false;
+                    return;
+                }
+
+                // ─── Enforce 2MB max size ───────────────────────────────
+                $maxBytes = (int) (config('voicra.voice_note.max_size_mb', 2) * 1024 * 1024);
+                if (strlen($binaryAudio) > $maxBytes) {
+                    $this->voiceNoteError = 'Voice note is too long — please keep it under 60 seconds';
+                    $this->isProcessingVoiceNote = false;
+                    return;
+                }
+
+                // ─── Save to Minio ──────────────────────────────────────
+                $uuid = Str::uuid()->toString();
+                $minioPath = "voice-notes/" . Auth::id() . "/{$uuid}.webm";
+                Storage::disk('s3')->put($minioPath, $binaryAudio, 'private');
+
+                // ─── Create user message placeholder ────────────────────
+                $userMsg = ConversationMessage::create([
+                    'conversation_id' => $this->conversation->id,
+                    'role' => 'user',
+                    'message_type' => 'voice_note',
+                    'content' => '🎙️ Voice note — transcribing...',
+                ]);
+
+                $this->messages[] = [
+                    'id' => $userMsg->id,
+                    'role' => 'user',
+                    'message_type' => 'voice_note',
+                    'content' => '🎙️ Voice note — transcribing...',
+                    'audio_path' => null,
+                    'audio_url' => null,
+                    'audio_duration_seconds' => null,
+                    'confidence_score' => null,
+                    'confidence_level' => null,
+                    'confidence_color' => null,
+                    'chunks_used' => null,
+                    'created_at' => now()->format('g:i A'),
+                ];
+
+                // ─── Dispatch async processing pipeline ─────────────────
+                ProcessVoiceNoteJob::dispatch(
+                    minioPath: $minioPath,
+                    personaId: $this->persona->id,
+                    conversationId: $this->conversation->id,
+                    userId: Auth::id(),
+                    userMessageId: $userMsg->id,
+                );
+
+                app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
+                AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
+                $this->dispatch('scroll-to-bottom');
+
+            } catch (\Exception $e) {
+                $this->voiceNoteError = 'Failed to process voice note — please try again';
+                $this->isProcessingVoiceNote = false;
+                \Log::error('ConversationChat: handleVoiceText whisper failed', [
+                    'error' => $e->getMessage(),
+                    'persona_id' => $this->persona->id,
+                ]);
+            }
+            return;
+        }
+
+        // Web Speech API Mode
+        $validator = \Illuminate\Support\Facades\Validator::make(
+            ['transcript' => $payload],
+            ['transcript' => 'required|string|min:3|max:1000']
+        );
+
+        if ($validator->fails()) {
+            $this->voiceNoteError = $validator->errors()->first('transcript');
+            $this->isProcessingVoiceNote = false;
+            return;
+        }
+
+        $transcript = $validator->validated()['transcript'];
+
         try {
-            // ─── Decode Base64 ──────────────────────────────────────
-            // Strip the data URL prefix: "data:audio/webm;codecs=opus;base64,..."
-            $parts = explode(',', $base64audio, 2);
-            $binaryAudio = base64_decode($parts[1] ?? $parts[0]);
-
-            if ($binaryAudio === false || empty($binaryAudio)) {
-                $this->voiceNoteError = 'Invalid audio data received';
-                $this->isProcessingVoiceNote = false;
-                return;
-            }
-
-            // ─── Validate MIME type ─────────────────────────────────
-            $finfo = new \finfo(FILEINFO_MIME_TYPE);
-            $mimeType = $finfo->buffer($binaryAudio);
-            $allowedMimes = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'video/webm', 'application/octet-stream'];
-
-            if (!in_array($mimeType, $allowedMimes)) {
-                $this->voiceNoteError = 'Unsupported audio format';
-                $this->isProcessingVoiceNote = false;
-                return;
-            }
-
-            // ─── Enforce 2MB max size ───────────────────────────────
-            $maxBytes = (int) (config('voicra.voice_note.max_size_mb', 2) * 1024 * 1024);
-            if (strlen($binaryAudio) > $maxBytes) {
-                $this->voiceNoteError = 'Voice note is too long — please keep it under 60 seconds';
-                $this->isProcessingVoiceNote = false;
-                return;
-            }
-
-            // ─── Save to Minio ──────────────────────────────────────
-            $uuid = Str::uuid()->toString();
-            $minioPath = "voice-notes/" . Auth::id() . "/{$uuid}.webm";
-            Storage::disk('s3')->put($minioPath, $binaryAudio, 'private');
-
-            // ─── Create user message placeholder ────────────────────
+            // Save user message
             $userMsg = ConversationMessage::create([
                 'conversation_id' => $this->conversation->id,
                 'role' => 'user',
                 'message_type' => 'voice_note',
-                'content' => '🎙️ Voice note — transcribing...',
+                'content' => $transcript,
+                'speech_recognition_confidence' => $confidence,
             ]);
 
             $this->messages[] = [
                 'id' => $userMsg->id,
                 'role' => 'user',
                 'message_type' => 'voice_note',
-                'content' => '🎙️ Voice note — transcribing...',
+                'content' => $transcript,
                 'audio_path' => null,
                 'audio_url' => null,
                 'audio_duration_seconds' => null,
@@ -269,26 +329,75 @@ class ConversationChat extends Component
                 'created_at' => now()->format('g:i A'),
             ];
 
-            // ─── Dispatch async processing pipeline ─────────────────
-            ProcessVoiceNoteJob::dispatch(
-                minioPath: $minioPath,
-                personaId: $this->persona->id,
-                conversationId: $this->conversation->id,
-                userId: Auth::id(),
-                userMessageId: $userMsg->id,
-            );
-
-            // Record session time
             app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
+
+            // Generate persona response
+            $ragService = app(PersonaRAGService::class);
+            $history = collect($this->messages)->map(fn($m) => [
+                'role' => $m['role'],
+                'content' => $m['content'],
+            ])->toArray();
+
+            $result = $ragService->generateResponse($this->persona, $transcript, $history);
+
+            // Dispatch voice synthesis or fallback to text
+            if ($this->persona->hasVoice() && Auth::user()->subscription_tier !== 'free') {
+                \App\Jobs\SynthesizeVoiceNoteJob::dispatchSync(
+                    $result['content'],
+                    $this->persona->eleven_voice_id,
+                    $this->conversation->id,
+                    $this->persona->id,
+                    Auth::id(),
+                    $result['confidence_score'],
+                    $result['chunks_used'],
+                    $result['chunk_ids']
+                );
+            } else {
+                // No voice cloned or free tier — save text-only response
+                $personaMsg = ConversationMessage::create([
+                    'conversation_id' => $this->conversation->id,
+                    'role' => 'persona',
+                    'message_type' => 'voice_note',
+                    'content' => $result['content'],
+                    'confidence_score' => $result['confidence_score'],
+                    'chunks_used' => $result['chunks_used'],
+                    'retrieved_chunk_ids' => $result['chunk_ids'],
+                ]);
+
+                event(new \App\Events\VoiceResponseReady(
+                    $this->conversation->id,
+                    $personaMsg->id,
+                    '', // Empty audioUrl
+                    $result['content'],
+                    $result['confidence_score'],
+                    $result['chunks_used'],
+                    0
+                ));
+            }
+
+            $this->conversation->increment('message_count', 2);
+            $this->isProcessingVoiceNote = false;
 
             AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
 
+            // Record API Usage for Webspeech (Free)
+            \Illuminate\Support\Facades\DB::table('api_usage_logs')->insert([
+                'user_id' => Auth::id(),
+                'service' => 'webspeech',
+                'operation' => 'browser_transcription',
+                'estimated_cost_usd' => 0.000000,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // Messages will be loaded by the Echo listener, but we can load them here too
+            $this->loadMessages();
             $this->dispatch('scroll-to-bottom');
 
         } catch (\Exception $e) {
-            $this->voiceNoteError = 'Failed to process voice note — please try again';
+            $this->voiceNoteError = 'Failed to process voice text — please try again';
             $this->isProcessingVoiceNote = false;
-            \Log::error('ConversationChat: handleVoiceNote failed', [
+            \Log::error('ConversationChat: handleVoiceText webspeech failed', [
                 'error' => $e->getMessage(),
                 'persona_id' => $this->persona->id,
             ]);

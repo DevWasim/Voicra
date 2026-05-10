@@ -99,7 +99,7 @@ class WhisperService
         string $model = 'base.en',
         string $language = 'en',
     ): array {
-        $response = Http::timeout(300)
+        $response = Http::timeout(900)
             ->attach('file', file_get_contents($filePath), $filename)
             ->post("{$this->baseUrl}/transcribe", [
                 'model' => $model,

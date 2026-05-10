@@ -1,3 +1,7 @@
+/*
+TRANSCRIPTION: Using browser Web Speech API (free, zero cost). To switch to Whisper for higher accuracy, set TRANSCRIPTION_ENGINE=whisper in admin settings and ensure the Whisper Docker container is running
+*/
+
 export default class VoicraLiveCall {
     constructor(config) {
         this.config = Object.assign({
@@ -10,7 +14,7 @@ export default class VoicraLiveCall {
             reverbHost: '',
             reverbPort: '',
             sanctumToken: '',
-            confidenceThreshold: 0.55
+            confidenceThreshold: 0.45
         }, config);
 
         this.state = null;
@@ -30,7 +34,8 @@ export default class VoicraLiveCall {
         this.totalUserAudioSeconds = 0;
         this.totalAiAudioSeconds = 0;
         
-        this.vadInterval = null;
+        this.recognition = null;
+        this.isMuted = false;
     }
 
     init() {
@@ -45,6 +50,25 @@ export default class VoicraLiveCall {
         overlay.style.flexDirection = 'column';
         overlay.style.alignItems = 'center';
         overlay.style.justifyContent = 'center';
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            overlay.innerHTML = `
+                <div style="text-align: center; color: #c9956c; padding: 40px; background: rgba(0,0,0,0.5); border-radius: 16px; border: 1px solid rgba(201,149,108,0.3); max-width: 450px;">
+                    <h2 style="margin-bottom: 16px; font-size: 24px; font-weight: bold;">Browser Not Supported</h2>
+                    <p style="color: #f5f0e8; opacity: 0.8; line-height: 1.6; margin: 0 auto 24px;">
+                        Live Call Mode requires the browser-native Web Speech API, which is not supported by your current browser. Please try again using Chrome, Edge, or Safari.
+                    </p>
+                    <button id="voicra-close-overlay-btn" style="background: rgba(201,149,108,0.2); border: 1px solid #c9956c; color: #c9956c; padding: 10px 24px; border-radius: 20px; cursor: pointer; font-weight: bold;">Return to Chat</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            document.getElementById('voicra-close-overlay-btn').addEventListener('click', () => {
+                overlay.remove();
+            });
+            return;
+        }
+
         document.body.appendChild(overlay);
 
         // Inject CSS for animations, hover states, and responsive styles
@@ -196,16 +220,17 @@ export default class VoicraLiveCall {
         muteBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5f0e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
         
         muteBtn.addEventListener('click', () => {
+            this.isMuted = !this.isMuted;
             if (this.mediaStream) {
                 const track = this.mediaStream.getAudioTracks()[0];
-                track.enabled = !track.enabled;
-                if (track.enabled) {
-                    muteBtn.style.background = 'rgba(245,240,232,0.1)';
-                    muteBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5f0e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
-                } else {
-                    muteBtn.style.background = 'rgba(192,57,43,0.3)';
-                    muteBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5f0e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
-                }
+                if (track) track.enabled = !this.isMuted;
+            }
+            if (!this.isMuted) {
+                muteBtn.style.background = 'rgba(245,240,232,0.1)';
+                muteBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5f0e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
+            } else {
+                muteBtn.style.background = 'rgba(192,57,43,0.3)';
+                muteBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5f0e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
             }
         });
 
@@ -376,14 +401,6 @@ export default class VoicraLiveCall {
 
             this.audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
             
-            const sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
-            this.analyserNode = this.audioContext.createAnalyser();
-            this.analyserNode.fftSize = 512;
-            this.analyserNode.smoothingTimeConstant = 0.3;
-            
-            sourceNode.connect(this.analyserNode);
-            // intentionally does NOT connect the analyserNode to audioContext.destination
-            
             this.callStartTime = Date.now();
             this.connectReverb();
 
@@ -425,8 +442,7 @@ export default class VoicraLiveCall {
         }).then(res => {
             if (res.ok) {
                 this.setState('LISTENING');
-                this.startMediaRecorder();
-                this.startVadLoop();
+                this.startSpeechRecognition();
             } else {
                 console.error("Failed to start backend live call");
                 this.endCall();
@@ -437,59 +453,55 @@ export default class VoicraLiveCall {
         });
     }
 
-    startMediaRecorder() {
-        this.mediaRecorder = new MediaRecorder(this.mediaStream, { 
-            mimeType: 'audio/webm;codecs=opus' 
-        });
-        this.mediaRecorder.ondataavailable = (event) => {
-            if (event.data.size > 0) {
-                this.chunkAccumulationBuffer.push(event.data);
+    startSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        this.recognition = new SpeechRecognition();
+        this.recognition.continuous = true;
+        this.recognition.interimResults = false;
+        this.recognition.lang = navigator.language || 'en-US';
+
+        this.recognition.onspeechstart = () => {
+            if (this.isAiSpeaking) {
+                this.handleInterruption();
             }
         };
-        this.mediaRecorder.start(2000);
-    }
 
-    startVadLoop() {
-        const freqData = new Uint8Array(this.analyserNode.frequencyBinCount);
-        this.vadInterval = setInterval(() => {
-            if (!this.analyserNode) return;
+        this.recognition.onresult = (event) => {
+            if (this.isMuted) return;
             
-            this.analyserNode.getByteFrequencyData(freqData);
-            const amplitude = freqData.reduce((sum, v) => sum + v, 0) / freqData.length / 255;
-            
-            if (amplitude < 0.015) {
-                this.consecutiveSilenceCount++;
-                if (this.consecutiveSilenceCount === 2 && this.chunkAccumulationBuffer.length > 0 && this.state === 'LISTENING') {
-                    this.processSpeechTurn();
-                    this.chunkAccumulationBuffer = [];
-                    this.consecutiveSilenceCount = 0;
-                }
-            } else {
-                this.consecutiveSilenceCount = 0;
-                if (this.isAiSpeaking) {
-                    this.handleInterruption();
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                if (event.results[i].isFinal) {
+                    const transcript = event.results[i][0].transcript;
+                    const confidence = event.results[i][0].confidence;
+                    
+                    if (transcript.trim().length > 0 && confidence > this.config.confidenceThreshold) {
+                        this.processSpeechTurn(transcript, confidence);
+                    }
                 }
             }
-        }, 2000);
+        };
+
+        this.recognition.onerror = (event) => {
+            console.error('Speech recognition error:', event.error);
+        };
+
+        this.recognition.onend = () => {
+            if (this.state !== 'ENDED' && !this.isAiSpeaking && !this.isMuted) {
+                try { this.recognition.start(); } catch (e) {}
+            }
+        };
+
+        try {
+            this.recognition.start();
+        } catch (e) {
+            console.error("Failed to start speech recognition", e);
+        }
     }
 
-    async processSpeechTurn() {
+    processSpeechTurn(transcript, confidence) {
         this.setState('PROCESSING');
         
-        const speechBlob = new Blob(this.chunkAccumulationBuffer, { type: 'audio/webm;codecs=opus' });
-        const estimatedDuration = this.chunkAccumulationBuffer.length * 2;
-        this.totalUserAudioSeconds += estimatedDuration;
-        
-        const reader = new FileReader();
-        const base64Data = await new Promise((resolve) => {
-            reader.onload = (e) => {
-                const result = e.target.result;
-                resolve(result.split(',')[1]);
-            };
-            reader.readAsDataURL(speechBlob);
-        });
-
-        fetch('/api/live-call/speech-chunk', {
+        fetch('/api/live-call/speech-text', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -498,10 +510,10 @@ export default class VoicraLiveCall {
             body: JSON.stringify({
                 callSessionId: this.callSessionId,
                 personaId: this.config.personaId,
-                audioBase64: base64Data,
-                encoding: 'webm_opus'
+                transcript: transcript,
+                confidence: confidence
             })
-        }).catch(err => console.error("Speech chunk submission failed", err));
+        }).catch(err => console.error("Speech text submission failed", err));
     }
 
     receiveAiAudioChunk(base64, isFinal, durationMs) {
@@ -563,6 +575,11 @@ export default class VoicraLiveCall {
         }
         
         this.setState('LISTENING');
+        
+        // Restart recognition if it was stopped during AI speaking
+        if (this.recognition && this.state !== 'ENDED' && !this.isMuted) {
+            try { this.recognition.start(); } catch (e) {}
+        }
     }
 
     handleInterruption() {
@@ -618,9 +635,10 @@ export default class VoicraLiveCall {
     async endCall() {
         this.setState('ENDED');
 
-        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-            this.mediaRecorder.stop();
+        if (this.recognition) {
+            this.recognition.stop();
         }
+        
         if (this.mediaStream) {
             this.mediaStream.getTracks().forEach(track => track.stop());
         }

@@ -41,7 +41,7 @@
         <div class="space-y-4 max-w-xl mx-auto" x-show="!$wire.isReady" x-transition>
             @foreach($progress as $key => $step)
             <div class="flex items-center gap-5 p-4 rounded-2xl transition-all duration-700
-                {{ $step['status'] === 'processing' ? 'bg-[#D6B57A]/10 border border-[#D6B57A]/20 shadow-[0_0_15px_rgba(214,181,122,0.1)]' : 'opacity-50' }}">
+                {{ $step['status'] === 'processing' ? 'bg-[#D6B57A]/10 border border-[#D6B57A]/20 shadow-[0_0_15px_rgba(214,181,122,0.1)]' : ($step['status'] === 'failed' ? 'bg-red-500/10 border border-red-500/20' : 'opacity-50') }}">
                 
                 <div class="flex-shrink-0">
                     @if($step['status'] === 'complete')
@@ -56,6 +56,10 @@
                     @elseif($step['status'] === 'skipped')
                         <div class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/20">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"/></svg>
+                        </div>
+                    @elseif($step['status'] === 'failed')
+                        <div class="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </div>
                     @else
                         <div class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/30 text-sm font-bold">
@@ -73,6 +77,10 @@
                 <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D6B57A]/10 border border-[#D6B57A]/20">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#D6B57A] shadow-[0_0_5px_#D6B57A] animate-pulse"></span>
                     <span class="text-[9px] font-bold text-[#D6B57A] uppercase tracking-widest">Active</span>
+                </div>
+                @elseif($step['status'] === 'failed')
+                <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20">
+                    <span class="text-[9px] font-bold text-red-400 uppercase tracking-widest">Failed</span>
                 </div>
                 @endif
             </div>

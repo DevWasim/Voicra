@@ -42,4 +42,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/conversations', [ConversationController::class, 'store']);
     Route::post('/conversations/{id}/messages', [ConversationController::class, 'sendMessage']);
     Route::get('/conversations/{id}/audio/{messageId}', [ConversationController::class, 'audioUrl']);
+
+    // ─── Live Call ──────────────────────────────────────
+    Route::post('/live-call/start', [\App\Http\Controllers\LiveCallController::class, 'start']);
+    Route::post('/live-call/speech-chunk', [\App\Http\Controllers\LiveCallController::class, 'speechChunk']);
+    Route::post('/live-call/speech-text', [\App\Http\Controllers\LiveCallController::class, 'speechText']);
+    Route::post('/live-call/interrupted', [\App\Http\Controllers\LiveCallController::class, 'interrupted']);
+    Route::post('/live-call/save', [\App\Http\Controllers\LiveCallController::class, 'save']);
 });

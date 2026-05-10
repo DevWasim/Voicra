@@ -35,6 +35,19 @@ class ShareVoice extends Component
             ->toArray();
     }
 
+    /**
+     * Automatically process files as soon as Livewire finishes receiving them.
+     * This fires after wire:model="audioFiles" completes the upload.
+     */
+    public function updatedAudioFiles(): void
+    {
+        if (empty($this->audioFiles)) {
+            return;
+        }
+
+        $this->uploadAudio();
+    }
+
     public function uploadAudio(): void
     {
         $this->validate([

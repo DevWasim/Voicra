@@ -22,9 +22,10 @@ class AiAudioChunk implements ShouldBroadcast
     public function __construct(
         public int $userId,
         public string $personaId,
-        public string $audioData,  // base64-encoded PCM chunk
+        public string $audioBase64,  // base64-encoded PCM chunk
         public int $chunkIndex,
         public bool $isFinal = false,
+        public int $durationMs = 0,
     ) {}
 
     public function broadcastOn(): array
@@ -42,9 +43,10 @@ class AiAudioChunk implements ShouldBroadcast
     public function broadcastWith(): array
     {
         return [
-            'audioData' => $this->audioData,
+            'audioBase64' => $this->audioBase64,
             'chunkIndex' => $this->chunkIndex,
             'isFinal' => $this->isFinal,
+            'durationMs' => $this->durationMs,
         ];
     }
 }

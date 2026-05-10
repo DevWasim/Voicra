@@ -43,15 +43,29 @@ class BuildingMemorial extends Component
 
         $audioSamples = $this->persona->audioSamples;
         $hasAudio = $audioSamples->isNotEmpty();
+        $allAudioFailed = $hasAudio && $audioSamples->every(fn($s) => $s->status === 'failed');
         $memoryCount = $this->persona->memoryChunks()->count();
         $hasMemories = $memoryCount > 0;
+
+        $voiceCloningStatus = 'processing';
+        $voiceCloningDetail = 'Cloning voice...';
+
+        if (!$hasAudio) {
+            $voiceCloningStatus = 'skipped';
+            $voiceCloningDetail = 'No audio uploaded';
+        } elseif ($this->persona->eleven_voice_id) {
+            $voiceCloningStatus = 'complete';
+            $voiceCloningDetail = 'Voice ready';
+        } elseif ($allAudioFailed) {
+            $voiceCloningStatus = 'failed';
+            $voiceCloningDetail = 'Audio quality too low (failed)';
+        }
 
         $this->progress = [
             'voice_cloning' => [
                 'label' => 'Voice Cloning (ElevenLabs)',
-                'status' => !$hasAudio ? 'skipped'
-                    : ($this->persona->eleven_voice_id ? 'complete' : 'processing'),
-                'detail' => $this->persona->eleven_voice_id ? 'Voice ready' : ($hasAudio ? 'Cloning voice...' : 'No audio uploaded'),
+                'status' => $voiceCloningStatus,
+                'detail' => $voiceCloningDetail,
             ],
             'memory_processing' => [
                 'label' => 'Memory Processing (Whisper + Embeddings)',
@@ -75,9 +89,9 @@ class BuildingMemorial extends Component
             ],
         ];
 
-        // Check if all actionable steps are done (skipped counts as done)
+        // Check if all actionable steps are done (skipped or failed counts as done)
         $allStepsDone = collect($this->progress)->every(
-            fn ($step) => in_array($step['status'], ['complete', 'skipped'])
+            fn ($step) => in_array($step['status'], ['complete', 'skipped', 'failed'])
         );
 
         if ($allStepsDone && $this->persona->status !== 'ready') {

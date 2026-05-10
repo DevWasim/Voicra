@@ -59,6 +59,7 @@ class SystemSettings extends Page implements HasForms
             'enable_moderation_auto_flag' => $settings->get('flags', 'enable_moderation_auto_flag', true),
             'maintenance_mode' => $settings->get('flags', 'maintenance_mode', false),
             'maintenance_message' => $settings->get('flags', 'maintenance_message', ''),
+            'transcription_engine' => $settings->get('api', 'transcription_engine', 'webspeech'),
         ]);
     }
 
@@ -73,6 +74,28 @@ class SystemSettings extends Page implements HasForms
                         Forms\Components\Placeholder::make('api_vault_redirect')
                             ->content('API keys have been moved to the API Vault page, which requires re-authentication and provides encrypted storage, connectivity testing, and full audit logging.')
                             ->extraAttributes(['class' => 'text-sm']),
+                        Forms\Components\Placeholder::make('transcription_engine_status')
+                            ->label('Transcription Engine Status')
+                            ->content(function (Forms\Get $get) {
+                                $engine = $get('transcription_engine');
+                                $color = $engine === 'whisper' ? '#e2b39b' : '#8fada8'; // rose gold vs sage green
+                                $text = $engine === 'whisper' ? 'OpenAI Whisper (Paid)' : 'Web Speech API (Free)';
+                                return \Illuminate\Support\HtmlString::make(
+                                    "<span style=\"display:inline-block; padding: 4px 12px; border-radius: 9999px; font-weight: 500; font-size: 0.875rem; background-color: {$color}20; color: {$color};\">{$text}</span>"
+                                );
+                            }),
+                        Forms\Components\Select::make('transcription_engine')
+                            ->label('Transcription Engine')
+                            ->options([
+                                'webspeech' => 'Web Speech API (Free Browser-Native)',
+                                'whisper' => 'OpenAI Whisper (Paid Container)',
+                            ])
+                            ->live()
+                            ->requiresConfirmation()
+                            ->modalHeading('Switch Transcription Engine')
+                            ->modalDescription('Switching to Whisper requires the Whisper Docker container to be running and will incur compute costs — confirm?')
+                            ->modalSubmitActionLabel('Confirm Change')
+                            ->default('webspeech'),
                     ]),
                 Forms\Components\Section::make('Platform Limits')
                     ->collapsed()
@@ -158,7 +181,8 @@ class SystemSettings extends Page implements HasForms
                 str_contains($key, 'api_key') || 
                 in_array($key, ['anthropic_enabled', 'openai_enabled', 'elevenlabs_enabled', 'gemini_enabled', 'groq_enabled']) || 
                 str_starts_with($key, 'minio_') || 
-                $key === 'whisper_service_url' => 'api',
+                $key === 'whisper_service_url' ||
+                $key === 'transcription_engine' => 'api',
                 
                 str_contains($key, 'email') || str_contains($key, 'sender') => 'mail',
                 

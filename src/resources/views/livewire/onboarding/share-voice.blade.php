@@ -42,28 +42,69 @@
             <p class="text-[#B8C0CC] text-sm max-w-lg mx-auto">Upload voice notes, videos, or recordings of {{ $persona->name }}. We recommend 3–10 minutes of clear audio for the best experience.</p>
         </div>
 
-        {{-- Upload Area --}}
-        <div class="relative group" x-data="{ dragging: false }"
-             @dragover.prevent="dragging = true"
-             @dragleave="dragging = false"
-             @drop.prevent="dragging = false; $refs.audioInput.files = $event.dataTransfer.files; $wire.uploadAudio()">
-            
-            <input type="file" x-ref="audioInput" wire:model="audioFiles" multiple accept=".mp3,.m4a,.wav,.ogg,.opus" class="hidden opacity-0 absolute inset-0 cursor-pointer z-30" id="audio-upload">
-            
-            <div class="border-2 border-dashed rounded-3xl p-12 transition-all duration-500 flex flex-col items-center justify-center text-center space-y-4 relative z-10
-                {{ $audioFiles ? 'border-[#D6B57A]/50 bg-[#D6B57A]/5' : 'border-white/10 bg-white/[0.02] hover:border-[#D6B57A]/30 hover:bg-[#D6B57A]/5 hover:shadow-[inset_0_0_30px_rgba(214,181,122,0.05)]' }}"
-                :class="dragging ? 'border-[#D6B57A] bg-[#D6B57A]/10 scale-[1.02]' : ''">
-                
-                <div class="w-20 h-20 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-2 group-hover:border-[#D6B57A]/50 group-hover:shadow-[0_0_30px_rgba(214,181,122,0.2)] transition-all duration-500" :class="{'scale-110 border-[#D6B57A]': dragging}">
-                    <svg class="w-10 h-10 text-[#D6B57A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+        {{-- Upload Area — wrapped in wire:ignore so Livewire's 3s poll morph doesn't destroy Alpine bindings --}}
+        <div wire:ignore>
+            <div class="relative group"
+                 x-data="{
+                     dragging: false,
+                     uploading: false,
+                     progress: 0,
+                     triggerUpload() {
+                         document.getElementById('audio-upload').click();
+                     }
+                 }"
+                 x-on:livewire-upload-start="uploading = true"
+                 x-on:livewire-upload-finish="uploading = false; progress = 0"
+                 x-on:livewire-upload-cancel="uploading = false; progress = 0"
+                 x-on:livewire-upload-error="uploading = false; progress = 0"
+                 x-on:livewire-upload-progress="progress = $event.detail.progress">
+
+                <input type="file"
+                       wire:model="audioFiles"
+                       multiple
+                       accept=".mp3,.m4a,.wav,.ogg,.opus,.webm"
+                       class="sr-only"
+                       id="audio-upload">
+
+                <label for="audio-upload"
+                       x-on:dragover.prevent="dragging = true"
+                       x-on:dragleave.prevent="dragging = false"
+                       x-on:drop.prevent="
+                           dragging = false;
+                           const input = document.getElementById('audio-upload');
+                           const dt = new DataTransfer();
+                           for (const f of $event.dataTransfer.files) { dt.items.add(f); }
+                           input.files = dt.files;
+                           input.dispatchEvent(new Event('change', { bubbles: true }));
+                       "
+                       class="border-2 border-dashed rounded-3xl p-12 transition-all duration-500 flex flex-col items-center justify-center text-center space-y-4 cursor-pointer
+                           border-white/10 bg-white/[0.02] hover:border-[#D6B57A]/30 hover:bg-[#D6B57A]/5 hover:shadow-[inset_0_0_30px_rgba(214,181,122,0.05)]"
+                       :class="dragging ? 'border-[#D6B57A] !bg-[#D6B57A]/10 scale-[1.02]' : ''">
+
+                    <div class="w-20 h-20 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-2 group-hover:border-[#D6B57A]/50 group-hover:shadow-[0_0_30px_rgba(214,181,122,0.2)] transition-all duration-500"
+                         :class="{'scale-110 border-[#D6B57A]': dragging}">
+                        <svg class="w-10 h-10 text-[#D6B57A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                    </div>
+
+                    <div>
+                        <p class="text-lg font-display font-bold text-[#F8F5F2]">Drag & Drop Recordings</p>
+                        <p class="text-sm text-[#B8C0CC] mt-1">or <span class="text-[#D6B57A] underline">browse your files</span></p>
+                    </div>
+
+                    <p class="text-[10px] uppercase tracking-widest text-white/30 font-bold px-3 py-1 bg-black/20 rounded-full">MP3, M4A, WAV, OGG, OPUS up to 500MB</p>
+                </label>
+
+                {{-- Upload Progress Bar --}}
+                <div x-show="uploading" x-cloak class="mt-4">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-[#D6B57A] to-[#B08E59] rounded-full transition-all duration-300"
+                                 :style="'width: ' + progress + '%'"></div>
+                        </div>
+                        <span class="text-xs font-mono text-[#D6B57A]" x-text="progress + '%'"></span>
+                    </div>
+                    <p class="text-xs text-[#B8C0CC] mt-2 text-center animate-pulse">Uploading recordings…</p>
                 </div>
-                
-                <div>
-                    <p class="text-lg font-display font-bold text-[#F8F5F2]">Drag & Drop Recordings</p>
-                    <p class="text-sm text-[#B8C0CC] mt-1">or <span class="text-[#D6B57A] underline cursor-pointer">browse your files</span></p>
-                </div>
-                
-                <p class="text-[10px] uppercase tracking-widest text-white/30 font-bold px-3 py-1 bg-black/20 rounded-full">MP3, M4A, WAV, OGG, OPUS up to 500MB</p>
             </div>
         </div>
 

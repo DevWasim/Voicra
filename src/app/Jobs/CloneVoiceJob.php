@@ -54,12 +54,17 @@ class CloneVoiceJob implements ShouldQueue
                 'samples_used' => $samples->count(),
             ]);
         } catch (\Exception $e) {
+            // Mark samples as failed so UI doesn't get stuck
+            $samples->each(fn($s) => $s->update([
+                'status' => 'failed',
+                'error_message' => "Voice cloning failed: " . $e->getMessage()
+            ]));
+
             Log::error("CloneVoiceJob: Failed", [
                 'persona_id' => $this->persona->id,
                 'error' => $e->getMessage(),
             ]);
-            $this->persona->update(['status' => 'failed']);
-            throw $e;
+            // Don't rethrow, let the job complete as failed cleanly so UI proceeds
         }
     }
 }

@@ -260,7 +260,7 @@ class VoiceCloneService
             ->where('status', 'transcribed')
             ->avg('whisper_confidence');
 
-        $minConfidence = config('voicra.voice_clone.min_whisper_confidence', 0.72);
+        $minConfidence = config('voicra.voice_clone.min_whisper_confidence', 0.60);
 
         if ($avgConfidence < $minConfidence) {
             throw new AudioQualityException(
@@ -287,7 +287,7 @@ class VoiceCloneService
             ->where('status', 'transcribed')
             ->avg('whisper_confidence');
 
-        if ($avgConfidence < config('voicra.voice_clone.min_whisper_confidence', 0.65)) {
+        if ($avgConfidence < config('voicra.voice_clone.min_whisper_confidence', 0.60)) {
             $canClone = false;
             $issues[] = 'Audio quality too low';
         }

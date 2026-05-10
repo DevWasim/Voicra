@@ -39,7 +39,7 @@ Schedule::command('voicra:data-retention --force')
     ->appendOutputTo(storage_path('logs/data-retention.log'))
     ->emailOutputOnFailure(config('mail.admin_email'));
 
-Schedule::command('model:prune', '--model=AuditLog')
+Schedule::command('model:prune', ['--model=AuditLog'])
     ->daily()
     ->at('04:00')
     ->withoutOverlapping()

@@ -84,32 +84,25 @@ return [
     |
     */
 
-    'defaults' => [
-        'report-avg-float' => 0.15,
-        'waits' => [
-            'redis:synthesis' => 60,
-            'redis:embeddings' => 90,
-            'redis:transcriptions' => 120,
-            'redis:critical' => 30,
-        ],
-        'metrics' => [
-            'trim_snapshots' => [
-                'model' => \App\Models\JobMetricsSnapshot::class,
-                'keep' => 20160,
-            ],
-        ],
-        'trimmer' => [
-            'keep' => 10080,
-            'trim_above' => 40320,
-        ],
-        'silenced' => [],
+    'waits' => [
+        'redis:synthesis' => 60,
+        'redis:embeddings' => 90,
+        'redis:transcriptions' => 120,
+        'redis:critical' => 30,
     ],
+
+    'trimmer' => [
+        'keep' => 10080,
+        'trim_above' => 40320,
+    ],
+
+    'silenced' => [],
 
     'environments' => [
         'production' => [
             'synthesis' => [
                 'connection' => 'redis',
-                'queue' => ['synthesize-voice-responses', 'synthesize-voice-note'],
+                'queue' => ['synthesis'],
                 'balance' => 'auto',
                 'autoScaling' => [1, 2],
                 'maxProcesses' => 2,
@@ -137,7 +130,7 @@ return [
 
             'transcriptions' => [
                 'connection' => 'redis',
-                'queue' => ['transcriptions', 'transcribe-voice-note'],
+                'queue' => ['transcription', 'voice-notes'],
                 'balance' => 'auto',
                 'autoScaling' => [1, 4],
                 'maxProcesses' => 4,
@@ -180,7 +173,7 @@ return [
         'local' => [
             'synthesis' => [
                 'connection' => 'redis',
-                'queue' => ['synthesize-voice-responses', 'synthesize-voice-note'],
+                'queue' => ['synthesis'],
                 'balance' => 'auto',
                 'autoScaling' => [1, 2],
                 'maxProcesses' => 2,
@@ -205,7 +198,7 @@ return [
 
             'transcriptions' => [
                 'connection' => 'redis',
-                'queue' => ['transcriptions', 'transcribe-voice-note'],
+                'queue' => ['transcription', 'voice-notes'],
                 'balance' => 'simple',
                 'processes' => 1,
                 'maxJobs' => 0,

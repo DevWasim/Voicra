@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AudioSample;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 
@@ -46,6 +48,37 @@ class CleanupTempAudioCommand extends Command
         }
 
         $this->info("Cleanup complete: {$totalDeleted} files deleted, " . round($totalFreed, 2) . " MB freed");
+
+        // Now clean up Onboarding AudioSamples
+        $this->info('Scanning onboarding audio samples...');
+        $samples = AudioSample::where(function ($query) use ($cutoff) {
+                $query->whereIn('status', ['cloned', 'failed'])
+                      ->orWhere('created_at', '<', $cutoff);
+            })
+            ->whereNotNull('storage_path')
+            ->get();
+
+        $sampleDeleted = 0;
+        foreach ($samples as $sample) {
+            try {
+                if ($disk->exists($sample->storage_path)) {
+                    $sizeMb = $disk->size($sample->storage_path) / 1024 / 1024;
+                    if (!$dryRun) {
+                        $disk->delete($sample->storage_path);
+                    }
+                    $sampleDeleted++;
+                    $totalFreed += $sizeMb;
+                }
+                if (!$dryRun) {
+                    $sample->update(['storage_path' => null]);
+                }
+            } catch (\Exception $e) {
+                Log::error("Failed to clean audio sample {$sample->id}: " . $e->getMessage());
+            }
+        }
+
+        $this->info("Onboarding cleanup complete: {$sampleDeleted} files deleted.");
+        $totalDeleted += $sampleDeleted;
 
         if (!$dryRun) {
             Log::channel('cleanup')->info('Temp audio cleanup completed', [

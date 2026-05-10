@@ -17,7 +17,7 @@ class TranscribeAudioJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
-    public int $timeout = 600;
+    public int $timeout = 900;
 
     public function __construct(
         private AudioSample $audioSample
@@ -41,8 +41,8 @@ class TranscribeAudioJob implements ShouldQueue
             // Quality check
             $confidence = $result['confidence'] ?? 0;
             $duration = $result['duration'] ?? 0;
-            $minConfidence = config('voicra.whisper.min_confidence', 0.72);
-            $minDuration = config('voicra.whisper.min_duration', 45);
+            $minConfidence = config('voicra.whisper.min_confidence', 0.60);
+            $minDuration = config('voicra.whisper.min_duration', 10);
 
             $qualityScore = 'clean';
             if ($duration < $minDuration) {
@@ -51,12 +51,14 @@ class TranscribeAudioJob implements ShouldQueue
                 $qualityScore = 'noisy';
             }
 
+            $status = ($qualityScore === 'clean') ? 'transcribed' : 'failed';
+
             $this->audioSample->update([
                 'transcription_text' => $result['text'] ?? '',
                 'whisper_confidence' => $confidence,
                 'duration_seconds' => $duration,
                 'quality_score' => $qualityScore,
-                'status' => ($qualityScore === 'clean') ? 'transcribed' : 'failed',
+                'status' => $status,
                 'error_message' => ($qualityScore !== 'clean')
                     ? "Audio quality check failed: {$qualityScore}. " .
                       ($qualityScore === 'too_short'
@@ -64,6 +66,10 @@ class TranscribeAudioJob implements ShouldQueue
                           : "Confidence {$confidence} is below minimum {$minConfidence}. Please upload cleaner audio without background noise.")
                     : null,
             ]);
+
+            if ($status === 'transcribed') {
+                \App\Jobs\CloneVoiceJob::dispatch($this->audioSample->persona);
+            }
 
             Log::info("TranscribeAudioJob: Complete", [
                 'sample_id' => $this->audioSample->id,

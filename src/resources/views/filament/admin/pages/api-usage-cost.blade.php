@@ -16,7 +16,14 @@
     @endif
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        @foreach (['claude' => 'Claude API', 'elevenlabs' => 'ElevenLabs', 'openai' => 'OpenAI Embeddings', 'whisper' => 'Whisper Transcription'] as $service => $label)
+        @php
+            $engine = app(\App\Services\Admin\SettingStore::class)->get('api', 'transcription_engine', 'webspeech');
+            $services = ['claude' => 'Claude API', 'elevenlabs' => 'ElevenLabs', 'openai' => 'OpenAI Embeddings'];
+            if ($engine === 'whisper') {
+                $services['whisper'] = 'Whisper Transcription';
+            }
+        @endphp
+        @foreach ($services as $service => $label)
             @php($item = $summary->get($service))
             <x-filament::section>
                 <x-slot name="heading">{{ $label }}</x-slot>
@@ -30,6 +37,13 @@
                 </dl>
             </x-filament::section>
         @endforeach
+
+        @if ($engine === 'webspeech')
+            <x-filament::section>
+                <x-slot name="heading">Transcription</x-slot>
+                <p class="font-medium" style="color: #8fada8;">Browser-native transcription is active — $0.00 cost this month</p>
+            </x-filament::section>
+        @endif
 
         <x-filament::section>
             <x-slot name="heading">Total Estimated Cost</x-slot>

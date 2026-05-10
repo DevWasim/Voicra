@@ -23,6 +23,8 @@ class VoicraApiSettings extends Settings
 
     public ?string $whisper_service_url;
 
+    public string $transcription_engine = 'webspeech';
+
     public ?string $minio_endpoint;
 
     public ?string $minio_key;

@@ -20,4 +20,4 @@ COPY server.py /app/server.py
 
 EXPOSE 9000
 
-CMD ["gunicorn", "--bind", "0.0.0.0:9000", "--timeout", "300", "--workers", "2", "server:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:9000", "--timeout", "900", "--workers", "2", "server:app"]
