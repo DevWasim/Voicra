@@ -43,6 +43,18 @@ class SynthesizeVoiceJob implements ShouldQueue
             // Update message with audio path
             $this->message->update(['audio_path' => $path]);
 
+            // Dispatch event for instant playback on the frontend
+            $signedUrl = Storage::disk('s3')->temporaryUrl($path, now()->addMinutes(30));
+            event(new \App\Events\VoiceResponseReady(
+                $this->message->conversation_id,
+                $this->message->id,
+                $signedUrl,
+                $this->text,
+                $this->message->confidence_score ?? 0.0,
+                $this->message->chunks_used ?? 0,
+                0 // audioDurationSeconds
+            ));
+
             Log::info("SynthesizeVoiceJob: Complete", [
                 'message_id' => $this->message->id,
                 'audio_path' => $path,

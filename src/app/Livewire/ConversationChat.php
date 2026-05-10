@@ -182,7 +182,7 @@ class ConversationChat extends Component
         ];
 
         // Dispatch voice synthesis
-        if ($this->persona->hasVoice() && Auth::user()->subscription_tier !== 'free') {
+        if ($this->persona->hasVoice()) {
             SynthesizeVoiceJob::dispatch($personaMsg, $this->persona->eleven_voice_id, $result['content']);
         }
 
@@ -341,7 +341,7 @@ class ConversationChat extends Component
             $result = $ragService->generateResponse($this->persona, $transcript, $history);
 
             // Dispatch voice synthesis or fallback to text
-            if ($this->persona->hasVoice() && Auth::user()->subscription_tier !== 'free') {
+            if ($this->persona->hasVoice()) {
                 \App\Jobs\SynthesizeVoiceNoteJob::dispatchSync(
                     $result['content'],
                     $this->persona->eleven_voice_id,

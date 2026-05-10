@@ -117,17 +117,15 @@ window.voiceNoteApp = function(conversationId, personaId) {
                     const inputEl = document.querySelector('textarea[wire\\:model="messageInput"]');
                     if (inputEl) inputEl.style.opacity = '1';
 
-                    if (this.finalTranscript && this.finalConfidence > 0.45) {
+                    if (this.finalTranscript && this.finalTranscript.trim().length > 0) {
                         this.isProcessingVoice = true;
-                        this.$wire.handleVoiceText(this.finalTranscript, this.finalConfidence, personaId);
+                        this.$wire.handleVoiceText(this.finalTranscript, this.finalConfidence || 1.0, personaId);
                         if (inputEl) {
                             inputEl.value = '';
                             inputEl.dispatchEvent(new Event('input'));
                         }
                     } else {
-                        if (!this.finalTranscript || this.finalConfidence <= 0.45) {
-                            this.showToast("Couldn't hear that clearly — please try again or type your message", 2000);
-                        }
+                        this.showToast("Couldn't hear that clearly — please try again or type your message", 2000);
                     }
                     this.finalTranscript = null;
                     this.finalConfidence = null;
@@ -343,7 +341,10 @@ window.voiceNoteApp = function(conversationId, personaId) {
 
         init() {
             Livewire.on('scroll-to-bottom', () => this.scrollToBottom());
-            Livewire.on('play-audio', ({ url }) => this.playAudioUrl(url, 'external'));
+            Livewire.on('play-audio', (data) => {
+                const url = Array.isArray(data) ? data[0]?.url : data?.url;
+                if (url) this.playAudioUrl(url, 'external');
+            });
             this.setupEcho();
 
             const startCallBtn = document.getElementById('voicra-start-call-btn');

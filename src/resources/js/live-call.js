@@ -474,8 +474,8 @@ export default class VoicraLiveCall {
                     const transcript = event.results[i][0].transcript;
                     const confidence = event.results[i][0].confidence;
                     
-                    if (transcript.trim().length > 0 && confidence > this.config.confidenceThreshold) {
-                        this.processSpeechTurn(transcript, confidence);
+                    if (transcript.trim().length > 0) {
+                        this.processSpeechTurn(transcript, confidence || 1.0);
                     }
                 }
             }

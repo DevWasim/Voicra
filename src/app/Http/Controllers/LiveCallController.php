@@ -91,7 +91,7 @@ class LiveCallController extends Controller
         ]);
 
         // Synthesize audio
-        if ($persona->hasVoice() && Auth::user()->subscription_tier !== 'free') {
+        if ($persona->hasVoice()) {
             event(new \App\Events\CallStatusChanged(Auth::id(), $persona->id, 'GENERATING'));
             \App\Jobs\SynthesizeLiveCallAudioJob::dispatch(
                 $result['content'],
