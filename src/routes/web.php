@@ -59,4 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Conversation
     Route::get('/chat/{personaId}', \App\Livewire\ConversationChat::class)->name('chat');
+
+    // Audio proxy — streams audio from Minio through Laravel (browser can't reach minio:9000)
+    Route::get('/audio-stream/{messageId}', [\App\Http\Controllers\ConversationController::class, 'audioStream'])->name('audio.stream');
 });

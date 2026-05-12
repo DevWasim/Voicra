@@ -45,8 +45,10 @@ class SynthesizeLiveCallAudioJob implements ShouldQueue
         ]);
 
         $apiKey = app(ApiKeyResolver::class)->elevenlabsKey();
+        $settings = app(\App\Services\Admin\SettingStore::class);
+        $isMockMode = $settings->get('api', 'elevenlabs_mock_mode', false);
 
-        if (!$apiKey || str_contains($apiKey, 'your-elevenlabs')) {
+        if (!$isMockMode && (!$apiKey || str_contains($apiKey, 'your-elevenlabs'))) {
             Log::warning('SynthesizeLiveCallAudioJob: No ElevenLabs API key');
             $this->fallback();
             return;
@@ -55,6 +57,22 @@ class SynthesizeLiveCallAudioJob implements ShouldQueue
         $ttsStart = microtime(true);
 
         try {
+            if ($isMockMode) {
+                // Generate 1 second of silent 16kHz 16-bit PCM audio (32,000 bytes of zeros)
+                $mockPcm = str_repeat("\0", 32000);
+                event(new AiAudioChunk(
+                    userId: $this->userId,
+                    personaId: $this->personaId,
+                    audioBase64: base64_encode($mockPcm),
+                    chunkIndex: 0,
+                    isFinal: true,
+                    durationMs: 1000
+                ));
+                sleep(1); // Simulate network/generation latency
+                Log::info('SynthesizeLiveCallAudioJob: Mock mode enabled. Returning silent PCM.');
+                return;
+            }
+
             $response = Http::withHeaders([
                 'xi-api-key' => $apiKey,
                 'Content-Type' => 'application/json',

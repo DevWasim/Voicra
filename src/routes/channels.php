@@ -38,6 +38,6 @@ Broadcast::channel('live-call.{userId}.{personaId}', function (User $user, $user
     return $user->id === (int) $userId
         && Persona::where('id', $personaId)
             ->where('user_id', $user->id)
-            ->where('status', 'active')
+            ->where('status', 'ready')
             ->exists();
 });

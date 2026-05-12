@@ -77,7 +77,6 @@ window.voiceNoteApp = function(conversationId, personaId) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
                 this.showToast("Your browser doesn't support voice input — please type your message instead", 4000);
-                // Reveal text input automatically (it's always visible in this design, so focus it)
                 const inputEl = document.querySelector('textarea[wire\\:model="messageInput"]');
                 if (inputEl) inputEl.focus();
                 return;
@@ -85,6 +84,54 @@ window.voiceNoteApp = function(conversationId, personaId) {
 
             try {
                 this.recordingSeconds = 0;
+                this.finalTranscript = null;
+                this.finalConfidence = null;
+                this.recordedAudioBlob = null;
+
+                // ─── 1. Start MediaRecorder to capture actual voice audio ───
+                navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                    }
+                }).then((stream) => {
+                    this.mediaStream = stream;
+                    this.audioChunks = [];
+
+                    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                        ? 'audio/webm;codecs=opus'
+                        : 'audio/webm';
+                    this.mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+                    this.mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) {
+                            this.audioChunks.push(e.data);
+                        }
+                    };
+
+                    this.mediaRecorder.onstop = () => {
+                        // Build the audio blob from recorded chunks
+                        if (this.audioChunks.length > 0) {
+                            this.recordedAudioBlob = new Blob(this.audioChunks, { type: mimeType });
+                        }
+                        // Clean up the media stream
+                        if (this.mediaStream) {
+                            this.mediaStream.getTracks().forEach(t => t.stop());
+                            this.mediaStream = null;
+                        }
+                        // Now submit both transcript + audio
+                        this._submitVoiceNote();
+                    };
+
+                    this.mediaRecorder.start(250); // collect chunks every 250ms
+                }).catch((err) => {
+                    console.error('Microphone access failed:', err);
+                    this.showToast("Microphone access denied — please allow access in your browser settings", 3000);
+                });
+
+                // ─── 2. Start Speech Recognition for live transcript ────
                 this.recognition = new SpeechRecognition();
                 this.recognition.continuous = false;
                 this.recognition.interimResults = true;
@@ -106,29 +153,23 @@ window.voiceNoteApp = function(conversationId, personaId) {
                     if (lastResult.isFinal) {
                         this.finalTranscript = transcript;
                         this.finalConfidence = confidence;
-                        this.recognition.stop();
                     }
                 };
 
                 this.recognition.onend = () => {
                     clearInterval(this.recordingTimer);
                     this.isRecording = false;
-                    
+
                     const inputEl = document.querySelector('textarea[wire\\:model="messageInput"]');
                     if (inputEl) inputEl.style.opacity = '1';
 
-                    if (this.finalTranscript && this.finalTranscript.trim().length > 0) {
-                        this.isProcessingVoice = true;
-                        this.$wire.handleVoiceText(this.finalTranscript, this.finalConfidence || 1.0, personaId);
-                        if (inputEl) {
-                            inputEl.value = '';
-                            inputEl.dispatchEvent(new Event('input'));
-                        }
+                    // Stop MediaRecorder — its onstop handler will call _submitVoiceNote
+                    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+                        this.mediaRecorder.stop();
                     } else {
-                        this.showToast("Couldn't hear that clearly — please try again or type your message", 2000);
+                        // MediaRecorder wasn't running — submit with transcript only
+                        this._submitVoiceNote();
                     }
-                    this.finalTranscript = null;
-                    this.finalConfidence = null;
                 };
 
                 this.recognition.onerror = (event) => {
@@ -143,12 +184,14 @@ window.voiceNoteApp = function(conversationId, personaId) {
                     } else if (event.error === 'network') {
                         this.showToast("Network error during voice recognition — please check your connection", 2500);
                     }
+                    // Stop MediaRecorder on error too
+                    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+                        this.mediaRecorder.stop();
+                    }
                 };
 
                 this.recognition.start();
                 this.isRecording = true;
-                this.finalTranscript = null;
-                this.finalConfidence = null;
 
                 // Auto-stop after max duration
                 this.recordingTimer = setInterval(() => {
@@ -161,6 +204,60 @@ window.voiceNoteApp = function(conversationId, personaId) {
             } catch (err) {
                 console.error('Speech recognition error:', err);
                 this.showToast("Failed to start voice recognition.", 2500);
+            }
+        },
+
+        /**
+         * Submit the captured voice note (audio blob + transcript) to the backend.
+         * Called after both MediaRecorder and SpeechRecognition have finished.
+         */
+        _submitVoiceNote() {
+            const inputEl = document.querySelector('textarea[wire\\:model="messageInput"]');
+
+            // Capture values immediately before any async operations
+            const transcript = this.finalTranscript;
+            const confidence = this.finalConfidence || 1.0;
+            const audioBlob = this.recordedAudioBlob;
+
+            // Clear state synchronously to prevent double-submit
+            this.finalTranscript = null;
+            this.finalConfidence = null;
+            this.recordedAudioBlob = null;
+
+            if (transcript && transcript.trim().length > 0) {
+                this.isProcessingVoice = true;
+
+                // Convert audio blob to base64 if we have one
+                if (audioBlob && audioBlob.size > 0) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const audioBase64 = reader.result; // data:audio/webm;base64,...
+                        this.$wire.handleVoiceText(
+                            transcript,
+                            confidence,
+                            personaId,
+                            audioBase64
+                        );
+                        if (inputEl) {
+                            inputEl.value = '';
+                            inputEl.dispatchEvent(new Event('input'));
+                        }
+                    };
+                    reader.readAsDataURL(audioBlob);
+                } else {
+                    // No audio blob — send transcript only
+                    this.$wire.handleVoiceText(
+                        transcript,
+                        confidence,
+                        personaId
+                    );
+                    if (inputEl) {
+                        inputEl.value = '';
+                        inputEl.dispatchEvent(new Event('input'));
+                    }
+                }
+            } else {
+                this.showToast("Couldn't hear that clearly — please try again or type your message", 2000);
             }
         },
 
@@ -182,24 +279,19 @@ window.voiceNoteApp = function(conversationId, personaId) {
         playMessageAudio(msgId, isUserMessage = false) {
             this.isUserMessage = isUserMessage;
             this.currentMsgId = msgId;
-            fetch(`/api/conversations/${conversationId}/audio/${msgId}`, {
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (data.audio_url) this.playAudioUrl(data.audio_url, msgId);
-            });
+            // Directly use the audio stream proxy — no intermediate fetch needed
+            this.playAudioUrl(`/audio-stream/${msgId}`, msgId);
         },
 
         playAudioUrl(url, msgId = 'external') {
             if (this.currentAudio) {
                 this.currentAudio.pause();
+                this.currentAudio.src = '';
                 if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
                 this.currentAudio = null;
             }
 
             this.currentMsgId = msgId;
-            this.currentAudio = new Audio(url);
             this.isPlaying = true;
 
             const formatTime = (seconds) => {
@@ -214,6 +306,12 @@ window.voiceNoteApp = function(conversationId, personaId) {
             const timeTotal = document.getElementById(`time-total-${msgId}`);
             const avatar = document.getElementById('persona-avatar');
             const themeColor = this.isUserMessage ? '#8fada8' : '#c9956c';
+
+            // Use the hidden <audio> element or create a new one
+            this.currentAudio = new Audio();
+            // Important: do NOT use crossOrigin='anonymous' because the audio-stream route requires session cookies
+            // this.currentAudio.crossOrigin = 'use-credentials';
+            this.currentAudio.preload = 'auto';
 
             this.currentAudio.addEventListener('loadedmetadata', () => {
                 if (timeTotal) timeTotal.textContent = formatTime(this.currentAudio.duration);
@@ -232,15 +330,16 @@ window.voiceNoteApp = function(conversationId, personaId) {
             });
 
             if (scrubber) {
-                scrubber.addEventListener('input', (e) => {
+                scrubber.oninput = (e) => {
                     if (this.currentAudio && this.currentAudio.duration) {
                         this.currentAudio.currentTime = (e.target.value / 100) * this.currentAudio.duration;
                     }
-                });
+                };
             }
 
             this.currentAudio.addEventListener('play', () => {
                 if (avatar && !this.isUserMessage) avatar.classList.add('animate-breathe');
+                this.drawAnimatedWaveform(msgId);
             });
 
             this.currentAudio.addEventListener('pause', () => {
@@ -254,26 +353,41 @@ window.voiceNoteApp = function(conversationId, personaId) {
                 this.drawStaticWaveform(msgId);
             });
 
-            if (!this.audioContext) {
-                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (this.audioContext.state === 'suspended') {
-                this.audioContext.resume();
-            }
+            this.currentAudio.addEventListener('error', (e) => {
+                console.error('Audio load error:', this.currentAudio.error);
+                this.isPlaying = false;
+                if (timeCurrent) timeCurrent.textContent = 'Error';
+            });
 
-            const source = this.audioContext.createMediaElementSource(this.currentAudio);
-            
-            if (!this.analyserNode) {
-                this.analyserNode = this.audioContext.createAnalyser();
-                this.analyserNode.fftSize = 256;
-                this.analyserNode.connect(this.audioContext.destination);
-            }
-            
-            source.connect(this.analyserNode);
-
+            // Set source and play
+            this.currentAudio.src = url;
             this.currentAudio.play().then(() => {
-                this.animateWaveform(msgId);
-            }).catch(e => console.error("Audio play failed:", e));
+                console.log('Audio playing:', url);
+            }).catch(e => {
+                console.error("Audio play failed:", e);
+                this.isPlaying = false;
+            });
+        },
+
+        drawAnimatedWaveform(msgId) {
+            const canvas = document.getElementById(`waveform-${msgId}`);
+            if (!canvas || !this.isPlaying) return;
+            const ctx = canvas.getContext('2d');
+            const barCount = 64;
+            const barWidth = (canvas.width / barCount) * 2;
+            const themeColor = this.isUserMessage ? '#8fada8' : '#c9956c';
+
+            const animate = () => {
+                if (!this.isPlaying || this.currentMsgId !== msgId) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = themeColor;
+                for (let i = 0; i < barCount; i++) {
+                    const h = Math.random() * canvas.height * 0.8 + canvas.height * 0.1;
+                    ctx.fillRect(i * barWidth, canvas.height - h, barWidth - 2, h);
+                }
+                this.animFrameId = requestAnimationFrame(animate);
+            };
+            animate();
         },
 
         drawStaticWaveform(msgId) {
@@ -324,11 +438,13 @@ window.voiceNoteApp = function(conversationId, personaId) {
             window.Echo.private(`conversation.${conversationId}`)
                 .listen('.voice.response.ready', (e) => {
                     this.isProcessingVoice = false;
+                    this.$wire.set('isProcessingVoiceNote', false);
                     this.$wire.loadMessages();
                     this.$nextTick(() => {
                         this.scrollToBottom();
                         if (e.audioUrl) {
-                            setTimeout(() => this.playAudioUrl(e.audioUrl), 500);
+                            // Auto-play the cloned voice response
+                            setTimeout(() => this.playAudioUrl(e.audioUrl, e.messageId || 'external'), 500);
                         }
                     });
                 })
@@ -339,7 +455,12 @@ window.voiceNoteApp = function(conversationId, personaId) {
                 });
         },
 
+        _initialized: false,
+
         init() {
+            if (this._initialized) return;
+            this._initialized = true;
+
             Livewire.on('scroll-to-bottom', () => this.scrollToBottom());
             Livewire.on('play-audio', (data) => {
                 const url = Array.isArray(data) ? data[0]?.url : data?.url;

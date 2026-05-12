@@ -76,50 +76,72 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
         }
 
         $ttsStart = microtime(true);
+        $settings = app(\App\Services\Admin\SettingStore::class);
+        $isMockMode = $settings->get('api', 'elevenlabs_mock_mode', false);
 
         try {
-            // ─── Call ElevenLabs streaming TTS endpoint ──────────────
-            $response = Http::withHeaders([
-                'xi-api-key' => $apiKey,
-                'Content-Type' => 'application/json',
-                'Accept' => 'audio/mpeg',
-            ])->timeout(60)->withOptions([
-                'stream' => true,
-            ])->post("https://api.elevenlabs.io/v1/text-to-speech/{$this->voiceId}/stream", [
-                'text' => $this->responseText,
-                'model_id' => config('voicra.elevenlabs.model', 'eleven_flash_v2_5'),
-                'voice_settings' => [
-                    'stability' => 0.65,
-                    'similarity_boost' => 0.90,
-                    'style' => 0.25,
-                    'use_speaker_boost' => true,
-                ],
-                'output_format' => 'mp3_44100_128',
-            ]);
-
-            // ─── Check for rate limits / server errors ───────────────
-            $statusCode = $response->status();
-            if ($statusCode === 429 || $statusCode >= 500) {
-                Log::warning('SynthesizeVoiceNoteJob: ElevenLabs API error, falling back to text', [
-                    'status' => $statusCode,
-                ]);
-                $this->fallbackToTextOnly('Voice synthesis is temporarily unavailable — showing text response instead');
-                return;
-            }
-
-            if ($response->failed()) {
-                throw new \RuntimeException("ElevenLabs TTS failed: {$statusCode} — {$response->body()}");
-            }
-
-            // ─── Stream response to Minio in 4096-byte chunks ───────
+            $audioBytes = '';
             $uuid = Str::uuid()->toString();
             $audioPath = "voice-responses/{$this->userId}/{$this->conversationId}/{$uuid}.mp3";
-            $audioBytes = '';
 
-            $body = $response->getBody();
-            while (!$body->eof()) {
-                $chunk = $body->read(4096);
-                $audioBytes .= $chunk;
+            if ($isMockMode) {
+                // Use a free public TTS API for mock mode instead of a chime
+                $textToSpeech = substr(strip_tags($this->responseText), 0, 200); // 200 char limit
+                if (empty(trim($textToSpeech))) {
+                    $textToSpeech = "I am here.";
+                }
+                
+                $url = 'https://translate.google.com/translate_tts?ie=UTF-8&q=' . urlencode($textToSpeech) . '&tl=en&client=tw-ob';
+                $response = Http::withOptions(['verify' => false])->timeout(10)->get($url);
+                
+                if ($response->successful()) {
+                    $audioBytes = $response->body();
+                    Log::info('SynthesizeVoiceNoteJob: Mock mode — generated real voice via free API.');
+                } else {
+                    Log::warning('SynthesizeVoiceNoteJob: Mock TTS API failed. Using fallback text.');
+                    $this->fallbackToTextOnly('Mock Voice is active but the free speech API failed. Please try again.');
+                    return;
+                }
+            } else {
+                // ─── Call ElevenLabs streaming TTS endpoint ──────────────
+                $response = Http::withHeaders([
+                    'xi-api-key' => $apiKey,
+                    'Content-Type' => 'application/json',
+                    'Accept' => 'audio/mpeg',
+                ])->timeout(60)->withOptions([
+                    'stream' => true,
+                ])->post("https://api.elevenlabs.io/v1/text-to-speech/{$this->voiceId}/stream", [
+                    'text' => $this->responseText,
+                    'model_id' => config('voicra.elevenlabs.model', 'eleven_flash_v2_5'),
+                    'voice_settings' => [
+                        'stability' => 0.65,
+                        'similarity_boost' => 0.90,
+                        'style' => 0.25,
+                        'use_speaker_boost' => true,
+                    ],
+                    'output_format' => 'mp3_44100_128',
+                ]);
+
+                // ─── Check for rate limits / server errors ───────────────
+                $statusCode = $response->status();
+                if ($statusCode === 429 || $statusCode >= 500 || $statusCode === 402) {
+                    Log::warning('SynthesizeVoiceNoteJob: ElevenLabs API error, falling back to text', [
+                        'status' => $statusCode,
+                        'response' => $response->body()
+                    ]);
+                    $this->fallbackToTextOnly('Voice synthesis is temporarily unavailable (ElevenLabs Plan Limit) — showing text response instead');
+                    return;
+                }
+
+                if ($response->failed()) {
+                    throw new \RuntimeException("ElevenLabs TTS failed: {$statusCode} — {$response->body()}");
+                }
+
+                $body = $response->getBody();
+                while (!$body->eof()) {
+                    $chunk = $body->read(4096);
+                    $audioBytes .= $chunk;
+                }
             }
 
             // Write complete audio to Minio
@@ -135,12 +157,7 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
 
             $ttsMs = (int) ((microtime(true) - $ttsStart) * 1000);
 
-            // ─── Generate signed URL (30 minutes validity) ───────────
-            // Latency: 5 – 20ms for presigned URL generation
-            $signedUrl = Storage::disk('s3')->temporaryUrl($audioPath, now()->addMinutes(30));
-
             // ─── Estimate audio duration ─────────────────────────────
-            // Rough approximation: ~15 characters per second of speech
             $estimatedDuration = max(1, strlen($this->responseText) / 15);
 
             // ─── Save ConversationMessage ────────────────────────────
@@ -150,12 +167,15 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
                 'message_type' => 'voice_note',
                 'content' => $this->responseText,
                 'audio_path' => $audioPath,
-                'audio_url' => $signedUrl,
                 'audio_duration_seconds' => round($estimatedDuration, 1),
                 'confidence_score' => $this->confidenceScore,
                 'chunks_used' => $this->chunksUsed,
                 'retrieved_chunk_ids' => $this->chunkIds,
             ]);
+
+            // ─── Generate proxy URL for browser access ───────────────
+            $proxyUrl = url("/audio-stream/{$personaMsg->id}");
+            $personaMsg->update(['audio_url' => $proxyUrl]);
 
             // ─── Log ElevenLabs API usage ────────────────────────────
             ApiUsageLog::create([
@@ -173,7 +193,7 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
             event(new VoiceResponseReady(
                 conversationId: $this->conversationId,
                 messageId: $personaMsg->id,
-                audioUrl: $signedUrl,
+                audioUrl: $proxyUrl,
                 content: $this->responseText,
                 confidenceScore: $this->confidenceScore,
                 chunksUsed: $this->chunksUsed,

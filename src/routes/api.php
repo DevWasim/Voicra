@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/conversations', [ConversationController::class, 'store']);
     Route::post('/conversations/{id}/messages', [ConversationController::class, 'sendMessage']);
     Route::get('/conversations/{id}/audio/{messageId}', [ConversationController::class, 'audioUrl']);
+    Route::get('/conversations/{id}/audio/{messageId}/stream', [ConversationController::class, 'audioStream']);
 
     // ─── Live Call ──────────────────────────────────────
     Route::post('/live-call/start', [\App\Http\Controllers\LiveCallController::class, 'start']);

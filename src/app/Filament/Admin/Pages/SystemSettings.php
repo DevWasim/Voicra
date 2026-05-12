@@ -78,11 +78,7 @@ class SystemSettings extends Page implements HasForms
                             ->label('Transcription Engine Status')
                             ->content(function (Forms\Get $get) {
                                 $engine = $get('transcription_engine');
-                                $color = $engine === 'whisper' ? '#e2b39b' : '#8fada8'; // rose gold vs sage green
-                                $text = $engine === 'whisper' ? 'OpenAI Whisper (Paid)' : 'Web Speech API (Free)';
-                                return \Illuminate\Support\HtmlString::make(
-                                    "<span style=\"display:inline-block; padding: 4px 12px; border-radius: 9999px; font-weight: 500; font-size: 0.875rem; background-color: {$color}20; color: {$color};\">{$text}</span>"
-                                );
+                                return $engine === 'whisper' ? '🎙️ OpenAI Whisper (Paid)' : '🌐 Web Speech API (Free)';
                             }),
                         Forms\Components\Select::make('transcription_engine')
                             ->label('Transcription Engine')
@@ -91,10 +87,6 @@ class SystemSettings extends Page implements HasForms
                                 'whisper' => 'OpenAI Whisper (Paid Container)',
                             ])
                             ->live()
-                            ->requiresConfirmation()
-                            ->modalHeading('Switch Transcription Engine')
-                            ->modalDescription('Switching to Whisper requires the Whisper Docker container to be running and will incur compute costs — confirm?')
-                            ->modalSubmitActionLabel('Confirm Change')
                             ->default('webspeech'),
                     ]),
                 Forms\Components\Section::make('Platform Limits')
@@ -141,6 +133,9 @@ class SystemSettings extends Page implements HasForms
                         Forms\Components\Toggle::make('enable_crisis_detection'),
                         Forms\Components\Toggle::make('enable_moderation_auto_flag'),
                         Forms\Components\Toggle::make('maintenance_mode'),
+                        Forms\Components\Toggle::make('elevenlabs_mock_mode')
+                            ->label('Mock Voice Synthesis (Free Tier)')
+                            ->helperText('Bypass ElevenLabs API and return a mock audio file.'),
                         Forms\Components\Textarea::make('maintenance_message')->columnSpanFull(),
                     ]),
                 Forms\Components\Section::make('Pricing')

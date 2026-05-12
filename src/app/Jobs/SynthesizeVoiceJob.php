@@ -33,11 +33,38 @@ class SynthesizeVoiceJob implements ShouldQueue
         Log::info("SynthesizeVoiceJob: Starting", ['message_id' => $this->message->id]);
 
         try {
-            // Synthesize audio via ElevenLabs
-            $audioBytes = $voiceService->synthesize($this->voiceId, $this->text);
+            $settings = app(\App\Services\Admin\SettingStore::class);
+            $isMockMode = $settings->get('api', 'elevenlabs_mock_mode', false);
+
+            if ($isMockMode) {
+                $sampleRate = 22050;
+                $duration = max(2, (int) ceil(strlen($this->text) / 15));
+                $duration = min($duration, 10);
+                $numSamples = $sampleRate * $duration;
+                $pcmData = '';
+                for ($i = 0; $i < $numSamples; $i++) {
+                    $t = $i / $sampleRate;
+                    $envelope = min(1.0, $t * 4) * max(0, 1 - ($t / $duration));
+                    $sample = (int)(3000 * $envelope * (
+                        sin(2 * M_PI * 440 * $t) * 0.5 +
+                        sin(2 * M_PI * 554 * $t) * 0.3 +
+                        sin(2 * M_PI * 659 * $t) * 0.2
+                    ));
+                    $sample = max(-32768, min(32767, $sample));
+                    $pcmData .= pack('v', $sample & 0xFFFF);
+                }
+                $dataSize = strlen($pcmData);
+                $wavHeader = pack('A4VA4', 'RIFF', 36 + $dataSize, 'WAVE');
+                $wavHeader .= pack('A4VvvVVvv', 'fmt ', 16, 1, 1, $sampleRate, $sampleRate * 2, 2, 16);
+                $wavHeader .= pack('A4V', 'data', $dataSize);
+                $audioBytes = $wavHeader . $pcmData;
+            } else {
+                // Synthesize audio via ElevenLabs
+                $audioBytes = $voiceService->synthesize($this->voiceId, $this->text);
+            }
 
             // Store in Minio
-            $path = "audio/conversations/{$this->message->conversation_id}/" . Str::uuid() . '.mp3';
+            $path = "audio/conversations/{$this->message->conversation_id}/" . Str::uuid() . '.wav';
             Storage::disk('s3')->put($path, $audioBytes, 'private');
 
             // Update message with audio path

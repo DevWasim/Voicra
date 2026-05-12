@@ -121,8 +121,8 @@ class ConversationController extends Controller
             'retrieved_chunk_ids' => $result['chunk_ids'],
         ]);
 
-        // Dispatch voice synthesis if persona has voice and user has access
-        if ($persona->hasVoice() && $user->subscription_tier !== 'free') {
+        // Dispatch voice synthesis if persona has a cloned voice
+        if ($persona->hasVoice()) {
             SynthesizeVoiceJob::dispatch($personaMessage, $persona->eleven_voice_id, $result['content']);
         }
 
@@ -150,18 +150,60 @@ class ConversationController extends Controller
     /**
      * GET /api/conversations/{id}/audio/{messageId} — Get signed audio URL
      */
-    public function audioUrl(string $id, string $messageId): JsonResponse
+    public function audioUrl(string $conversationId, string $messageId): JsonResponse
     {
         $user = Auth::user();
-        $conversation = Conversation::where('user_id', $user->id)->findOrFail($id);
+        $conversation = Conversation::where('user_id', $user->id)->findOrFail($conversationId);
         $message = ConversationMessage::where('conversation_id', $conversation->id)->findOrFail($messageId);
 
         if (!$message->audio_path) {
             return response()->json(['error' => 'Audio not yet available'], 404);
         }
 
-        $url = Storage::disk('s3')->temporaryUrl($message->audio_path, now()->addMinutes(30));
+        // Return a proxy URL through our own app instead of exposing Minio
+        $proxyUrl = url("/audio-stream/{$messageId}");
 
-        return response()->json(['audio_url' => $url]);
+        return response()->json(['audio_url' => $proxyUrl]);
+    }
+
+    /**
+     * Stream the actual audio bytes through Laravel as a proxy.
+     * This avoids exposing internal Minio URLs to the browser.
+     */
+    public function audioStream(string $messageId)
+    {
+        $user = Auth::user();
+        $message = ConversationMessage::findOrFail($messageId);
+
+        // Verify the message belongs to the user's conversation
+        $conversation = Conversation::where('id', $message->conversation_id)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        if (!$message->audio_path) {
+            abort(404, 'Audio not available');
+        }
+
+        $disk = Storage::disk('s3');
+        if (!$disk->exists($message->audio_path)) {
+            abort(404, 'Audio file not found');
+        }
+
+        $audioBytes = $disk->get($message->audio_path);
+        $ext = pathinfo($message->audio_path, PATHINFO_EXTENSION);
+        $mime = match($ext) {
+            'wav' => 'audio/wav',
+            'mp3' => 'audio/mpeg',
+            'webm' => 'audio/webm',
+            'ogg' => 'audio/ogg',
+            default => 'application/octet-stream',
+        };
+
+        return response($audioBytes, 200, [
+            'Content-Type' => $mime,
+            'Content-Length' => strlen($audioBytes),
+            'Accept-Ranges' => 'bytes',
+            'Cache-Control' => 'public, max-age=1800',
+        ]);
     }
 }

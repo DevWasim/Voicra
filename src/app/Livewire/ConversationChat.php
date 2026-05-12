@@ -94,7 +94,7 @@ class ConversationChat extends Component
                 'message_type' => $m->message_type ?? 'text',
                 'content' => $m->content,
                 'audio_path' => $m->audio_path,
-                'audio_url' => $m->audio_url,
+                'audio_url' => $m->audio_path ? $this->getProxyAudioUrl($m) : null,
                 'audio_duration_seconds' => $m->audio_duration_seconds,
                 'confidence_score' => $m->confidence_score,
                 'confidence_level' => $m->getConfidenceLevel(),
@@ -197,10 +197,18 @@ class ConversationChat extends Component
 
     /**
      * Handle a voice note submission (either Base64 audio or plain text transcript).
+     * When using Web Speech API, the frontend also sends the recorded audio blob
+     * as base64 so the user's voice is preserved as a playable voice note.
      */
-    public function handleVoiceText(string $payload, float $confidence = 0.0, int $personaId = 0): void
+    public function handleVoiceText(?string $payload, float $confidence = 0.0, $personaId = 0, string $audioBase64 = ''): void
     {
         if (!$this->conversation) return;
+
+        // Guard against null/empty payload from frontend race conditions
+        if (empty($payload)) {
+            $this->voiceNoteError = "Couldn't capture your voice — please try again";
+            return;
+        }
 
         $this->voiceNoteError = null;
         $this->isProcessingVoiceNote = true;
@@ -290,7 +298,7 @@ class ConversationChat extends Component
             return;
         }
 
-        // Web Speech API Mode
+        // ─── Web Speech API Mode ────────────────────────────────────────
         $validator = \Illuminate\Support\Facades\Validator::make(
             ['transcript' => $payload],
             ['transcript' => 'required|string|min:3|max:1000']
@@ -305,13 +313,33 @@ class ConversationChat extends Component
         $transcript = $validator->validated()['transcript'];
 
         try {
-            // Save user message
+            // ─── Save user's voice recording to Minio (if provided) ─────
+            $userAudioPath = null;
+            $userAudioUrl = null;
+
+            if (!empty($audioBase64)) {
+                $parts = explode(',', $audioBase64, 2);
+                $binaryAudio = base64_decode($parts[1] ?? $parts[0]);
+
+                if ($binaryAudio !== false && !empty($binaryAudio)) {
+                    $maxBytes = (int) (config('voicra.voice_note.max_size_mb', 2) * 1024 * 1024);
+                    if (strlen($binaryAudio) <= $maxBytes) {
+                        $uuid = Str::uuid()->toString();
+                        $userAudioPath = "voice-notes/" . Auth::id() . "/{$this->conversation->id}/{$uuid}.webm";
+                        Storage::disk('s3')->put($userAudioPath, $binaryAudio, 'private');
+                        $userAudioUrl = Storage::disk('s3')->temporaryUrl($userAudioPath, now()->addMinutes(30));
+                    }
+                }
+            }
+
+            // ─── Save user message with audio ───────────────────────────
             $userMsg = ConversationMessage::create([
                 'conversation_id' => $this->conversation->id,
                 'role' => 'user',
                 'message_type' => 'voice_note',
                 'content' => $transcript,
                 'speech_recognition_confidence' => $confidence,
+                'audio_path' => $userAudioPath,
             ]);
 
             $this->messages[] = [
@@ -319,8 +347,8 @@ class ConversationChat extends Component
                 'role' => 'user',
                 'message_type' => 'voice_note',
                 'content' => $transcript,
-                'audio_path' => null,
-                'audio_url' => null,
+                'audio_path' => $userAudioPath,
+                'audio_url' => $userAudioUrl,
                 'audio_duration_seconds' => null,
                 'confidence_score' => null,
                 'confidence_level' => null,
@@ -331,7 +359,7 @@ class ConversationChat extends Component
 
             app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
 
-            // Generate persona response
+            // ─── Generate persona response ──────────────────────────────
             $ragService = app(PersonaRAGService::class);
             $history = collect($this->messages)->map(fn($m) => [
                 'role' => $m['role'],
@@ -340,9 +368,11 @@ class ConversationChat extends Component
 
             $result = $ragService->generateResponse($this->persona, $transcript, $history);
 
-            // Dispatch voice synthesis or fallback to text
+            // ─── Dispatch voice synthesis asynchronously ─────────────────
+            // Using dispatch() (async) instead of dispatchSync() so the
+            // VoiceResponseReady event is broadcast via WebSocket reliably.
             if ($this->persona->hasVoice()) {
-                \App\Jobs\SynthesizeVoiceNoteJob::dispatchSync(
+                \App\Jobs\SynthesizeVoiceNoteJob::dispatch(
                     $result['content'],
                     $this->persona->eleven_voice_id,
                     $this->conversation->id,
@@ -353,7 +383,7 @@ class ConversationChat extends Component
                     $result['chunk_ids']
                 );
             } else {
-                // No voice cloned or free tier — save text-only response
+                // No voice cloned — save text-only response and broadcast immediately
                 $personaMsg = ConversationMessage::create([
                     'conversation_id' => $this->conversation->id,
                     'role' => 'persona',
@@ -373,10 +403,11 @@ class ConversationChat extends Component
                     $result['chunks_used'],
                     0
                 ));
+
+                $this->isProcessingVoiceNote = false;
             }
 
             $this->conversation->increment('message_count', 2);
-            $this->isProcessingVoiceNote = false;
 
             AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
 
@@ -390,7 +421,7 @@ class ConversationChat extends Component
                 'updated_at' => now(),
             ]);
 
-            // Messages will be loaded by the Echo listener, but we can load them here too
+            // Reload messages so user sees their voice note immediately
             $this->loadMessages();
             $this->dispatch('scroll-to-bottom');
 
@@ -414,7 +445,7 @@ class ConversationChat extends Component
 
         $msg = ConversationMessage::find($lastPersonaMsg['id']);
         if ($msg && $msg->audio_path) {
-            $url = Storage::disk('s3')->temporaryUrl($msg->audio_path, now()->addMinutes(30));
+            $url = url("/audio-stream/{$msg->id}");
             $this->latestAudioUrl = $url;
             $this->dispatch('play-audio', url: $url);
 
@@ -465,5 +496,15 @@ class ConversationChat extends Component
     {
         return view('livewire.conversation-chat')
             ->layout('components.layouts.app');
+    }
+
+    /**
+     * Generate a browser-accessible proxy URL for audio files.
+     * Audio is streamed through Laravel to avoid exposing internal Minio URLs.
+     */
+    private function getProxyAudioUrl($message): ?string
+    {
+        if (!$message->audio_path) return null;
+        return url("/audio-stream/{$message->id}");
     }
 }

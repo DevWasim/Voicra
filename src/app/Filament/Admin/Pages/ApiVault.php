@@ -153,6 +153,7 @@ class ApiVault extends Page implements HasForms
             'openai_enabled' => $settings->get('api', 'openai_enabled', true),
             'elevenlabs_api_key' => $settings->get('api', 'elevenlabs_api_key'),
             'elevenlabs_enabled' => $settings->get('api', 'elevenlabs_enabled', true),
+            'elevenlabs_mock_mode' => $settings->get('api', 'elevenlabs_mock_mode', false),
             'gemini_api_key' => $settings->get('api', 'gemini_api_key'),
             'gemini_enabled' => $settings->get('api', 'gemini_enabled', false),
             'groq_api_key' => $settings->get('api', 'groq_api_key'),
@@ -228,6 +229,10 @@ class ApiVault extends Page implements HasForms
                                 Forms\Components\Toggle::make('elevenlabs_enabled')
                                     ->label('Enabled')
                                     ->inline(false),
+                                Forms\Components\Toggle::make('elevenlabs_mock_mode')
+                                    ->label('Mock Mode (Free Tier)')
+                                    ->helperText('Bypass API and return a mock audio. Useful for testing without paying.')
+                                    ->inline(false),
                             ])->columnSpan(1),
 
                         Forms\Components\Fieldset::make('Whisper')
@@ -282,7 +287,7 @@ class ApiVault extends Page implements HasForms
 
         // Fields that are always saved (toggles, URLs, etc.)
         $alwaysSaveFields = [
-            'anthropic_enabled', 'openai_enabled', 'elevenlabs_enabled',
+            'anthropic_enabled', 'openai_enabled', 'elevenlabs_enabled', 'elevenlabs_mock_mode',
             'gemini_enabled', 'groq_enabled',
             'whisper_service_url', 'minio_endpoint', 'minio_bucket',
         ];
