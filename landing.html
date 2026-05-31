@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voicra | Their Voice Lives On. Forever.</title>
+    <meta name="description" content="AI ancestor voice preservation platform. Upload a voice recording of your loved one and keep their memory alive across generations.">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Color Palette */
+            --bg-ivory: #FAF8F2;
+            --surface-white: #FFFFFF;
+            --text-charcoal: #1C1814;
+            --accent-gold: #C9A96E;
+            --bg-blush: #F5E8E0;
+            --bg-lavender: #E9E5F5;
+            --text-muted: #6B5C4E;
+            --text-light: #A0896F;
+            
+            /* Shadows & Borders */
+            --shadow-soft: 0 4px 24px rgba(180, 140, 100, 0.10);
+            --border-soft: 1px solid rgba(210, 190, 160, 0.20);
+            
+            /* Border Radii */
+            --radius-card: 20px;
+            --radius-input: 12px;
+            --radius-pill: 100px;
+            
+            /* Typography */
+            --font-display: 'Cormorant Garamond', serif;
+            --font-body: 'Jost', sans-serif;
+        }
+
+        /* Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-ivory);
+            color: var(--text-charcoal);
+            line-height: 1.65;
+            font-size: 16px;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: var(--font-display);
+            line-height: 1.2;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        img, svg {
+            display: block;
+            max-width: 100%;
+        }
+
+        /* Layout Utility */
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        @media (min-width: 768px) {
+            .container { padding: 0 40px; }
+        }
+
+        @media (min-width: 1024px) {
+            .container { padding: 0 80px; }
+        }
+
+        /* Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .reveal {
+                transition: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-body);
+            font-weight: 500;
+            font-size: 16px;
+            min-height: 44px;
+            min-width: 44px;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background-color: var(--text-charcoal);
+            color: var(--bg-ivory);
+            padding: 16px 32px;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 32px rgba(28, 24, 20, 0.18);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--accent-gold);
+            border: 1px solid var(--accent-gold);
+            padding: 10px 22px;
+            font-size: 14px;
+        }
+
+        .btn-outline:hover {
+            background-color: var(--accent-gold);
+            color: var(--surface-white);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 16px 32px;
+        }
+
+        .btn-ghost:hover {
+            background: var(--accent-gold);
+            color: var(--surface-white);
+        }
+
+        /* Section 1 - Navbar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(250, 248, 242, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(210, 190, 160, 0.1);
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 80px;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 22px;
+            color: var(--text-charcoal);
+        }
+
+        .nav-links {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .nav-links {
+                display: flex;
+                gap: 32px;
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+
+        .nav-links a {
+            font-family: var(--font-body);
+            font-weight: 400;
+            font-size: 15px;
+            letter-spacing: 0.04em;
+            color: var(--text-charcoal);
+            transition: color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-gold);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nav-btn {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .nav-btn {
+                display: inline-flex;
+            }
+        }
+
+        .mobile-menu-btn {
+            display: block;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 10px;
+            min-height: 44px;
+            min-width: 44px;
+            color: var(--text-charcoal);
+        }
+
+        @media (min-width: 768px) {
+            .mobile-menu-btn {
+                display: none;
+            }
+        }
+
+        /* Mobile Overlay Menu */
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-ivory);
+            z-index: 999;
+            flex-direction: column;
+            padding: 100px 24px 24px;
+        }
+
+        .mobile-menu.active {
+            display: flex;
+        }
+
+        .mobile-menu a {
+            font-size: 24px;
+            padding: 16px 0;
+            border-bottom: var(--border-soft);
+            color: var(--text-charcoal);
+            font-family: var(--font-body);
+        }
+
+        .close-menu {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: none;
+            border: none;
+            padding: 10px;
+            min-height: 44px;
+            min-width: 44px;
+            cursor: pointer;
+        }
+
+        /* Section 2 - Hero */
+        .hero {
+            padding-top: 160px;
+            padding-bottom: 120px;
+            background: radial-gradient(circle at center, #F5ECE0 0%, var(--bg-ivory) 70%);
+            text-align: center;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        @media (max-width: 767px) {
+            .hero {
+                padding-top: 120px;
+                padding-bottom: 80px;
+            }
+        }
+
+        .hero-eyebrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            font-size: 13px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+            margin-bottom: 24px;
+        }
+
+        .hero-eyebrow::before, .hero-eyebrow::after {
+            content: '';
+            width: 32px;
+            height: 1px;
+            background-color: var(--accent-gold);
+        }
+
+        .hero h1 {
+            font-size: clamp(48px, 7vw, 80px);
+            font-weight: 300;
+            margin-bottom: 24px;
+            color: var(--text-charcoal);
+        }
+
+        .hero h1 span {
+            font-weight: 600;
+            font-style: italic;
+            display: block;
+        }
+
+        .hero-sub {
+            font-size: 18px;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .hero-ctas {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 48px;
+            align-items: center;
+        }
+
+        @media (min-width: 600px) {
+            .hero-ctas {
+                flex-direction: row;
+            }
+        }
+
+        .btn-ghost svg {
+            margin-right: 8px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+        }
+
+        .trust-strip {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 64px;
+        }
+
+        @media (min-width: 768px) {
+            .trust-strip {
+                flex-direction: row;
+            }
+        }
+
+        .trust-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trust-item svg {
+            width: 14px;
+            height: 14px;
+            fill: var(--text-light);
+        }
+
+        .trust-dot {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .trust-dot {
+                display: inline;
+            }
+        }
+
+        .waveform {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 4px;
+            height: 40px;
+            margin: 0 auto;
+        }
+
+        .wave-bar {
+            width: 4px;
+            border-radius: 2px;
+            transform-origin: bottom center;
+            animation: wave 1.5s ease-in-out infinite alternate;
+        }
+
+        .wave-bar:nth-child(1) { height: 16px; background-color: #E9C9A8; animation-delay: 0.1s; }
+        .wave-bar:nth-child(2) { height: 28px; background-color: #D6B68C; animation-delay: 0.3s; }
+        .wave-bar:nth-child(3) { height: 40px; background-color: var(--accent-gold); animation-delay: 0.0s; }
+        .wave-bar:nth-child(4) { height: 24px; background-color: #D6B68C; animation-delay: 0.2s; }
+        .wave-bar:nth-child(5) { height: 12px; background-color: #E9C9A8; animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0% { transform: scaleY(0.4); }
+            100% { transform: scaleY(1); }
+        }
+
+        /* Section 3 - Emotional Proof */
+        .emotional-proof {
+            background-color: var(--bg-blush);
+            padding: 64px 0;
+            text-align: center;
+        }
+
+        .quote-container {
+            position: relative;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (min-width: 768px) {
+            .quote-container {
+                height: 120px;
+            }
+        }
+
+        .quote {
+            position: absolute;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 1s ease;
+            pointer-events: none;
+        }
+
+        .quote.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .quote p {
+            font-family: var(--font-display);
+            font-weight: 300;
+            font-style: italic;
+            font-size: clamp(22px, 3vw, 32px);
+            color: var(--text-charcoal);
+            margin-bottom: 16px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .quote-author {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        /* Section 4 - How It Works */
+        .how-it-works {
+            padding: 120px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+
+        .section-eyebrow {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--accent-gold);
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: clamp(32px, 4vw, 42px);
+            font-weight: 600;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+        }
+
+        @media (min-width: 1024px) {
+            .steps-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .step-card {
+            background: var(--surface-white);
+            border-radius: var(--radius-card);
+            padding: 40px 32px;
+            box-shadow: var(--shadow-soft);
+            border: var(--border-soft);
+            position: relative;
+            overflow: hidden;
+            border-top: 4px solid var(--accent-gold);
+        }
+
+        .step-number {
+            position: absolute;
+            top: 16px;
+            right: 24px;
+            font-family: var(--font-display);
+            font-size: 64px;
+            font-weight: 300;
+            color: #F0DDD0;
+            line-height: 1;
+            user-select: none;
+        }
+
+        .step-icon {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 24px;
+        }
+
+        .step-card h3 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-card p {
+            color: var(--text-muted);
+            font-size: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Section 5 - Features */
+        .features {
+            padding: 80px 0;
+        }
+
+        .feature-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 40px;
+            align-items: center;
+            margin-bottom: 80px;
+        }
+
+        @media (min-width: 1024px) {
+            .feature-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 80px;
+                margin-bottom: 120px;
+            }
+        }
+
+        .feature-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .feature-text h3 {
+            font-size: clamp(28px, 3vw, 32px);
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .feature-text p {
+            color: var(--text-muted);
+            font-size: 18px;
+        }
+
+        .feature-visual {
+            background-color: var(--bg-blush);
+            border-radius: var(--radius-card);
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: var(--border-soft);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .feature-visual {
+                height: 400px;
+            }
+        }
+        
+        .feature-row:nth-child(even) .feature-visual {
+            background-color: var(--bg-lavender);
+        }
+
+        @media (min-width: 1024px) {
+            .feature-row:nth-child(even) .feature-text {
+                order: -1;
+            }
+        }
+
+        /* UI Mockup Details inside Feature Visuals */
+        .mockup-ui {
+            background: var(--surface-white);
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.05);
+            padding: 24px;
+            width: 80%;
+            max-width: 320px;
+            position: relative;
+        }
+        
+        .mockup-line {
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(201, 169, 110, 0.2);
+            margin-bottom: 12px;
+        }
+
+        .mockup-line.short { width: 40%; }
+        .mockup-line.medium { width: 70%; }
+        .mockup-line.long { width: 100%; }
+        
+        .mockup-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(201, 169, 110, 0.3);
+            margin-bottom: 16px;
+        }
+
+        /* Section 6 - Testimonials */
+        .testimonials {
+            background-color: var(--text-charcoal);
+            color: var(--bg-ivory);
+            padding: 120px 0;
+        }
+
+        .testimonials .section-title {
+            color: var(--bg-ivory);
+            font-weight: 300;
+        }
+
+        .test-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+        }
+
+        @media (min-width: 768px) {
+            .test-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .test-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .test-card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: var(--radius-card);
+            padding: 32px;
+        }
+
+        .stars {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .stars svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--accent-gold);
+        }
+
+        .test-quote {
+            font-size: 16px;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .test-author {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .test-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #2E2620;
+        }
+
+        .test-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(250, 248, 242, 0.8);
+        }
+
+        /* Section 7 - Trust & Privacy */
+        .trust-privacy {
+            padding: 120px 0;
+            text-align: center;
+        }
+
+        .trust-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+            margin-bottom: 48px;
+        }
+
+        @media (min-width: 768px) {
+            .trust-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .trust-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .trust-card svg {
+            width: 40px;
+            height: 40px;
+            stroke: var(--accent-gold);
+            fill: none;
+            stroke-width: 1.5;
+            margin-bottom: 24px;
+        }
+
+        .trust-card h4 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .trust-card p {
+            font-size: 16px;
+            color: var(--text-muted);
+        }
+
+        .trust-footer {
+            font-size: 14px;
+            color: var(--text-light);
+            font-style: italic;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Section 8 - Pricing */
+        .pricing {
+            padding: 120px 0;
+            background-color: var(--bg-blush);
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        @media (min-width: 768px) {
+            .pricing-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .pricing-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .price-card {
+            background: var(--surface-white);
+            border-radius: var(--radius-card);
+            padding: 48px 32px;
+            box-shadow: var(--shadow-soft);
+            border: var(--border-soft);
+            position: relative;
+        }
+
+        .price-card.recommended {
+            border: 2px solid var(--accent-gold);
+        }
+
+        @media (min-width: 1024px) {
+            .price-card.recommended {
+                transform: scale(1.05);
+            }
+        }
+
+        .price-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent-gold);
+            color: #fff;
+            padding: 4px 16px;
+            border-radius: var(--radius-pill);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+
+        .plan-name {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-charcoal);
+        }
+
+        .plan-price {
+            font-family: var(--font-display);
+            font-size: 48px;
+            font-weight: 300;
+            margin-bottom: 32px;
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+
+        .plan-price span {
+            font-family: var(--font-body);
+            font-size: 16px;
+            color: var(--text-muted);
+        }
+
+        .plan-features {
+            margin-bottom: 40px;
+        }
+
+        .plan-features li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            font-size: 15px;
+            color: var(--text-charcoal);
+        }
+
+        .plan-features svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--accent-gold);
+            flex-shrink: 0;
+        }
+
+        .price-card .btn {
+            width: 100%;
+        }
+
+        /* Section 9 - Final CTA */
+        .final-cta {
+            padding: 120px 0;
+            text-align: center;
+            background: radial-gradient(circle at center, #F0DDD0 0%, var(--bg-ivory) 100%);
+        }
+
+        .final-cta h2 {
+            font-size: clamp(36px, 5vw, 64px);
+            font-weight: 600;
+            font-style: italic;
+            margin-bottom: 24px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .final-cta p {
+            font-size: 18px;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+        }
+
+        /* Section 10 - Footer */
+        .footer {
+            background-color: var(--text-charcoal);
+            color: rgba(250, 248, 242, 0.6);
+            padding: 80px 0 40px;
+        }
+
+        .footer-top {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+            align-items: center;
+            margin-bottom: 60px;
+            padding-bottom: 40px;
+            border-bottom: 1px solid rgba(250, 248, 242, 0.1);
+        }
+
+        @media (min-width: 768px) {
+            .footer-top {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+        }
+
+        .footer-logo {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--bg-ivory);
+        }
+
+        .footer-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .footer-nav {
+                flex-direction: row;
+                gap: 32px;
+            }
+        }
+
+        .footer-nav a, .footer-bottom a {
+            transition: color 0.2s ease;
+        }
+
+        .footer-nav a:hover, .footer-bottom a:hover {
+            color: rgba(250, 248, 242, 0.9);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 16px;
+        }
+
+        .social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            transition: background 0.2s ease;
+        }
+
+        .social-links a:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .social-links svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--bg-ivory);
+        }
+
+        .footer-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            font-size: 14px;
+        }
+
+        @media (min-width: 768px) {
+            .footer-bottom {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+        }
+
+        .footer-legal {
+            display: flex;
+            gap: 24px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Section 1: Navbar -->
+    <header class="navbar">
+        <div class="container nav-container">
+            <a href="#" class="logo" aria-label="Voicra Home">Voicra</a>
+            <nav class="nav-links" aria-label="Main Navigation">
+                <a href="#how-it-works">How It Works</a>
+                <a href="#features">Features</a>
+                <a href="#pricing">Pricing</a>
+            </nav>
+            <div class="nav-actions">
+                <a href="#cta" class="btn btn-outline nav-btn">Preserve a Voice</a>
+                <button class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false" onclick="toggleMenu()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="mobile-menu" id="mobileMenu" role="dialog" aria-modal="true">
+        <button class="close-menu" aria-label="Close Menu" onclick="toggleMenu()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-charcoal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+        <a href="#how-it-works" onclick="toggleMenu()">How It Works</a>
+        <a href="#features" onclick="toggleMenu()">Features</a>
+        <a href="#pricing" onclick="toggleMenu()">Pricing</a>
+        <a href="#cta" onclick="toggleMenu()" style="color: var(--accent-gold); border-bottom: none; margin-top: 16px;">Preserve a Voice</a>
+    </div>
+
+    <!-- Section 2: Hero -->
+    <main>
+        <section class="hero reveal">
+            <div class="container">
+                <div class="hero-eyebrow">AI Ancestor Preservation</div>
+                <h1>Their Voice Lives On. <span>Forever.</span></h1>
+                <p class="hero-sub">Upload a voice recording of your loved one. Voicra builds their AI persona — so your family can speak with them, hear their stories, and keep their memory alive across generations.</p>
+                
+                <div class="hero-ctas">
+                    <a href="#cta" class="btn btn-primary">Start Preserving — It's Free</a>
+                    <a href="#how-it-works" class="btn btn-ghost">
+                        <svg width="20" height="20" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Watch How It Works
+                    </a>
+                </div>
+
+                <div class="trust-strip">
+                    <div class="trust-item">
+                        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+                        <span>End-to-end encrypted</span>
+                    </div>
+                    <span class="trust-dot">·</span>
+                    <div class="trust-item">Used by diaspora families in 14 countries</div>
+                    <span class="trust-dot">·</span>
+                    <div class="trust-item">No data sold, ever</div>
+                </div>
+
+                <div class="waveform" aria-hidden="true">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Emotional Proof Strip -->
+        <section class="emotional-proof" aria-label="Testimonials">
+            <div class="container">
+                <div class="quote-container" id="quoteContainer">
+                    <div class="quote active">
+                        <p>"My father passed in 2021. Last week, my daughter asked him a question and heard him laugh."</p>
+                        <div class="quote-author">Sara M., London</div>
+                    </div>
+                    <div class="quote">
+                        <p>"We lost Dadi to COVID. Voicra gave us her voice back for Eid."</p>
+                        <div class="quote-author">Ahmed K., Toronto</div>
+                    </div>
+                    <div class="quote">
+                        <p>"My grandfather never met my children. Now they know his stories, in his own words."</p>
+                        <div class="quote-author">Priya S., New York</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: How It Works -->
+        <section id="how-it-works" class="how-it-works" aria-labelledby="how-it-works-title">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div class="section-eyebrow">Simple. Respectful. Permanent.</div>
+                    <h2 id="how-it-works-title" class="section-title">Three steps to preserve a legacy</h2>
+                </div>
+                
+                <div class="steps-grid">
+                    <article class="step-card reveal" style="transition-delay: 0.1s;">
+                        <div class="step-number" aria-hidden="true">1</div>
+                        <svg class="step-icon" viewBox="0 0 64 64" fill="none" stroke="var(--accent-gold)" stroke-width="2" aria-hidden="true">
+                            <path d="M32 16v32M16 32h32"/>
+                        </svg>
+                        <h3>Upload Their Voice</h3>
+                        <p>Any recording, WhatsApp audio, phone call, or old video.</p>
+                    </article>
+                    
+                    <article class="step-card reveal" style="transition-delay: 0.2s;">
+                        <div class="step-number" aria-hidden="true">2</div>
+                        <svg class="step-icon" viewBox="0 0 64 64" fill="none" stroke="var(--accent-gold)" stroke-width="2" aria-hidden="true">
+                            <circle cx="32" cy="32" r="16"/>
+                            <path d="M32 16v-8M32 56v-8M16 32h-8M56 32h-8M20.6 20.6l-5.6-5.6M49 49l-5.6-5.6M49 15l-5.6 5.6M20.6 43.4l-5.6 5.6"/>
+                        </svg>
+                        <h3>Voicra Learns Them</h3>
+                        <p>AI trains on their speech patterns, vocabulary, tone, and cadence.</p>
+                    </article>
+                    
+                    <article class="step-card reveal" style="transition-delay: 0.3s;">
+                        <div class="step-number" aria-hidden="true">3</div>
+                        <svg class="step-icon" viewBox="0 0 64 64" fill="none" stroke="var(--accent-gold)" stroke-width="2" aria-hidden="true">
+                            <path d="M16 48c0-8 16-12 16-12s16 4 16 12"/>
+                            <circle cx="32" cy="24" r="8"/>
+                        </svg>
+                        <h3>Your Family Connects</h3>
+                        <p>Through text conversations and voice responses in real time.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Features -->
+        <section id="features" class="features" aria-label="Platform Features">
+            <div class="container">
+                <article class="feature-row reveal">
+                    <div class="feature-visual" aria-hidden="true">
+                        <div class="mockup-ui">
+                            <div class="mockup-line long"></div>
+                            <div class="mockup-line medium"></div>
+                            <div style="margin-top:24px; display:flex; align-items:flex-end; gap:4px; height:40px; justify-content:center;">
+                                <div style="width:4px; height:20px; background:var(--accent-gold); border-radius:2px;"></div>
+                                <div style="width:4px; height:32px; background:var(--accent-gold); border-radius:2px;"></div>
+                                <div style="width:4px; height:40px; background:var(--accent-gold); border-radius:2px;"></div>
+                                <div style="width:4px; height:24px; background:var(--accent-gold); border-radius:2px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="feature-text">
+                        <h3>Voice Fidelity Engine</h3>
+                        <p>Powered by advanced synthesis that preserves accent, tone, and emotion. It's not just speech—it sounds exactly like them.</p>
+                    </div>
+                </article>
+
+                <article class="feature-row reveal">
+                    <div class="feature-text">
+                        <h3>Memory Capsules</h3>
+                        <p>Store specific stories, phrases, and blessings your loved one always said. Ensure their most precious memories are never lost to time.</p>
+                    </div>
+                    <div class="feature-visual" aria-hidden="true">
+                         <div class="mockup-ui" style="display:flex; gap:16px;">
+                            <div style="flex:1; background:rgba(201, 169, 110, 0.1); border-radius:8px; padding:16px;">
+                                <div class="mockup-line long"></div>
+                                <div class="mockup-line short"></div>
+                            </div>
+                            <div style="flex:1; background:rgba(201, 169, 110, 0.1); border-radius:8px; padding:16px;">
+                                <div class="mockup-line medium"></div>
+                                <div class="mockup-line short"></div>
+                            </div>
+                         </div>
+                    </div>
+                </article>
+
+                <article class="feature-row reveal">
+                    <div class="feature-visual" aria-hidden="true">
+                        <div class="mockup-ui">
+                            <div style="background:rgba(201, 169, 110, 0.2); border-radius:12px 12px 12px 0; padding:12px; margin-bottom:12px; width:70%;">
+                                <div class="mockup-line long"></div>
+                            </div>
+                            <div style="background:rgba(201, 169, 110, 0.1); border-radius:12px 12px 0 12px; padding:12px; width:70%; margin-left:auto;">
+                                <div class="mockup-line medium"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="feature-text">
+                        <h3>Multi-Language Support</h3>
+                        <p>Fully supports Arabic, Urdu, Punjabi, English, and more. Their persona speaks in the mother tongue they always used.</p>
+                    </div>
+                </article>
+
+                <article class="feature-row reveal">
+                    <div class="feature-text">
+                        <h3>Privacy-First Architecture</h3>
+                        <p>Your data is yours. AES-256 encrypted, securely stored, and absolutely never used to train generalized models. Total peace of mind.</p>
+                    </div>
+                    <div class="feature-visual" aria-hidden="true">
+                        <div class="mockup-ui" style="text-align:center; padding-top:40px; padding-bottom:40px;">
+                            <svg style="margin:0 auto 16px;" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <div class="mockup-line medium" style="margin:0 auto;"></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Section 6: Testimonials -->
+        <section class="testimonials" aria-labelledby="testimonials-title">
+            <div class="container">
+                <div class="section-header reveal">
+                    <h2 id="testimonials-title" class="section-title">Families across the diaspora trust Voicra</h2>
+                </div>
+                
+                <div class="test-grid">
+                    <article class="test-card reveal" style="transition-delay: 0.1s;">
+                        <div class="stars" aria-label="5 out of 5 stars">
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                        </div>
+                        <p class="test-quote">"Hearing my mother say my name again brought me to tears. The cadence, the little pauses—it's incredibly comforting."</p>
+                        <div class="test-author">
+                            <div class="test-avatar" aria-hidden="true"></div>
+                            <div class="test-name">Fatima R., Dubai</div>
+                        </div>
+                    </article>
+
+                    <article class="test-card reveal" style="transition-delay: 0.2s;">
+                        <div class="stars" aria-label="5 out of 5 stars">
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                        </div>
+                        <p class="test-quote">"I was skeptical, but the privacy policy reassured me. Now I can ask my grandfather for advice just like I used to."</p>
+                        <div class="test-author">
+                            <div class="test-avatar" aria-hidden="true"></div>
+                            <div class="test-name">Omar K., Chicago</div>
+                        </div>
+                    </article>
+
+                    <article class="test-card reveal" style="transition-delay: 0.3s;">
+                        <div class="stars" aria-label="5 out of 5 stars">
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                        </div>
+                        <p class="test-quote">"The Urdu pronunciation is flawless. It feels like a genuine connection to my heritage and to the father I loved."</p>
+                        <div class="test-author">
+                            <div class="test-avatar" aria-hidden="true"></div>
+                            <div class="test-name">Zainab H., Manchester</div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 7: Trust & Privacy -->
+        <section class="trust-privacy" aria-label="Trust and Privacy">
+            <div class="container">
+                <div class="trust-grid reveal">
+                    <article class="trust-card">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <h4>End-to-End Encryption</h4>
+                        <p>Voice data is encrypted in transit and at rest. Only you and authorized family members have access.</p>
+                    </article>
+                    
+                    <article class="trust-card">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9z"/><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/></svg>
+                        <h4>Ethical AI Practices</h4>
+                        <p>We require proof of kinship or consent. Our AI is built specifically for preservation, not generation.</p>
+                    </article>
+                    
+                    <article class="trust-card">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        <h4>No Data Monetization</h4>
+                        <p>Your family's voices are sacred. We never sell data, and we never use your recordings to train public models.</p>
+                    </article>
+                </div>
+                <p class="trust-footer reveal">Built with respect for grief. Reviewed by cultural sensitivity consultants from South Asian and Arab communities.</p>
+            </div>
+        </section>
+
+        <!-- Section 8: Pricing -->
+        <section id="pricing" class="pricing" aria-label="Pricing Plans">
+            <div class="container">
+                <div class="pricing-grid">
+                    <article class="price-card reveal" style="transition-delay: 0.1s;">
+                        <h3 class="plan-name">Memory Keeper</h3>
+                        <div class="plan-price">Free<span>/month</span></div>
+                        <ul class="plan-features">
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>1 Voice Profile</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>30 Conversations / month</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Basic Voice Fidelity</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Standard Encryption</li>
+                        </ul>
+                        <a href="#cta" class="btn btn-outline">Start Free</a>
+                    </article>
+
+                    <article class="price-card recommended reveal" style="transition-delay: 0.2s;">
+                        <div class="price-badge">Most Loved</div>
+                        <h3 class="plan-name">Legacy</h3>
+                        <div class="plan-price">PKR 1,500<span>/month</span></div>
+                        <ul class="plan-features">
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>3 Voice Profiles</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Unlimited Conversations</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>High Fidelity Engine</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Memory Capsules</li>
+                        </ul>
+                        <a href="#cta" class="btn btn-primary">Choose Legacy</a>
+                    </article>
+
+                    <article class="price-card reveal" style="transition-delay: 0.3s;">
+                        <h3 class="plan-name">Eternal</h3>
+                        <div class="plan-price">PKR 3,500<span>/month</span></div>
+                        <ul class="plan-features">
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>10 Voice Profiles</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Unlimited Conversations</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Family Sharing</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>API Access</li>
+                        </ul>
+                        <a href="#cta" class="btn btn-outline">Choose Eternal</a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 9: Final CTA -->
+        <section id="cta" class="final-cta" aria-label="Call to Action">
+            <div class="container reveal">
+                <h2>Some voices are too precious to lose.</h2>
+                <p>Start for free. No credit card. No commitment. Just a voice, and the love it carries.</p>
+                <a href="#cta" class="btn btn-primary">Start Preserving</a>
+            </div>
+        </section>
+    </main>
+
+    <!-- Section 10: Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-top">
+                <div class="footer-logo">Voicra</div>
+                <nav class="footer-nav" aria-label="Footer Navigation">
+                    <a href="#how-it-works">How It Works</a>
+                    <a href="#features">Features</a>
+                    <a href="#pricing">Pricing</a>
+                </nav>
+                <div class="social-links">
+                    <a href="#" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                    </a>
+                    <a href="#" aria-label="Twitter">
+                        <svg viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+                    </a>
+                    <a href="#" aria-label="LinkedIn">
+                        <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="copyright">&copy; 2026 Voicra. All rights reserved.</div>
+                <div class="footer-legal">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Mobile Menu Toggle
+        function toggleMenu() {
+            const menu = document.getElementById('mobileMenu');
+            const isOpen = menu.classList.contains('active');
+            
+            if (isOpen) {
+                menu.classList.remove('active');
+                document.body.style.overflow = '';
+            } else {
+                menu.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        // Quote Rotation
+        const quotes = document.querySelectorAll('.quote');
+        let currentQuote = 0;
+
+        function rotateQuotes() {
+            if (!quotes.length) return;
+            quotes[currentQuote].classList.remove('active');
+            currentQuote = (currentQuote + 1) % quotes.length;
+            quotes[currentQuote].classList.add('active');
+        }
+
+        setInterval(rotateQuotes, 5000);
+
+        // Scroll Reveal Animation
+        document.addEventListener('DOMContentLoaded', () => {
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            
+            if (!prefersReducedMotion) {
+                const observerOptions = {
+                    root: null,
+                    rootMargin: '0px',
+                    threshold: 0.15
+                };
+
+                const observer = new IntersectionObserver((entries, observer) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('active');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, observerOptions);
+
+                const revealElements = document.querySelectorAll('.reveal');
+                revealElements.forEach(el => observer.observe(el));
+            } else {
+                // If reduced motion is preferred, ensure elements are visible
+                document.querySelectorAll('.reveal').forEach(el => el.classList.add('active'));
+            }
+        });
+    </script>
+</body>
+</html>

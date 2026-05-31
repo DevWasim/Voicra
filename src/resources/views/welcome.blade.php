@@ -17,6 +17,8 @@
 
     <style>
         :root {
+            --site-max: 1280px;
+            --site-pad: clamp(24px, 5.5vw, 96px);
             --bg-deep: #0b0b1a;
             --bg-night: #14142b;
             --bg-panel: #1c1c3a;
@@ -92,12 +94,10 @@
             pointer-events: none;
         }
 
-        .lp-wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-        @media (max-width: 520px) { .lp-wrap { padding: 0 20px; } }
+        .site-container { max-width: var(--site-max); margin: 0 auto; padding-inline: var(--site-pad); width: 100%; box-sizing: border-box; }
 
-        /* ========= NAV ========= */
         .nav {
-            position: sticky; top: 0; z-index: 50;
+            position: sticky; top: 0; z-index: 50; width: 100%;
             backdrop-filter: blur(16px) saturate(140%);
             -webkit-backdrop-filter: blur(16px) saturate(140%);
             background: rgba(11, 11, 26, 0.72);
@@ -227,8 +227,8 @@
         .btn:hover .arrow { transform: translateX(3px); }
 
         /* ========= HERO ========= */
-        .hero { position: relative; padding: 88px 0 80px; overflow: hidden; }
-        @media (max-width: 720px) { .hero { padding: 56px 0 64px; } }
+        .hero { position: relative; padding: 88px 0 80px; overflow: hidden; width: 100%; }
+        @media (max-width: 720px) { .hero { padding-top: 56px; padding-bottom: 64px; } }
         .hero::before {
             content: ""; position: absolute; inset: 0; pointer-events: none;
             background:
@@ -242,7 +242,7 @@
         @keyframes twinkle { 0%,100%{opacity:.2;transform:scale(1)} 50%{opacity:1;transform:scale(1.4)} }
 
         .hero-grid { display: grid; gap: 48px; align-items: center; position: relative; z-index: 1; }
-        @media (min-width: 960px) { .hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 64px; } }
+        @media (min-width: 960px) { .hero-grid { grid-template-columns: 1fr 1fr; gap: clamp(40px, 5vw, 80px); } }
 
         .eyebrow { display: inline-flex; align-items: center; gap: 8px;
             padding: 7px 14px; border-radius: 999px; font-size: 0.78rem; letter-spacing: 0.08em;
@@ -300,6 +300,7 @@
             border-radius: 20px; padding: 22px;
             backdrop-filter: blur(20px);
             box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(214, 164, 114, 0.08);
+            width: 100%; max-width: 580px; margin-left: auto;
         }
         .chat-head { display: flex; align-items: center; gap: 12px; padding-bottom: 16px;
             border-bottom: 1px solid var(--line); margin-bottom: 18px; }
@@ -360,7 +361,7 @@
         }
 
         /* ========= TRUST ========= */
-        .trust { padding: 48px 0 36px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+        .trust { padding: 48px 0 36px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); width: 100%; }
         .trust-label { text-align: center; color: var(--text-dim); font-size: 0.78rem;
             letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 28px; font-family: 'Fraunces', serif; }
         .trust-row { display: flex; flex-wrap: wrap; gap: 14px 36px; justify-content: center; align-items: center;
@@ -371,7 +372,7 @@
         @media (max-width: 720px) { .trust-sep { display: none; } }
 
         /* ========= SECTION ========= */
-        section.s { padding: 100px 0; position: relative; }
+        section.s { padding: 100px 0; position: relative; width: 100%; }
         @media (max-width: 720px) { section.s { padding: 72px 0; } }
         .section-head { text-align: center; max-width: 720px; margin: 0 auto 56px; }
         .section-eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px;
@@ -563,12 +564,12 @@
         /* ========= CTA ========= */
         .cta-final { padding: 100px 0; text-align: center; }
         @media (max-width: 720px) { .cta-final { padding: 72px 0; } }
-        .cta-card { position: relative; padding: 72px 32px; border-radius: 28px;
+        .cta-card { position: relative; padding: 72px 0; border-radius: 28px; width: 100%;
             background: linear-gradient(135deg, #1c1c3a 0%, #2a1d3d 50%, #1a2540 100%);
             border: 1px solid rgba(214, 164, 114, 0.25);
             overflow: hidden;
             box-shadow: 0 40px 100px rgba(0,0,0,0.5); }
-        @media (max-width: 520px) { .cta-card { padding: 56px 24px; } }
+        @media (max-width: 520px) { .cta-card { padding: 56px 0; } }
         .cta-card::before { content: ""; position: absolute; inset: 0;
             background: radial-gradient(ellipse 50% 80% at 50% 0%, rgba(214, 164, 114, 0.25), transparent 70%);
             pointer-events: none; }
@@ -583,7 +584,7 @@
         @media (max-width: 480px) { .cta-card .btns .btn { width: 100%; } }
 
         /* ========= FOOTER ========= */
-        footer.lp-footer { border-top: 1px solid var(--line); padding: 56px 0 28px; color: var(--text-muted); }
+        footer.lp-footer { border-top: 1px solid var(--line); padding: 56px 0 28px; color: var(--text-muted); width: 100%; }
         .foot-grid { display: grid; gap: 32px; margin-bottom: 36px;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
         .foot-brand p { margin: 14px 0 0; font-size: 0.9rem; max-width: 280px; }
@@ -622,7 +623,7 @@
 
     {{-- ============ NAV ============ --}}
     <header class="nav">
-        <div class="lp-wrap nav-inner">
+        <div class="site-container nav-inner">
             <a href="#" class="brand" aria-label="Voicra — home">
                 <span class="brand-mark" aria-hidden="true"></span>
                 <span class="brand-name">Voicra</span>
@@ -713,7 +714,7 @@
             <span style="top:42%; left:48%; animation-delay:2.4s"></span>
             <span style="top:8%; left:60%; animation-delay:3s"></span>
         </div>
-        <div class="lp-wrap hero-grid">
+        <div class="site-container hero-grid">
             <div>
                 <span class="eyebrow"><span class="dot" aria-hidden="true"></span> {{ __('landing.hero_eyebrow') }}</span>
                 @php
@@ -793,7 +794,7 @@
 
     {{-- ============ TRUST ============ --}}
     <section class="trust" aria-label="Voicra principles">
-        <div class="lp-wrap">
+        <div class="site-container">
             <p class="trust-label">{{ __('landing.trust_label') }}</p>
             <div class="trust-row">
                 <span class="trust-item">
@@ -816,7 +817,7 @@
 
     {{-- ============ FEATURES ============ --}}
     <section class="s" id="features">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="section-head">
                 <span class="section-eyebrow">{{ __('landing.features_eyebrow') }}</span>
                 <h2 class="section-title">{{ __('landing.features_title') }}</h2>
@@ -883,7 +884,7 @@
 
     {{-- ============ HOW IT WORKS ============ --}}
     <section class="s steps-section" id="how">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="section-head">
                 <span class="section-eyebrow">{{ __('landing.how_eyebrow') }}</span>
                 <h2 class="section-title">{{ __('landing.how_title') }}</h2>
@@ -904,7 +905,7 @@
 
     {{-- ============ USE CASES / STORIES ============ --}}
     <section class="s" id="stories">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="section-head">
                 <span class="section-eyebrow">{{ __('landing.stories_eyebrow') }}</span>
                 <h2 class="section-title">{{ __('landing.stories_title') }}</h2>
@@ -935,7 +936,7 @@
 
     {{-- ============ PROMISE ============ --}}
     <section class="s steps-section">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="section-head">
                 <span class="section-eyebrow">{{ __('landing.tech_eyebrow') }}</span>
                 <h2 class="section-title">{{ __('landing.tech_title') }}</h2>
@@ -981,7 +982,7 @@
 
     {{-- ============ ETHICS ============ --}}
     <section class="ethics-section" id="ethics">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="ethics-card">
                 <div class="ethics-icon" aria-hidden="true">
                     <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
@@ -1001,7 +1002,7 @@
 
     {{-- ============ PRICING ============ --}}
     <section class="s" id="pricing">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="section-head">
                 <span class="section-eyebrow">{{ __('landing.pricing_eyebrow') }}</span>
                 <h2 class="section-title">{{ __('landing.pricing_title') }}</h2>
@@ -1049,7 +1050,7 @@
 
     {{-- ============ FAQ ============ --}}
     <section class="s" style="padding-top: 40px;">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="section-head">
                 <span class="section-eyebrow">{{ __('landing.faq_eyebrow') }}</span>
                 <h2 class="section-title">{{ __('landing.faq_title') }}</h2>
@@ -1068,7 +1069,7 @@
 
     {{-- ============ FINAL CTA ============ --}}
     <section class="cta-final">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="cta-card">
                 <h2 class="serif">{{ __('landing.cta_title_1') }} <em>{{ __('landing.cta_title_em') }}</em> {{ __('landing.cta_title_2') }}</h2>
                 <p>{{ __('landing.cta_desc') }}</p>
@@ -1087,7 +1088,7 @@
 
     {{-- ============ FOOTER ============ --}}
     <footer class="lp-footer">
-        <div class="lp-wrap">
+        <div class="site-container">
             <div class="foot-grid">
                 <div class="foot-brand">
                     <a href="#" class="brand">
