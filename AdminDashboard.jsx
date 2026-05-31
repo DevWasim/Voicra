@@ -139,11 +139,11 @@ export default function AdminDashboard() {
         }
       `}</style>
 
-      <div className="flex h-screen w-full overflow-x-hidden bg-[#0A0D14] text-white">
+      <div className="min-h-screen w-full bg-[#0A0D14] text-white">
         
         {/* SIDEBAR */}
         <aside 
-          className={\`flex flex-col bg-[#0F1520] border-r border-[#1E2533] transition-all duration-200 ease-in-out z-20 shrink-0 \${sidebarOpen ? 'w-[240px]' : 'w-[64px]'}\`}
+          className={`fixed left-0 top-0 bottom-0 flex flex-col bg-[#0F1520] border-r border-[#1E2533] transition-all duration-200 ease-in-out z-20 ${sidebarOpen ? 'w-[240px]' : 'w-[64px]'}`}
         >
           <div className="flex items-center justify-between h-[60px] px-4 border-b border-[#1E2533]">
             {sidebarOpen && <span className="font-bold text-lg tracking-tight">Voicra<span className="text-[#6366F1]">.ai</span></span>}
@@ -177,10 +177,10 @@ export default function AdminDashboard() {
         </aside>
 
         {/* MAIN CONTENT */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className={`flex flex-col min-h-screen transition-all duration-200 ease-in-out ${sidebarOpen ? 'ml-[240px]' : 'ml-[64px]'}`}>
           
           {/* HEADER */}
-          <header className="h-[60px] flex items-center justify-between px-8 border-b border-[#1E2533] bg-[#0A0D14]/90 backdrop-blur-md z-10 shrink-0">
+          <header className="sticky top-0 h-[60px] flex items-center justify-between px-8 border-b border-[#1E2533] bg-[#0A0D14]/90 backdrop-blur-md z-10 shrink-0">
             <div className="flex-1 max-w-md relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6B7280]" size={18} />
               <input 
@@ -230,7 +230,7 @@ export default function AdminDashboard() {
           </header>
 
           {/* SCROLLABLE CONTENT */}
-          <main className="flex-1 overflow-y-auto px-8 py-6">
+          <main className="flex-1 px-8 py-6">
             
             {/* PAGE HEADER */}
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">

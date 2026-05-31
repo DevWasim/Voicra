@@ -78,7 +78,7 @@ class SystemSettings extends Page implements HasForms
                             ->label('Transcription Engine Status')
                             ->content(function (Forms\Get $get) {
                                 $engine = $get('transcription_engine');
-                                return $engine === 'whisper' ? '🎙️ OpenAI Whisper (Paid)' : '🌐 Web Speech API (Free)';
+                                return $engine === 'whisper' ? 'OpenAI Whisper (Paid)' : 'Web Speech API (Free)';
                             }),
                         Forms\Components\Select::make('transcription_engine')
                             ->label('Transcription Engine')

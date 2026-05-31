@@ -90,7 +90,7 @@ class ApiConnectivityService
 
         return $this->timedRequest(fn () => Http::timeout(8)
             ->withHeaders(['xi-api-key' => $apiKey])
-            ->get('https://api.elevenlabs.io/v1/user')
+            ->get('https://api.elevenlabs.io/v1/voices')
         );
     }
 

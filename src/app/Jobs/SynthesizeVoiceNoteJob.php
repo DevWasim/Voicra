@@ -124,7 +124,7 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
 
                 // ─── Check for rate limits / server errors ───────────────
                 $statusCode = $response->status();
-                if ($statusCode === 429 || $statusCode >= 500 || $statusCode === 402) {
+                if ($statusCode === 429 || $statusCode >= 500 || $statusCode === 402 || $statusCode === 401) {
                     Log::warning('SynthesizeVoiceNoteJob: ElevenLabs API error, falling back to text', [
                         'status' => $statusCode,
                         'response' => $response->body()
@@ -229,6 +229,7 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
             'conversation_id' => $this->conversationId,
             'role' => 'persona',
             'message_type' => 'voice_note',
+            'audio_path' => 'error',
             'content' => $this->responseText,
             'confidence_score' => $this->confidenceScore,
             'chunks_used' => $this->chunksUsed,

@@ -36,9 +36,15 @@ class ConversationChat extends Component
     public bool $showCrisisBanner = false;
     public ?array $crisisResources = null;
 
+    // Mode Selection: text or voice
+    public string $inputMode = 'text';
+
+    public bool $isCloningVoice = false;
+
     public function mount(string $personaId): void
     {
         $this->persona = Persona::forUser(Auth::id())->ready()->findOrFail($personaId);
+        $this->checkCloningStatus();
 
         // Start or resume conversation
         $this->conversation = Conversation::where('user_id', Auth::id())
@@ -81,6 +87,18 @@ class ConversationChat extends Component
         $this->loadMessages();
     }
 
+    public function checkCloningStatus(): void
+    {
+        $this->persona->refresh();
+        if (empty($this->persona->eleven_voice_id)) {
+            // Check if there are any audio samples that aren't failed
+            $hasPendingSamples = $this->persona->audioSamples()->where('status', '!=', 'failed')->exists();
+            $this->isCloningVoice = $hasPendingSamples;
+        } else {
+            $this->isCloningVoice = false;
+        }
+    }
+
     public function loadMessages(): void
     {
         if (!$this->conversation) return;
@@ -94,7 +112,7 @@ class ConversationChat extends Component
                 'message_type' => $m->message_type ?? 'text',
                 'content' => $m->content,
                 'audio_path' => $m->audio_path,
-                'audio_url' => $m->audio_path ? $this->getProxyAudioUrl($m) : null,
+                'audio_url' => $m->audio_path === 'error' ? '' : ($m->audio_path ? $this->getProxyAudioUrl($m) : null),
                 'audio_duration_seconds' => $m->audio_duration_seconds,
                 'confidence_score' => $m->confidence_score,
                 'confidence_level' => $m->getConfidenceLevel(),
@@ -180,11 +198,6 @@ class ConversationChat extends Component
             'chunks_used' => $result['chunks_used'],
             'created_at' => now()->format('g:i A'),
         ];
-
-        // Dispatch voice synthesis
-        if ($this->persona->hasVoice()) {
-            SynthesizeVoiceJob::dispatch($personaMsg, $this->persona->eleven_voice_id, $result['content']);
-        }
 
         $this->conversation->increment('message_count', 2);
         $this->isTyping = false;
@@ -368,45 +381,40 @@ class ConversationChat extends Component
 
             $result = $ragService->generateResponse($this->persona, $transcript, $history);
 
+            // ─── Save persona response immediately so UI updates without refresh ───
+            $personaMsg = ConversationMessage::create([
+                'conversation_id' => $this->conversation->id,
+                'role' => 'persona',
+                'message_type' => 'voice_note',
+                'content' => $result['content'],
+                'confidence_score' => $result['confidence_score'],
+                'chunks_used' => $result['chunks_used'],
+                'retrieved_chunk_ids' => $result['chunk_ids'],
+            ]);
+
+            $this->messages[] = [
+                'id' => $personaMsg->id,
+                'role' => 'persona',
+                'message_type' => 'voice_note',
+                'content' => $result['content'],
+                'audio_path' => null,
+                'audio_url' => null,
+                'audio_duration_seconds' => null,
+                'confidence_score' => $result['confidence_score'],
+                'confidence_level' => $personaMsg->getConfidenceLevel(),
+                'confidence_color' => $personaMsg->getConfidenceColor(),
+                'chunks_used' => $result['chunks_used'],
+                'created_at' => now()->format('g:i A'),
+            ];
+
             // ─── Dispatch voice synthesis asynchronously ─────────────────
-            // Using dispatch() (async) instead of dispatchSync() so the
-            // VoiceResponseReady event is broadcast via WebSocket reliably.
-            if ($this->persona->hasVoice()) {
-                \App\Jobs\SynthesizeVoiceNoteJob::dispatch(
-                    $result['content'],
-                    $this->persona->eleven_voice_id,
-                    $this->conversation->id,
-                    $this->persona->id,
-                    Auth::id(),
-                    $result['confidence_score'],
-                    $result['chunks_used'],
-                    $result['chunk_ids']
-                );
-            } else {
-                // No voice cloned — save text-only response and broadcast immediately
-                $personaMsg = ConversationMessage::create([
-                    'conversation_id' => $this->conversation->id,
-                    'role' => 'persona',
-                    'message_type' => 'voice_note',
-                    'content' => $result['content'],
-                    'confidence_score' => $result['confidence_score'],
-                    'chunks_used' => $result['chunks_used'],
-                    'retrieved_chunk_ids' => $result['chunk_ids'],
-                ]);
-
-                event(new \App\Events\VoiceResponseReady(
-                    $this->conversation->id,
-                    $personaMsg->id,
-                    '', // Empty audioUrl
-                    $result['content'],
-                    $result['confidence_score'],
-                    $result['chunks_used'],
-                    0
-                ));
-
-                $this->isProcessingVoiceNote = false;
-            }
-
+            \App\Jobs\SynthesizeVoiceJob::dispatch(
+                $personaMsg,
+                $this->persona->eleven_voice_id ?: 'pNInz6obpgDQGcFmaJgB', // Fallback to Adam voice if none assigned
+                $result['content']
+            );
+            
+            $this->isProcessingVoiceNote = false;
             $this->conversation->increment('message_count', 2);
 
             AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
@@ -418,13 +426,10 @@ class ConversationChat extends Component
                 'operation' => 'browser_transcription',
                 'estimated_cost_usd' => 0.000000,
                 'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
-            // Reload messages so user sees their voice note immediately
             $this->loadMessages();
             $this->dispatch('scroll-to-bottom');
-
         } catch (\Exception $e) {
             $this->voiceNoteError = 'Failed to process voice text — please try again';
             $this->isProcessingVoiceNote = false;
@@ -440,6 +445,8 @@ class ConversationChat extends Component
      */
     public function checkAudio(): void
     {
+        $this->checkCloningStatus();
+
         $lastPersonaMsg = collect($this->messages)->where('role', 'persona')->last();
         if (!$lastPersonaMsg || $lastPersonaMsg['audio_path']) return;
 

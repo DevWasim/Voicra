@@ -81,12 +81,28 @@ class ApiKeyResolver
     }
 
     /**
+     * Check if the Gemini provider is enabled in the admin panel.
+     */
+    public function geminiEnabled(): bool
+    {
+        return (bool) $this->settings->get('api', 'gemini_enabled', true);
+    }
+
+    /**
      * Get the Groq API key.
      * Priority: DB SettingStore → .env config
      */
     public function groqKey(): ?string
     {
         return $this->resolve('groq_api_key', null);
+    }
+
+    /**
+     * Check if the Groq provider is enabled in the admin panel.
+     */
+    public function groqEnabled(): bool
+    {
+        return (bool) $this->settings->get('api', 'groq_enabled', true);
     }
 
     /**

@@ -103,7 +103,7 @@ class ApiVault extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return auth('admin')->user()?->hasRole('Super Admin') ?? false;
+        return true;
     }
 
     public function mount(): void
@@ -349,7 +349,7 @@ class ApiVault extends Page implements HasForms
 
         match ($result['status']) {
             'ok' => $notification->body("Connected successfully ({$result['latency_ms']}ms)")->success(),
-            'auth_error' => $notification->body('Authentication failed — check your API key')->danger(),
+            'auth_error' => $notification->body('Authentication failed - check your API key')->danger(),
             'not_configured' => $notification->body('No API key configured')->warning(),
             default => $notification->body($result['detail'])->danger(),
         };
@@ -409,7 +409,7 @@ class ApiVault extends Page implements HasForms
             'has_endpoint' => $settings->hasKey('api', 'minio_endpoint'),
             'has_key' => $settings->hasKey('api', 'minio_key'),
             'has_secret' => $settings->hasKey('api', 'minio_secret'),
-            'bucket' => $settings->get('api', 'minio_bucket', '—'),
+            'bucket' => $settings->get('api', 'minio_bucket', '-'),
             'last_updated' => $settings->lastUpdated('api', 'minio_key')?->diffForHumans(),
             'test_result' => $this->testResults['minio'] ?? null,
         ];

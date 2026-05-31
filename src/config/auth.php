@@ -45,21 +45,10 @@ return [
         ],
 
         'admin' => [
-        'sanctum' => [
-            'driver' => 'sanctum',
-            'provider' => 'users',
-        ],
             'driver' => 'session',
-        'sanctum' => [
-            'driver' => 'sanctum',
-            'provider' => 'users',
-        ],
             'provider' => 'admin_users',
-        'sanctum' => [
-            'driver' => 'sanctum',
-            'provider' => 'users',
         ],
-        ],
+
         'sanctum' => [
             'driver' => 'sanctum',
             'provider' => 'users',

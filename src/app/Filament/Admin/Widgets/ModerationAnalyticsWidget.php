@@ -36,7 +36,7 @@ class ModerationAnalyticsWidget extends ChartWidget
             'datasets' => [[
                 'label' => '30-day flags by category',
                 'data' => collect($labels)->map(fn ($label) => (int) ($counts[$label] ?? 0))->all(),
-                'backgroundColor' => '#c9956c',
+                'backgroundColor' => '#4f46e5',
             ]],
         ];
     }

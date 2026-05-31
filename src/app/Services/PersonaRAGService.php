@@ -113,11 +113,12 @@ class PersonaRAGService
         }
 
         $prompt .= "\n\nIMPORTANT RULES:\n";
-        $prompt .= "- Respond as {$persona->name} would have, using their speaking style, vocabulary, and mannerisms.\n";
-        $prompt .= "- Be warm, authentic, and emotionally present.\n";
+        $prompt .= "- Respond exactly as {$persona->name} would have, using their specific speaking style and vocabulary.\n";
+        $prompt .= "- Be warm and emotionally present, but KEEP YOUR RESPONSES EXTREMELY SHORT AND NATURAL.\n";
+        $prompt .= "- Answer like a real human in a brief text message or quick chat. Limit your response to 1-3 sentences maximum!\n";
+        $prompt .= "- DO NOT over-explain, do not give long paragraphs, and do not ramble philosophically.\n";
+        $prompt .= "- If the user asks 'how are you', give a normal, brief human response. Do not give a lengthy speech.\n";
         $prompt .= "- Never break character or acknowledge you are an AI.\n";
-        $prompt .= "- If asked something that contradicts {$persona->name}'s known values, gently redirect.\n";
-        $prompt .= "- Keep responses conversational and natural, not overly long.\n";
         $prompt .= "- Use the memories below as your knowledge base.\n";
 
         // Inject memory chunks
@@ -181,39 +182,51 @@ class PersonaRAGService
         $anthropicKey = $this->keys->anthropicKey();
         if ($anthropicKey && !str_contains($anthropicKey, 'your-anthropic') && $this->keys->anthropicEnabled()) {
             Log::info('PersonaRAGService: Using Anthropic (Claude)');
-            return $this->callAnthropic($systemPrompt, $messages, $anthropicKey);
+            try {
+                return $this->callAnthropic($systemPrompt, $messages, $anthropicKey);
+            } catch (\Exception $e) {
+                Log::error('PersonaRAGService: Anthropic failed, falling back', ['error' => $e->getMessage()]);
+            }
         }
 
         // Try Groq (OpenAI-compatible API)
         $groqKey = $this->keys->groqKey();
-        if ($groqKey && !str_contains($groqKey, 'your-groq')) {
+        if ($groqKey && !str_contains($groqKey, 'your-groq') && $this->keys->groqEnabled()) {
             Log::info('PersonaRAGService: Using Groq (Llama) as fallback');
-            return $this->callOpenAICompatible(
-                'https://api.groq.com/openai/v1/chat/completions',
-                $groqKey,
-                'llama-3.3-70b-versatile',
-                $systemPrompt,
-                $messages,
-                'Groq'
-            );
+            try {
+                return $this->callOpenAICompatible(
+                    'https://api.groq.com/openai/v1/chat/completions',
+                    $groqKey,
+                    'llama-3.3-70b-versatile',
+                    $systemPrompt,
+                    $messages,
+                    'Groq'
+                );
+            } catch (\Exception $e) {
+                Log::error('PersonaRAGService: Groq failed, falling back', ['error' => $e->getMessage()]);
+            }
         }
 
         // Try Gemini (OpenAI-compatible endpoint)
         $geminiKey = $this->keys->geminiKey();
-        if ($geminiKey && !str_contains($geminiKey, 'your-gemini')) {
+        if ($geminiKey && !str_contains($geminiKey, 'your-gemini') && $this->keys->geminiEnabled()) {
             Log::info('PersonaRAGService: Using Google Gemini as fallback');
-            return $this->callOpenAICompatible(
-                'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-                $geminiKey,
-                'gemini-2.0-flash',
-                $systemPrompt,
-                $messages,
-                'Gemini'
-            );
+            try {
+                return $this->callOpenAICompatible(
+                    'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+                    $geminiKey,
+                    'gemini-2.0-flash',
+                    $systemPrompt,
+                    $messages,
+                    'Gemini'
+                );
+            } catch (\Exception $e) {
+                Log::error('PersonaRAGService: Gemini failed, falling back', ['error' => $e->getMessage()]);
+            }
         }
 
-        Log::warning('PersonaRAGService: No LLM API keys configured in DB or .env');
-        return "I received your message, but my AI brain is not fully connected yet (missing API keys). Please ask the admin to configure at least one AI provider (Anthropic, Groq, or Gemini) in the API Vault.";
+        Log::warning('PersonaRAGService: All configured LLM APIs failed or no keys available.');
+        return "I heard what you said, but my AI brain is having trouble connecting to the language model right now. My voice module is still working, though!";
     }
 
     /**
@@ -227,7 +240,7 @@ class PersonaRAGService
             'Content-Type' => 'application/json',
         ])->timeout(60)->post('https://api.anthropic.com/v1/messages', [
             'model' => config('voicra.anthropic.model', 'claude-sonnet-4-20250514'),
-            'max_tokens' => (int) config('voicra.anthropic.max_tokens', 400),
+            'max_tokens' => 150,
             'temperature' => (float) config('voicra.anthropic.temperature', 0.75),
             'system' => $systemPrompt,
             'messages' => $messages,
@@ -267,7 +280,7 @@ class PersonaRAGService
         ])->timeout(60)->post($url, [
             'model' => $model,
             'messages' => $apiMessages,
-            'max_tokens' => (int) config('voicra.anthropic.max_tokens', 400),
+            'max_tokens' => 150,
             'temperature' => (float) config('voicra.anthropic.temperature', 0.75),
         ]);
 

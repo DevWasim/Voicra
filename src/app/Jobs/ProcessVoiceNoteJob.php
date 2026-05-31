@@ -179,38 +179,16 @@ class ProcessVoiceNoteJob implements ShouldQueue
             // ─── Step 5: Dispatch voice synthesis synchronously ─────
             // Using dispatchSync so the entire pipeline completes in one job
             // and the VoiceResponseReady event fires as soon as audio is ready.
-            if ($persona->hasVoice()) {
-                SynthesizeVoiceNoteJob::dispatchSync(
-                    responseText: $result['content'],
-                    voiceId: $persona->eleven_voice_id,
-                    conversationId: $this->conversationId,
-                    personaId: $this->personaId,
-                    userId: $this->userId,
-                    confidenceScore: $result['confidence_score'],
-                    chunksUsed: $result['chunks_used'],
-                    chunkIds: $result['chunk_ids'],
-                );
-            } else {
-                // No voice cloned — save text-only response
-                $personaMsg = ConversationMessage::create([
-                    'conversation_id' => $this->conversationId,
-                    'role' => 'persona',
-                    'message_type' => 'voice_note',
-                    'content' => $result['content'],
-                    'confidence_score' => $result['confidence_score'],
-                    'chunks_used' => $result['chunks_used'],
-                    'retrieved_chunk_ids' => $result['chunk_ids'],
-                ]);
-
-                event(new VoiceResponseReady(
-                    conversationId: $this->conversationId,
-                    messageId: $personaMsg->id,
-                    audioUrl: '',
-                    content: $result['content'],
-                    confidenceScore: $result['confidence_score'],
-                    chunksUsed: $result['chunks_used'],
-                ));
-            }
+            SynthesizeVoiceNoteJob::dispatchSync(
+                responseText: $result['content'],
+                voiceId: $persona->eleven_voice_id ?: 'pNInz6obpgDQGcFmaJgB', // Fallback to Adam
+                conversationId: $this->conversationId,
+                personaId: $this->personaId,
+                userId: $this->userId,
+                confidenceScore: $result['confidence_score'],
+                chunksUsed: $result['chunks_used'],
+                chunkIds: $result['chunk_ids'],
+            );
 
             // ─── Step 6: Clean up temporary voice input ─────────────
             $this->cleanupMinioFile();

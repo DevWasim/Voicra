@@ -41,7 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->authGuard('admin')
             ->darkMode(false)
-            ->font('Inter')
+            ->font('Ubuntu Sans')
             ->sidebarCollapsibleOnDesktop()
             ->colors([
                 'primary' => Color::Indigo,
@@ -89,6 +89,14 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::HEAD_END,
+                fn (): string => '<link rel="stylesheet" href="/css/admin-fix.css?v=5">'
+            )
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => '<script src="/js/admin-fix.js?v=5" defer></script>'
+            );
     }
 }

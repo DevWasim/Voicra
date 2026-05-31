@@ -67,8 +67,14 @@ class SynthesizeVoiceJob implements ShouldQueue
             $path = "audio/conversations/{$this->message->conversation_id}/" . Str::uuid() . '.wav';
             Storage::disk('s3')->put($path, $audioBytes, 'private');
 
-            // Update message with audio path
-            $this->message->update(['audio_path' => $path]);
+            // Estimate audio duration
+            $estimatedDuration = max(1, strlen($this->text) / 15);
+
+            // Update message with audio path and duration
+            $this->message->update([
+                'audio_path' => $path,
+                'audio_duration_seconds' => round($estimatedDuration, 1),
+            ]);
 
             // Dispatch event for instant playback on the frontend
             $signedUrl = Storage::disk('s3')->temporaryUrl($path, now()->addMinutes(30));
@@ -79,7 +85,7 @@ class SynthesizeVoiceJob implements ShouldQueue
                 $this->text,
                 $this->message->confidence_score ?? 0.0,
                 $this->message->chunks_used ?? 0,
-                0 // audioDurationSeconds
+                round($estimatedDuration, 1) // audioDurationSeconds
             ));
 
             Log::info("SynthesizeVoiceJob: Complete", [
@@ -92,7 +98,15 @@ class SynthesizeVoiceJob implements ShouldQueue
                 'message_id' => $this->message->id,
                 'error' => $e->getMessage(),
             ]);
-            // Don't re-throw — audio is optional, text response already delivered
+
+            $this->message->update(['audio_path' => 'error']);
+            
+            // Broadcast failure so UI stops loading
+            event(new \App\Events\VoiceNoteError(
+                $this->message->conversation_id,
+                'Voice synthesis is temporarily unavailable.',
+                'tts_unavailable'
+            ));
         }
     }
 }

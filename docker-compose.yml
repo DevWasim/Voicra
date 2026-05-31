@@ -184,7 +184,7 @@ services:
       - "${REVERB_PORT:-8080}:8080"
     networks: [voicra]
     healthcheck:
-      test: ["CMD-SHELL", "curl -fs http://localhost:8080 || exit 1"]
+      test: ["CMD-SHELL", "php -r \"exit(@fsockopen('localhost', 8080) ? 0 : 1);\""]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -293,7 +293,7 @@ services:
     environment:
       WHISPER_MODEL: ${WHISPER_MODEL:-base.en}
     ports:
-      - "9000:9000"
+      - "${WHISPER_PORT:-9003}:9000"
     volumes:
       - whisper-models:/root/.cache/whisper
     networks: [voicra]

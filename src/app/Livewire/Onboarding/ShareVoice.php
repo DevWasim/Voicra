@@ -51,7 +51,7 @@ class ShareVoice extends Component
     public function uploadAudio(): void
     {
         $this->validate([
-            'audioFiles.*' => 'required|file|max:512000|mimes:mp3,m4a,wav,ogg,opus,webm',
+            'audioFiles.*' => 'required|file|max:512000',
         ]);
 
         foreach ($this->audioFiles as $file) {

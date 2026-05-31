@@ -106,6 +106,17 @@
                     <p class="text-xs text-[#B8C0CC] mt-2 text-center animate-pulse">Uploading recordings…</p>
                 </div>
             </div>
+            
+            @error('audioFiles')
+                <div class="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold text-center">
+                    {{ $message }}
+                </div>
+            @enderror
+            @error('audioFiles.*')
+                <div class="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold text-center">
+                    {{ $message }}
+                </div>
+            @enderror
         </div>
 
         @if(count($audioFiles) > 0)

@@ -20,6 +20,38 @@
     </div>
     @endif
 
+    {{-- Voice Cloning Overlay --}}
+    @if($isCloningVoice)
+    <div class="fixed inset-0 bg-[#0F172A]/90 backdrop-blur-xl z-[100] flex items-center justify-center p-6 transition-all duration-700">
+        <div class="card-premium max-w-md text-center space-y-6 shadow-[0_0_50px_rgba(214,181,122,0.1)] border-[#D6B57A]/20">
+            <div class="relative w-24 h-24 mx-auto mb-8">
+                <!-- Outer pulsing rings -->
+                <div class="absolute inset-0 rounded-full border border-[#D6B57A]/20 animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite]"></div>
+                <div class="absolute inset-2 rounded-full border border-[#D6B57A]/40 animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite_0.5s]"></div>
+                
+                <!-- Center core -->
+                <div class="absolute inset-4 rounded-full bg-gradient-to-br from-[#D6B57A] to-[#B08E59] shadow-[0_0_30px_rgba(214,181,122,0.5)] flex items-center justify-center">
+                    <svg class="w-8 h-8 text-[#0F172A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                </div>
+            </div>
+            
+            <h2 class="text-3xl font-display font-bold text-[#F8F5F2] tracking-tight">Synthesizing Vocal Essence</h2>
+            <p class="text-[#B8C0CC] leading-relaxed text-sm">We are deeply analyzing the unique intonation, cadence, and warmth of their voice. This usually takes less than a minute.</p>
+            
+            <div class="h-1.5 w-full bg-[#1E293B] rounded-full overflow-hidden mt-8">
+                <div class="h-full bg-gradient-to-r from-[#D6B57A] to-[#B08E59] w-1/2 animate-[progress_2s_ease-in-out_infinite] rounded-full shadow-[0_0_10px_rgba(214,181,122,0.5)]"></div>
+            </div>
+            
+            <style>
+                @keyframes progress {
+                    0% { transform: translateX(-100%); }
+                    100% { transform: translateX(200%); }
+                }
+            </style>
+        </div>
+    </div>
+    @endif
+
     {{-- Chat Header --}}
     <div class="relative z-10 flex items-center gap-4 px-8 py-5 border-b border-white/5 bg-[#0F172A]/60 backdrop-blur-xl shadow-lg">
         <a href="{{ route('dashboard') }}" class="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-[#B8C0CC] hover:text-[#D6B57A] transition-all duration-300">
@@ -160,14 +192,18 @@
                             @endif
                         </div>
                         @endif
-
+                        @if($msg['role'] === 'persona' && ($msg['message_type'] ?? 'text') === 'voice_note')
+                            {{-- Do not render text for voice notes --}}
+                            <div class="text-xs text-red-500">DEBUG: IT IS VOICE NOTE BUT TEXT IS HIDDEN</div>
+                        @else
                         <div class="whitespace-pre-wrap">
+                            [DEBUG TYPE: {{ $msg['message_type'] ?? 'null' }}]
                             {!! nl2br(e($msg['content'])) !!}
                         </div>
-
+                        @endif
                         {{-- AI Specific Elements --}}
                         @if($msg['role'] === 'persona')
-                        <div class="mt-4 flex flex-col gap-3 pt-4 border-t border-white/10">
+                        <div class="flex flex-col gap-3 {{ ($msg['message_type'] ?? 'text') === 'voice_note' ? '' : 'mt-4 pt-4 border-t border-white/10' }}">
                             @if($msg['audio_path'] || $msg['audio_url'])
                             <div class="w-full flex items-center gap-3 bg-black/20 hover:bg-[#D6B57A]/10 border border-white/5 hover:border-[#D6B57A]/30 rounded-2xl py-2 px-3 transition-all duration-300">
                                 <button class="shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-[#D6B57A] to-[#B08E59] flex items-center justify-center text-[#0F172A] shadow-[0_0_15px_rgba(214,181,122,0.3)] hover:scale-110 transition-transform" @click="playMessageAudio('{{ $msg['id'] }}', false)">
@@ -183,6 +219,20 @@
                                     </div>
                                 </div>
                             </div>
+                            @elseif(($msg['message_type'] ?? 'text') === 'voice_note')
+                                @if($msg['audio_url'] === '')
+                                <div class="flex items-center gap-3 text-red-400/80 py-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                    <span class="text-[11px] font-medium tracking-wide ml-1">Voice synthesis failed due to API limits.</span>
+                                </div>
+                                @else
+                                <div class="flex items-center gap-3 text-[#D6B57A]/80 py-2">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#D6B57A]/80 animate-[bounce_1s_infinite_0ms]"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#D6B57A]/80 animate-[bounce_1s_infinite_200ms]"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#D6B57A]/80 animate-[bounce_1s_infinite_400ms]"></span>
+                                    <span class="text-[10px] font-bold uppercase tracking-[0.2em] ml-1">Synthesizing Voice...</span>
+                                </div>
+                                @endif
                             @endif
 
                             @if($msg['confidence_score'] !== null)
@@ -247,27 +297,60 @@
 
         {{-- Input Area --}}
         <div class="p-6 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/95 to-transparent relative z-20 pb-8">
+            <div style="text-align: center; margin-bottom: 12px; z-index: 50; position: relative;">
+                <div style="display: inline-flex; background-color: rgba(30, 41, 59, 0.8); backdrop-filter: blur(8px); border-radius: 9999px; padding: 4px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);">
+                    <button type="button" wire:click="$set('inputMode', 'text')" 
+                            style="padding: 6px 16px; border-radius: 9999px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.3s ease; {{ $inputMode === 'text' ? 'background-color: #D6B57A; color: #0F172A; box-shadow: 0 0 15px rgba(214,181,122,0.4);' : 'background-color: transparent; color: rgba(255,255,255,0.5);' }}"
+                            onmouseover="if('{{$inputMode}}' !== 'text') this.style.color='white'" 
+                            onmouseout="if('{{$inputMode}}' !== 'text') this.style.color='rgba(255,255,255,0.5)'">
+                        📝 Text Response
+                    </button>
+                    <button type="button" wire:click="$set('inputMode', 'voice')" 
+                            style="padding: 6px 16px; border-radius: 9999px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.3s ease; {{ $inputMode === 'voice' ? 'background-color: #D6B57A; color: #0F172A; box-shadow: 0 0 15px rgba(214,181,122,0.4);' : 'background-color: transparent; color: rgba(255,255,255,0.5);' }}"
+                            onmouseover="if('{{$inputMode}}' !== 'voice') this.style.color='white'" 
+                            onmouseout="if('{{$inputMode}}' !== 'voice') this.style.color='rgba(255,255,255,0.5)'">
+                        🎙️ Voice Response
+                    </button>
+                </div>
+            </div>
+            
             <form wire:submit="sendMessage" class="relative max-w-4xl mx-auto">
                 <div class="flex items-end gap-3 bg-[#1E293B]/60 backdrop-blur-xl border border-white/10 rounded-3xl p-2 shadow-[0_10px_40px_rgba(0,0,0,0.5)] focus-within:border-[#D6B57A]/50 focus-within:bg-[#1E293B]/80 transition-all duration-500">
                     
-                    {{-- Microphone Button (Voice Note) --}}
-                    <button type="button" 
-                            @click="toggleRecording()" 
-                            class="flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 mb-1 ml-1"
-                            :class="isRecording ? 'bg-[#EF4444]/20 text-[#EF4444] shadow-[0_0_20px_rgba(239,68,68,0.4)] animate-pulse' : 'bg-white/5 text-white/40 hover:text-[#D6B57A] hover:bg-white/10'"
-                            :disabled="isProcessingVoice"
-                            title="Send voice note">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
-                    </button>
-
-                    {{-- Recording timer --}}
-                    <template x-if="isRecording">
-                        <div class="flex items-center gap-2 mb-2">
-                            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                            <span class="text-[11px] text-red-400 font-mono tabular-nums" x-text="`${Math.floor(recordingSeconds/60)}:${String(recordingSeconds%60).padStart(2,'0')}`"></span>
-                        </div>
-                    </template>
+                    @if($inputMode === 'voice')
+                    {{-- Voice Mode Layout --}}
+                    <div class="flex-1 flex flex-col items-center justify-center py-4 text-center">
+                        <template x-if="!isRecording && !isProcessingVoice">
+                            <p class="text-[#D6B57A]/80 text-sm mb-4">Tap to share your memory with {{ $persona->name }}</p>
+                        </template>
+                        <template x-if="isRecording">
+                            <div class="flex flex-col items-center gap-2 mb-4">
+                                <p class="text-red-400 font-bold animate-pulse text-sm">Recording...</p>
+                                <span class="text-2xl text-white/80 font-mono tabular-nums" x-text="`${Math.floor(recordingSeconds/60)}:${String(recordingSeconds%60).padStart(2,'0')}`"></span>
+                            </div>
+                        </template>
+                        <template x-if="isProcessingVoice">
+                            <p class="text-[#D6B57A] animate-pulse text-sm mb-4">Processing voice note...</p>
+                        </template>
+                        
+                        <button type="button" 
+                                @click="toggleRecording()" 
+                                class="w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 mx-auto"
+                                :class="isRecording ? 'bg-[#EF4444] text-white shadow-[0_0_30px_rgba(239,68,68,0.6)] animate-pulse scale-110' : 'bg-gradient-to-br from-[#D6B57A] to-[#B08E59] text-[#0F172A] shadow-[0_0_20px_rgba(214,181,122,0.3)] hover:scale-105'"
+                                :disabled="isProcessingVoice"
+                                title="Send voice note">
+                            <svg x-show="!isRecording" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                            <svg x-show="isRecording" class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                        </button>
+                    </div>
                     
+                    {{-- Hidden text area just to hold the transcript value so voice-note.js doesn't crash --}}
+                    <textarea wire:model="messageInput" class="hidden"></textarea>
+                    
+                    @else
+                    {{-- Text Mode Layout --}}
+                    
+
                     <textarea
                         wire:model="messageInput"
                         class="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-[#F8F5F2] placeholder-white/30 text-[15px] py-4 px-2 resize-none max-h-32 min-h-[56px]"
@@ -285,6 +368,7 @@
                         <svg wire:loading.remove class="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
                         <svg wire:loading class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     </button>
+                    @endif
                 </div>
             </form>
             <div class="flex items-center justify-center gap-2 mt-4">

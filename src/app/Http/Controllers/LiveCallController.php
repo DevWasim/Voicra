@@ -87,7 +87,6 @@ class LiveCallController extends Controller
             'operation' => 'browser_transcription',
             'estimated_cost_usd' => 0.000000,
             'created_at' => now(),
-            'updated_at' => now(),
         ]);
 
         // Synthesize audio
