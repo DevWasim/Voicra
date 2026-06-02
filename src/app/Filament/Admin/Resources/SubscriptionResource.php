@@ -52,7 +52,7 @@ class SubscriptionResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('user', 'plan'))
             ->columns([
-                Tables\Columns\TextColumn::make('plan_name')->label('Plan')->default(fn (Subscription $record) => $record->plan?->display_name)->sortable(),
+                Tables\Columns\TextColumn::make('plan_name')->label('Plan')->default(fn (Subscription $record) => $record->plan?->name)->sortable(),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('User')
                     ->description(fn (Subscription $record) => $record->user?->email)
@@ -82,7 +82,7 @@ class SubscriptionResource extends Resource
                     'trialing' => 'Trialing',
                     'paused' => 'Paused',
                 ]),
-                SelectFilter::make('plan_id')->relationship('plan', 'display_name')->label('Plan'),
+                SelectFilter::make('plan_id')->relationship('plan', 'name')->label('Plan'),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),

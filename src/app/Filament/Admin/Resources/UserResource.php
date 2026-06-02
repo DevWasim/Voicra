@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources;
 
+use App\Events\PlanChanged;
 use App\Filament\Admin\Resources\UserResource\Pages;
 use App\Models\PlatformMessage;
 use App\Models\User;
@@ -61,15 +62,36 @@ class UserResource extends Resource
                 Tables\Columns\ImageColumn::make('avatar_path')->label('Avatar')->circular(),
                 Tables\Columns\TextColumn::make('name')->label('Full name')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('email')->searchable()->copyable(),
-                Tables\Columns\TextColumn::make('subscription_tier')
+                Tables\Columns\TextColumn::make('plan')
                     ->label('Plan')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state) => ucfirst($state ?? 'free'))
+                    ->formatStateUsing(fn (?string $state) => ucfirst($state ?? 'memory'))
                     ->color(fn (?string $state) => match ($state) {
-                        'eternal' => 'success',
-                        'remembrance' => 'primary',
+                        'voice' => 'warning',
+                        'legacy' => 'primary',
                         default => 'gray',
-                    }),
+                    })
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('plan_status')
+                    ->label('Plan Status')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state) => ucfirst($state ?? 'active'))
+                    ->color(fn (?string $state) => match ($state) {
+                        'suspended' => 'danger',
+                        default => 'success',
+                    })
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('monthly_conversation_count')
+                    ->label('Convos This Month')
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('voice_storage_used_bytes')
+                    ->label('Storage Used')
+                    ->formatStateUsing(fn (int $state) => number_format($state / 1048576, 2) . ' MB')
+                    ->sortable()
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (?string $state) => str($state ?? 'active')->replace('_', ' ')->title())
@@ -80,9 +102,6 @@ class UserResource extends Resource
                     }),
                 Tables\Columns\TextColumn::make('personas_count')->label('Personas')->sortable(),
                 Tables\Columns\TextColumn::make('conversations_count')->label('Conversations')->sortable(),
-                Tables\Columns\TextColumn::make('storage_used')
-                    ->label('Storage')
-                    ->state(fn (User $record) => number_format(($record->audioSamples()->sum('file_size_bytes') ?: 0) / 1048576, 2) . ' MB'),
                 Tables\Columns\TextColumn::make('created_at')->label('Registered')->dateTime()->sortable(),
                 Tables\Columns\TextColumn::make('last_active_at')->since()->placeholder('Never'),
                 Tables\Columns\TextColumn::make('country')->searchable(),
@@ -114,6 +133,34 @@ class UserResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('override_plan')
+                    ->label('Override Plan')
+                    ->icon('heroicon-o-adjustments-horizontal')
+                    ->form([
+                        Forms\Components\Select::make('plan')
+                            ->options([
+                                'memory' => 'Memory',
+                                'voice' => 'Voice',
+                                'legacy' => 'Legacy',
+                            ])
+                            ->required(),
+                        Forms\Components\Select::make('plan_status')
+                            ->options([
+                                'active' => 'Active',
+                                'suspended' => 'Suspended',
+                                'cancelled' => 'Cancelled',
+                            ])
+                            ->required(),
+                    ])
+                    ->action(function (User $record, array $data): void {
+                        $record->update([
+                            'plan' => $data['plan'],
+                            'plan_status' => $data['plan_status'],
+                        ]);
+                        event(new PlanChanged($record));
+                        Notification::make()->title('Plan successfully updated.')->success()->send();
+                    })
+                    ->visible(fn () => auth('admin')->user()?->can('users.edit')),
                 Tables\Actions\Action::make('message')
                     ->label('Message')
                     ->icon('heroicon-o-chat-bubble-left-right')

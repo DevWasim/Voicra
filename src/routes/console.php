@@ -45,3 +45,11 @@ Schedule::command('model:prune', ['--model=AuditLog'])
     ->withoutOverlapping()
     ->onOneServer()
     ->appendOutputTo(storage_path('logs/audit-prune.log'));
+
+Schedule::command('voicra:reset-monthly-conversations')
+    ->monthly()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/reset-monthly-conversations.log'))
+    ->emailOutputOnFailure(config('mail.admin_email'));

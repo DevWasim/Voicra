@@ -8,10 +8,12 @@ use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\Persona;
 use App\Services\PersonaRAGService;
+use App\Services\PlanLimitService;
 use App\Services\SessionGuardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ConversationController extends Controller
@@ -19,11 +21,13 @@ class ConversationController extends Controller
     /**
      * POST /api/conversations — Start a new conversation
      */
-    public function store(Request $request, SessionGuardService $sessionGuard): JsonResponse
+    public function store(Request $request, SessionGuardService $sessionGuard, PlanLimitService $planLimitService): JsonResponse
     {
         $validated = $request->validate([
             'persona_id' => 'required|uuid|exists:personas,id',
         ]);
+
+        $planLimitService->enforceConversationStart();
 
         $user = Auth::user();
         $persona = Persona::forUser($user->id)->ready()->findOrFail($validated['persona_id']);
@@ -39,7 +43,7 @@ class ConversationController extends Controller
         }
 
         // Check free tier conversation limit
-        if ($user->subscription_tier === 'free') {
+        if ($user->subscription_tier === 'free' && !$user->isMemoryPlan()) {
             $limit = config('voicra.free_conversation_limit', 30);
             if ($user->conversations_this_month >= $limit) {
                 return response()->json([
@@ -52,14 +56,19 @@ class ConversationController extends Controller
         $sessionNumber = Conversation::where('user_id', $user->id)
                 ->where('persona_id', $persona->id)->count() + 1;
 
-        $conversation = Conversation::create([
-            'user_id' => $user->id,
-            'persona_id' => $persona->id,
-            'started_at' => now(),
-            'session_number' => $sessionNumber,
-        ]);
+        $conversation = DB::transaction(function () use ($user, $persona, $sessionNumber) {
+            $conversation = Conversation::create([
+                'user_id' => $user->id,
+                'persona_id' => $persona->id,
+                'started_at' => now(),
+                'session_number' => $sessionNumber,
+            ]);
 
-        $user->increment('conversations_this_month');
+            $user->increment('monthly_conversation_count');
+            $user->increment('conversations_this_month');
+
+            return $conversation;
+        });
 
         AuditLog::record('conversation_started', $user->id, $persona->id, $conversation->id);
 
@@ -81,7 +90,8 @@ class ConversationController extends Controller
         Request $request,
         string $id,
         PersonaRAGService $ragService,
-        SessionGuardService $sessionGuard
+        SessionGuardService $sessionGuard,
+        PlanLimitService $planLimitService
     ): JsonResponse {
         $validated = $request->validate([
             'content' => 'required|string|max:2000',
@@ -123,7 +133,12 @@ class ConversationController extends Controller
 
         // Dispatch voice synthesis if persona has a cloned voice
         if ($persona->hasVoice()) {
-            SynthesizeVoiceJob::dispatch($personaMessage, $persona->eleven_voice_id, $result['content']);
+            try {
+                $planLimitService->enforceVoiceReply();
+                SynthesizeVoiceJob::dispatch($personaMessage, $persona->eleven_voice_id, $result['content']);
+            } catch (\App\Exceptions\PlanLimitExceededException $e) {
+                // Memory users receive only text responses
+            }
         }
 
         // Update conversation message count

@@ -117,7 +117,7 @@ class StripeWebhookController extends Controller
             [
                 'user_id' => $user->id,
                 'plan_id' => $plan?->id,
-                'plan_name' => $plan?->display_name ?? 'Unknown',
+                'plan_name' => $plan?->name ?? 'Unknown',
                 'stripe_status' => $object->status,
                 'stripe_price' => $stripePriceId,
                 'billing_cycle' => $object->items->data[0]->price->recurring->interval ?? 'month',

@@ -151,6 +151,22 @@
 
 .fi-sidebar-item a:hover {
     background: var(--admin-sidebar-muted) !important;
+    border-color: #6366f1;
+}
+
+/* Fix for desktop sidebar auto-collapsing / overlay intercepting clicks */
+@media (min-width: 1024px) {
+    .fi-sidebar-close-overlay {
+        display: none !important;
+    }
+    
+    .fi-sidebar {
+        position: sticky !important;
+    }
+}
+
+.fi-sidebar-item a:hover {
+    background: var(--admin-sidebar-muted) !important;
     border-color: #344054 !important;
     color: #ffffff !important;
 }
@@ -1313,5 +1329,17 @@
 
     .fi-header-heading {
         font-size: 1.25rem !important;
+    }
+}
+
+/* Fix for desktop sidebar auto-collapsing / overlay intercepting clicks */
+/* Fixes the auto-collapse snap-back illusion on desktop clicks by hiding the overlay and preventing absolute positioning */
+@media (min-width: 1024px) {
+    .fi-sidebar-close-overlay {
+        display: none !important;
+    }
+    
+    .fi-sidebar {
+        position: sticky !important;
     }
 }

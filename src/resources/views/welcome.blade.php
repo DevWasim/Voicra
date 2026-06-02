@@ -505,7 +505,9 @@
         .ethics-points { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             margin: 0; padding: 0; list-style: none; }
         .ethics-points li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text); }
-        .ethics-points li::before { content: "✓"; color: var(--amber-bright); font-weight        /* ========= PRICING ========= */
+        .ethics-points li::before { content: "✓"; color: var(--amber-bright); font-weight: 700; }
+
+        /* ========= PRICING ========= */
         .pricing-section-head { text-align: center; margin-bottom: 10px; }
         .pricing-section-head h2 { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; margin-bottom: 10px; font-family: 'Inter', sans-serif; }
         .pricing-section-sub { font-size: 16px; color: rgba(255,255,255,0.4); text-align: center; margin-bottom: 36px; }
@@ -579,7 +581,6 @@
             .lifetime-card { flex-direction: column; text-align: center; gap: 16px; }
             .lifetime-right { width: 100%; justify-content: space-between; margin-top: 8px; }
             .savings-pill { font-size: 10px; padding: 2px 6px; }
-        }
         }
 
         /* ========= FAQ ========= */

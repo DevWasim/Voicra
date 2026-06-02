@@ -2,36 +2,57 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Plan extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
+        'name',
         'slug',
-        'display_name',
-        'monthly_price_usd',
-        'annual_price_usd',
-        'persona_limit',
-        'conversation_limit_per_month',
-        'audio_sample_limit',
-        'max_voice_clone_duration_seconds',
-        'features',
+        'tagline',
+        'monthly_price',
+        'annual_price',
+        'payment_link_monthly',
+        'payment_link_annual',
+        'cta_label',
+        'cta_sublabel',
+        'testimonial_text',
+        'testimonial_avatar',
+        'badge_text',
+        'is_featured',
         'is_active',
+        'sort_order',
     ];
 
-    protected function casts(): array
+    protected $casts = [
+        'monthly_price' => 'decimal:2',
+        'annual_price' => 'decimal:2',
+        'is_featured' => 'boolean',
+        'is_active' => 'boolean',
+        'sort_order' => 'integer',
+    ];
+
+    public function features()
     {
-        return [
-            'monthly_price_usd' => 'decimal:2',
-            'annual_price_usd' => 'decimal:2',
-            'features' => 'array',
-            'is_active' => 'boolean',
-        ];
+        return $this->hasMany(PlanFeature::class)->orderBy('sort_order');
     }
 
-    public function subscriptions(): HasMany
+    public function activeFeatures()
     {
-        return $this->hasMany(Subscription::class);
+        return $this->hasMany(PlanFeature::class)->where('is_active', true)->orderBy('sort_order');
+    }
+
+    public static function getCached()
+    {
+        return Cache::tags(['plans'])->remember('plans_with_features', 3600, fn() => 
+            static::with('activeFeatures')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get()
+        );
     }
 }

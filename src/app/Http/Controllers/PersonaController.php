@@ -6,6 +6,7 @@ use App\Jobs\DeletePersonaJob;
 use App\Jobs\GenerateEmbeddingsJob;
 use App\Models\AuditLog;
 use App\Models\Persona;
+use App\Services\PlanLimitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,7 @@ class PersonaController extends Controller
     /**
      * POST /api/personas — Create a new persona (Step 1 of onboarding)
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, PlanLimitService $planLimitService): JsonResponse
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -28,13 +29,15 @@ class PersonaController extends Controller
             'profile_photo' => 'nullable|image|max:10240',
         ]);
 
+        $planLimitService->enforcePersonaCreation();
+
         // Check persona limit based on subscription
         $user = Auth::user();
         $limits = ['free' => 1, 'remembrance' => 3, 'eternal' => PHP_INT_MAX];
         $currentCount = $user->personas()->count();
         $maxAllowed = $limits[$user->subscription_tier] ?? 1;
 
-        if ($currentCount >= $maxAllowed) {
+        if ($currentCount >= $maxAllowed && !$user->isMemoryPlan()) {
             return response()->json([
                 'error' => 'Persona limit reached for your plan.',
                 'current' => $currentCount,

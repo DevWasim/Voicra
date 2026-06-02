@@ -43,6 +43,11 @@ class User extends Authenticatable
         'last_active_at',
         'free_access',
         'free_access_expires_at',
+        'plan',
+        'plan_status',
+        'monthly_conversation_count',
+        'monthly_conversations_reset_at',
+        'voice_storage_used_bytes',
     ];
 
     /**
@@ -73,6 +78,9 @@ class User extends Authenticatable
             'login_count' => 'integer',
             'free_access' => 'boolean',
             'free_access_expires_at' => 'datetime',
+            'monthly_conversation_count' => 'integer',
+            'monthly_conversations_reset_at' => 'datetime',
+            'voice_storage_used_bytes' => 'integer',
         ];
     }
 
@@ -103,5 +111,34 @@ class User extends Authenticatable
             ->logOnlyDirty()
             //->dontSubmitEmptyLogs()
             ->useLogName('people');
+    }
+
+    public function isMemoryPlan(): bool
+    {
+        return $this->plan === 'memory';
+    }
+
+    public function hasConversationQuota(): bool
+    {
+        if (!$this->isMemoryPlan()) {
+            return true;
+        }
+
+        return $this->monthly_conversation_count < 10;
+    }
+
+    public function hasPersonaSlot(): bool
+    {
+        if (!$this->isMemoryPlan()) {
+            return true;
+        }
+
+        return $this->personas()->count() < 1;
+    }
+
+    public function storageBytesRemaining(): int
+    {
+        $limitBytes = 31457280; // 30 MB
+        return max(0, $limitBytes - $this->voice_storage_used_bytes);
     }
 }
