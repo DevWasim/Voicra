@@ -291,7 +291,7 @@
                 var iconWrap = document.createElement('div');
                 iconWrap.style.width = '64px';
                 iconWrap.style.height = '64px';
-                iconWrap.style.color = '#CBD5E1';
+                iconWrap.style.color = '#4B5563';
                 iconWrap.style.marginBottom = '16px';
                 iconWrap.innerHTML = ICONS['microphone-shield'];
                 es.appendChild(iconWrap);
@@ -301,8 +301,8 @@
                 h.textContent = 'No protected voice samples yet';
                 h.style.fontSize = '16px';
                 h.style.fontWeight = '700';
-                h.style.fontFamily = "'Sora', sans-serif";
-                h.style.color = '#6B7280';
+                h.style.fontFamily = "'Ubuntu Sans', sans-serif";
+                h.style.color = '#9CA3AF';
                 h.style.margin = '0 0 8px';
                 es.appendChild(h);
 
@@ -310,7 +310,7 @@
                 var sub = document.createElement('p');
                 sub.textContent = 'Click Add Protected Voice to register your first sample';
                 sub.style.fontSize = '14px';
-                sub.style.color = '#9CA3AF';
+                sub.style.color = '#6B7280';
                 sub.style.margin = '0';
                 sub.style.maxWidth = '360px';
                 es.appendChild(sub);

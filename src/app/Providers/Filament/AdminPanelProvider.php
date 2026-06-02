@@ -92,11 +92,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_END,
-                fn (): string => '<link rel="stylesheet" href="/css/admin-fix.css?v=5">'
+                fn (): string => '<link rel="stylesheet" href="/css/admin-fix.css?v=7">'
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => '<script src="/js/admin-fix.js?v=5" defer></script>'
+                fn (): string => '<script src="/js/admin-fix.js?v=7" defer></script>'
             );
     }
 }
