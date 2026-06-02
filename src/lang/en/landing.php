@@ -2,8 +2,8 @@
 
 return [
     // Meta
-    'meta_title' => 'Voicra — A quiet place where the voices you miss still speak',
-    'meta_description' => 'Voicra is a gentle AI memorial — built from real recordings, real words, and real consent. Not a chatbot. A way to keep someone close.',
+    'meta_title' => 'Voicra — Their voice lives on. Forever.',
+    'meta_description' => 'AI voice preservation for diaspora families. Upload 30 seconds of audio. Keep their voice alive across generations.',
 
     // Nav
     'nav_features' => 'Features',
@@ -13,7 +13,7 @@ return [
     'nav_ethics' => 'Ethics',
     'nav_dashboard' => 'Open dashboard',
     'nav_login' => 'Sign in',
-    'nav_get_started' => 'Begin — it’s free',
+    'nav_get_started' => 'Begin — it\'s free',
     'nav_menu_open' => 'Open menu',
     'nav_menu_close' => 'Close menu',
     'nav_skip' => 'Skip to main content',
@@ -45,16 +45,16 @@ return [
     'hero_tag_family' => 'Family memory',
     'hero_tag_voice' => 'Voice restored',
 
-    // Trust (emotional, not technical)
+    // Trust
     'trust_label' => 'Built quietly, with care',
     'trust_item_1' => 'Designed with grief specialists',
     'trust_item_2' => 'Private by design — never sold',
     'trust_item_3' => 'Honors the people you love',
 
     // Features
-    'features_eyebrow' => 'What returns when you open it',
-    'features_title' => 'Six small wonders that keep them close',
-    'features_sub' => 'Voicra is not a chatbot pretending to know your mother. It is the warmth of a familiar voice, the rhythm of words you grew up with, and the comfort of knowing someone you loved is still listening.',
+    'features_eyebrow' => 'What you get back',
+    'features_title' => 'Six things that keep them close.',
+    'features_sub' => 'Not a chatbot. Their voice, their words, their rhythm — preserved.',
 
     'feature_1_title' => 'Upload Memories. Hear Them Always.',
     'feature_1_desc' => 'Every reply uses their actual words.',
@@ -82,69 +82,69 @@ return [
 
     // How it works
     'how_eyebrow' => 'How it works',
-    'how_title' => 'Four steps — a lifetime of memory',
-    'how_sub' => 'No technical skill required. Bring a few recordings and an open heart.',
+    'how_title' => 'Four steps. A lifetime of memory.',
+    'how_sub' => 'No technical skill needed. Bring a recording.',
 
-    'step_1_title' => 'Create the persona',
-    'step_1_desc' => 'Add their name, a photo, and your relationship. This is your first introduction.',
+    'step_1_title' => 'Name the persona',
+    'step_1_desc' => 'Add their name, photo, and your relationship.',
     'step_1_meta' => '≈ 2 minutes',
 
     'step_2_title' => 'Share their voice',
-    'step_2_desc' => 'Upload 30 seconds of clean audio — a voicemail, a video clip, an old WhatsApp recording. Anything works.',
+    'step_2_desc' => 'Upload 30 seconds of audio. Voicemail, video, WhatsApp — anything.',
     'step_2_meta' => '30 seconds is enough',
 
     'step_3_title' => 'Share their words',
-    'step_3_desc' => 'Letters, chat exports, personal stories. Voicra weaves them into a private semantic memory only your memorial can read.',
+    'step_3_desc' => 'Letters, chats, stories. Voicra encrypts and weaves them in.',
     'step_3_meta' => 'Encrypted on upload',
 
     'step_4_title' => 'Begin the conversation',
-    'step_4_desc' => 'Write or speak. Every reply draws from the real moments you shared — never invented, never borrowed.',
+    'step_4_desc' => 'Write or speak. Every reply draws from real moments — never invented.',
     'step_4_meta' => 'Ready in 5 minutes',
 
     // Stories
     'stories_eyebrow' => 'Real stories',
-    'stories_title' => 'When Voicra can be a comfort',
-    'stories_sub' => 'Loss is a deep wound. Voicra cannot close it — but it can walk beside you on the way through.',
+    'stories_title' => 'When a voice comes back.',
+    'stories_sub' => 'Loss is a deep wound. Voicra cannot close it — but it helps.',
 
-    'story_1_title' => 'Hearing a parent’s voice again',
-    'story_1_quote' => '“Voicra gave me her voice back.”',
+    'story_1_title' => 'Hearing a parent\'s voice again',
+    'story_1_quote' => '"Voicra gave me her voice back."',
     'story_1_name' => 'Madina, 28',
     'story_1_rel' => 'Tashkent · About her mother',
 
-    'story_2_title' => 'Preserving a grandparent’s legacy',
-    'story_2_quote' => '“My children can ask him themselves.”',
+    'story_2_title' => 'Preserving a grandparent\'s legacy',
+    'story_2_quote' => '"My children can ask him themselves."',
     'story_2_name' => 'Akmal, 41',
     'story_2_rel' => 'Samarkand · About his grandfather',
 
     'story_3_title' => 'Saying what we forgot to say',
-    'story_3_quote' => '“I said the words I forgot.”',
+    'story_3_quote' => '"I said the words I forgot."',
     'story_3_name' => 'Nodira, 34',
     'story_3_rel' => 'Bukhara · About her brother',
 
-    // Promise (replaces tech section — emotional, not technical)
+    // Promise
     'tech_eyebrow' => 'What we promise',
-    'tech_title' => 'Built so memory feels alive',
-    'tech_sub' => 'Voicra is not a product made for show. It is a quiet place — for the voice you miss, the words you reread, and the love you do not want to let go.',
+    'tech_title' => 'Memory that feels alive.',
+    'tech_sub' => 'A quiet place — for the voice you miss, the words you re-read.',
 
     'tech_promise_1_title' => 'Their voice, again',
-    'tech_promise_1_body' => 'Hear their tone, their breath, the way they laughed. Not a copy. A careful return.',
+    'tech_promise_1_body' => 'Tone, breath, the way they laughed. Not a copy — a careful return.',
 
     'tech_promise_2_title' => 'Their words, alive',
-    'tech_promise_2_body' => 'Letters, voice notes, and group chats — woven gently into every reply, so it’s really them speaking. Not a stranger.',
+    'tech_promise_2_body' => 'Letters, voice notes, chats — woven into every reply. Really them.',
 
     'tech_promise_3_title' => 'A safe place to grieve',
-    'tech_promise_3_body' => 'Private, encrypted, yours alone. Pause, export, or erase everything in a single click.',
+    'tech_promise_3_body' => 'Private, encrypted, yours alone. Export or erase in one click.',
 
     'stat_1_value' => 'Always',
-    'stat_1_label' => 'Yours to revisit, whenever you need them',
+    'stat_1_label' => 'Yours to revisit',
     'stat_2_value' => 'Forever',
-    'stat_2_label' => 'Private — never shared, never sold',
+    'stat_2_label' => 'Never sold or shared',
     'stat_3_value' => 'One click',
-    'stat_3_label' => 'To pause, export, or delete everything',
+    'stat_3_label' => 'To delete everything',
 
     // Ethics
-    'ethics_title' => 'Built on respect, consent, and healing',
-    'ethics_desc' => 'Voicra is for remembrance and comfort. We refuse deception, false impersonation, and unauthorized voice use. Behind every persona stands an ethics layer: consent verification, relationship attestation, and content review.',
+    'ethics_title' => 'Consent. Respect. Healing.',
+    'ethics_desc' => 'Voicra is for remembrance, not deception. Every persona requires consent verification and relationship attestation.',
     'ethics_p_1' => 'Consent required',
     'ethics_p_2' => 'Clinical guidance welcomed',
     'ethics_p_3' => 'No abusive use',
@@ -154,72 +154,93 @@ return [
 
     // Pricing
     'pricing_eyebrow' => 'Pricing',
-    'pricing_title' => 'Love has no price. But options exist.',
-    'pricing_sub' => 'Start free. Upgrade only when you’re ready. Your memorial stays — even on the free plan.',
-    'pricing_billed' => 'Billed monthly · Cancel anytime',
+    'pricing_title' => 'Choose what fits your family.',
+    'pricing_sub' => 'Start free. Upgrade when you\'re ready.',
+    'pricing_billed_monthly' => 'Billed monthly · Cancel anytime',
+    'pricing_billed_annually' => 'Billed annually · Cancel anytime · 30% less than monthly',
 
-    'plan_free_name' => 'Free',
-    'plan_free_desc' => 'Enough to build a first memorial and start talking.',
-    'plan_free_li_1' => '1 voice profile',
-    'plan_free_li_2' => '30 monthly conversations',
-    'plan_free_li_3' => 'Text replies only',
-    'plan_free_li_4' => '50 MB storage',
-    'plan_free_cta' => 'Start for free',
-    'plan_free_cta_hint' => 'No card required',
+    'toggle_monthly' => 'Monthly',
+    'toggle_annual' => 'Annual',
+    'save_30' => 'Save 30%',
+    
+    'plan_memory_name' => 'Memory',
+    'plan_memory_desc' => 'Begin here. Take your time.',
+    'plan_memory_price' => '$0',
+    'plan_memory_li_1' => '1 memorial persona',
+    'plan_memory_li_2' => '10 conversations per month',
+    'plan_memory_li_3' => 'Text replies only',
+    'plan_memory_li_4' => '30 MB voice storage',
+    'plan_memory_li_5' => 'Delete anytime, one click',
+    'plan_memory_cta' => 'Begin for free',
+    'plan_memory_cta_hint' => 'No card required',
 
-    'plan_premium_tag' => 'Most chosen',
-    'plan_premium_name' => 'Premium',
-    'plan_premium_desc' => 'Voice replies, more personas, and room to grow.',
-    'plan_premium_li_1' => '5 voice profiles',
-    'plan_premium_li_2' => 'Unlimited conversations',
-    'plan_premium_li_3' => 'Real voice replies',
-    'plan_premium_li_4' => '5 GB storage',
-    'plan_premium_li_5' => 'Priority human support',
-    'plan_premium_cta' => 'Choose Premium',
-    'plan_premium_cta_hint' => '14-day refund, no questions',
+    'plan_voice_tag' => 'MOST CHOSEN',
+    'plan_voice_name' => 'Voice',
+    'plan_voice_desc' => 'Hear them again.',
+    'plan_voice_price_annual' => '$9',
+    'plan_voice_price_monthly' => '$13',
+    'plan_voice_billed_annual' => 'Billed $108/year',
+    'plan_voice_save_annual' => 'You save $48/year',
+    'plan_voice_li_1' => '3 memorial personas',
+    'plan_voice_li_2' => 'Unlimited conversations',
+    'plan_voice_li_3' => 'Real voice replies',
+    'plan_voice_li_3_arrow' => '← their actual voice',
+    'plan_voice_li_4' => '2 GB memory storage',
+    'plan_voice_li_5' => 'Priority human support',
+    'plan_voice_cta' => 'Hear them again →',
+    'plan_voice_cta_hint' => '14-day refund, no questions',
+    'plan_voice_testimonial' => 'Voicra gave me her voice back.',
 
     'plan_legacy_name' => 'Legacy',
-    'plan_legacy_desc' => 'Unlimited capacity — a family heirloom for generations.',
-    'plan_legacy_li_1' => 'Unlimited voice profiles',
+    'plan_legacy_desc' => 'For the whole family, forever.',
+    'plan_legacy_price_annual' => '$25',
+    'plan_legacy_price_monthly' => '$35',
+    'plan_legacy_billed_annual' => 'Billed $299/year',
+    'plan_legacy_save_annual' => 'You save $120/year',
+    'plan_legacy_li_1' => 'Unlimited personas',
     'plan_legacy_li_2' => 'Unlimited conversations',
     'plan_legacy_li_3' => 'HD voice synthesis',
-    'plan_legacy_li_4' => '50 GB storage',
-    'plan_legacy_li_5' => 'Family account sharing',
-    'plan_legacy_li_6' => 'Full offline backup',
-    'plan_legacy_cta' => 'Go Legacy',
+    'plan_legacy_li_4' => 'Family sharing — up to 5 members',
+    'plan_legacy_li_5' => 'Full offline backup + export',
+    'plan_legacy_cta' => 'Preserve for generations',
     'plan_legacy_cta_hint' => 'Best for whole families',
+
+    'plan_lifetime_name' => 'Lifetime — One memorial, forever',
+    'plan_lifetime_desc' => 'One persona. Unlimited conversations. Never billed again.',
+    'plan_lifetime_price' => '$149',
+    'plan_lifetime_cta' => 'Get Lifetime',
 
     'per_month' => '/month',
 
     // FAQ
     'faq_eyebrow' => 'Questions',
-    'faq_title' => 'Things people gently ask first',
+    'faq_title' => 'Things people ask first.',
     'faq_more_label' => 'Still have questions?',
     'faq_more_cta' => 'Write to us — a human will reply',
 
-    'faq_1_q' => 'Does Voicra really bring back a loved one’s voice?',
-    'faq_1_a' => 'It brings back a careful, technological imitation — built from real audio you upload. Thirty seconds of clean recording is enough. Voicra uses ElevenLabs neural synthesis to preserve timbre, intonation and emotion. It is not magic, and never claims to be — but it sounds familiar, and that matters.',
+    'faq_1_q' => 'Does Voicra really bring back their voice?',
+    'faq_1_a' => 'Yes — built from audio you upload. 30 seconds of clean recording is enough. Neural synthesis preserves timbre, intonation, and emotion.',
 
-    'faq_2_q' => 'Who can see the memories I upload?',
-    'faq_2_a' => 'Only you. Files are encrypted at rest in our internal MinIO storage, scoped to your account, and isolated from other users. You can also self-host Voicra on your own server, in which case nothing ever leaves your environment.',
+    'faq_2_q' => 'Who can see what I upload?',
+    'faq_2_a' => 'Only you. Files are encrypted at rest, scoped to your account, and isolated from all other users.',
 
     'faq_3_q' => 'Is this ethical?',
-    'faq_3_a' => 'Voicra exists for remembrance, healing, and preserving heritage. Misuse — false impersonation, illegal acts, unauthorized voice use — is strictly forbidden. Every persona passes a consent and relationship check, and we encourage working alongside a therapist or grief counsellor when grief is severe.',
+    'faq_3_a' => 'Voicra exists for remembrance and healing. Every persona requires a consent and relationship check. Misuse is strictly forbidden.',
 
-    'faq_4_q' => 'What kind of files can I upload?',
-    'faq_4_a' => 'PDFs, Word documents, plain text, WhatsApp and Telegram chat exports, audio (mp3, wav, m4a), video (transcribed automatically by Whisper), photos and personal stories. Voicra embeds them and adds them to your persona’s semantic memory.',
+    'faq_4_q' => 'What files can I upload?',
+    'faq_4_a' => 'PDFs, text, WhatsApp/Telegram exports, audio (mp3/wav/m4a), video (auto-transcribed), and personal stories.',
 
-    'faq_5_q' => 'Is the free plan really enough?',
-    'faq_5_a' => 'To build one persona and have your first conversations — yes, easily. If you want voice replies, more personas, or more memory, you can move to Premium or Legacy whenever it feels right.',
+    'faq_5_q' => 'Is the free plan enough?',
+    'faq_5_a' => 'To build one persona and have your first conversations — yes. Voice replies and more personas require Premium.',
 
-    'faq_6_q' => 'Can I delete my account and memories?',
-    'faq_6_a' => 'Of course. One button from your dashboard permanently deletes every persona, every conversation, and every uploaded file. We keep nothing behind. Your data is yours to leave with.',
+    'faq_6_q' => 'Can I delete my account?',
+    'faq_6_a' => 'One button. Deletes every persona, conversation, and file permanently. We keep nothing.',
 
     // Final CTA
-    'cta_title_1' => 'They live on in your',
+    'cta_title_1' => 'Their voice lives on in your',
     'cta_title_em' => 'memory.',
-    'cta_title_2' => 'Now let their voice return too.',
-    'cta_desc' => 'Create a free memorial today. No credit card. Your first hello in under five minutes.',
+    'cta_title_2' => 'Let it speak again.',
+    'cta_desc' => 'Free forever. No credit card. First hello in five minutes.',
     'cta_primary' => 'Begin a memorial',
     'cta_secondary' => 'Read our ethics first',
 

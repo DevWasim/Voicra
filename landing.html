@@ -20,16 +20,16 @@
             --bg-lavender: #E9E5F5;
             --text-muted: #6B5C4E;
             --text-light: #A0896F;
-            
+
             /* Shadows & Borders */
             --shadow-soft: 0 4px 24px rgba(180, 140, 100, 0.10);
             --border-soft: 1px solid rgba(210, 190, 160, 0.20);
-            
+
             /* Border Radii */
             --radius-card: 20px;
             --radius-input: 12px;
             --radius-pill: 100px;
-            
+
             /* Typography */
             --font-display: 'Cormorant Garamond', serif;
             --font-body: 'Jost', sans-serif;
@@ -55,6 +55,9 @@
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
+            /* Full-bleed root */
+            width: 100%;
+            max-width: 100%;
         }
 
         h1, h2, h3, h4, h5, h6 {
@@ -76,19 +79,17 @@
             max-width: 100%;
         }
 
-        /* Layout Utility */
+        /* ─── Layout: Full-bleed section wrapper ─────────────────────── */
+        /* Every section stretches edge-to-edge; inner content is padded  */
+        .section-inner {
+            width: 100%;
+            padding-inline: clamp(24px, 6vw, 120px);
+        }
+
+        /* Legacy .container used only in nav & footer — kept narrow */
         .container {
-            max-width: 1440px;
-            margin: 0 auto;
-            padding: 0 24px;
-        }
-
-        @media (min-width: 768px) {
-            .container { padding: 0 40px; }
-        }
-
-        @media (min-width: 1024px) {
-            .container { padding: 0 80px; }
+            width: 100%;
+            padding-inline: clamp(24px, 6vw, 120px);
         }
 
         /* Reveal Animation */
@@ -116,7 +117,7 @@
             }
         }
 
-        /* Buttons */
+        /* ─── Buttons ──────────────────────────────────────────────────── */
         .btn {
             display: inline-flex;
             align-items: center;
@@ -169,12 +170,11 @@
             color: var(--surface-white);
         }
 
-        /* Section 1 - Navbar */
+        /* ─── Navbar ──────────────────────────────────────────────────── */
         .navbar {
-            position: fixed;
+            position: sticky;
             top: 0;
-            left: 0;
-            right: 0;
+            width: 100%;
             z-index: 1000;
             background: rgba(250, 248, 242, 0.85);
             backdrop-filter: blur(20px);
@@ -183,6 +183,8 @@
         }
 
         .nav-container {
+            width: 100%;
+            padding-inline: clamp(24px, 6vw, 100px);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -294,16 +296,21 @@
             cursor: pointer;
         }
 
-        /* Section 2 - Hero */
+        /* ─── Hero ────────────────────────────────────────────────────── */
+        /* Force true viewport width, escape any parent constraints */
         .hero {
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
             padding-top: 160px;
             padding-bottom: 120px;
+            padding-left: clamp(24px, 6vw, 120px);
+            padding-right: clamp(24px, 6vw, 120px);
             background: radial-gradient(circle at center, #F5ECE0 0%, var(--bg-ivory) 70%);
-            text-align: center;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             justify-content: center;
+            text-align: center;
         }
 
         @media (max-width: 767px) {
@@ -357,7 +364,7 @@
             flex-direction: column;
             justify-content: center;
             gap: 16px;
-            margin-bottom: 48px;
+            margin-bottom: 20px;
             align-items: center;
         }
 
@@ -372,6 +379,13 @@
             fill: none;
             stroke: currentColor;
             stroke-width: 2;
+        }
+
+        /* Caption below CTAs */
+        .hero-caption {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 48px;
         }
 
         .trust-strip {
@@ -440,8 +454,64 @@
             100% { transform: scaleY(1); }
         }
 
-        /* Section 3 - Emotional Proof */
+        /* ─── Stats Row ───────────────────────────────────────────────── */
+        .stats-row {
+            width: 100%;
+            padding: 56px 0;
+            background: var(--text-charcoal);
+        }
+
+        .stats-inner {
+            width: 100%;
+            padding-inline: clamp(24px, 6vw, 120px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        @media (min-width: 768px) {
+            .stats-inner {
+                flex-direction: row;
+                justify-content: space-around;
+            }
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-family: var(--font-display);
+            font-size: clamp(48px, 6vw, 72px);
+            font-weight: 300;
+            color: var(--accent-gold);
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: rgba(250, 248, 242, 0.55);
+            letter-spacing: 0.04em;
+        }
+
+        .stat-divider {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .stat-divider {
+                display: block;
+                width: 1px;
+                height: 60px;
+                background: rgba(250, 248, 242, 0.12);
+            }
+        }
+
+        /* ─── Emotional Proof ─────────────────────────────────────────── */
         .emotional-proof {
+            width: 100%;
             background-color: var(--bg-blush);
             padding: 64px 0;
             text-align: center;
@@ -491,8 +561,9 @@
             color: var(--text-light);
         }
 
-        /* Section 4 - How It Works */
+        /* ─── How It Works ────────────────────────────────────────────── */
         .how-it-works {
+            width: 100%;
             padding: 120px 0;
         }
 
@@ -570,8 +641,9 @@
             z-index: 1;
         }
 
-        /* Section 5 - Features */
+        /* ─── Features ────────────────────────────────────────────────── */
         .features {
+            width: 100%;
             padding: 80px 0;
         }
 
@@ -603,7 +675,7 @@
 
         .feature-text p {
             color: var(--text-muted);
-            font-size: 18px;
+            font-size: 16px;
         }
 
         .feature-visual {
@@ -623,7 +695,7 @@
                 height: 400px;
             }
         }
-        
+
         .feature-row:nth-child(even) .feature-visual {
             background-color: var(--bg-lavender);
         }
@@ -644,7 +716,7 @@
             max-width: 320px;
             position: relative;
         }
-        
+
         .mockup-line {
             height: 8px;
             border-radius: 4px;
@@ -655,7 +727,7 @@
         .mockup-line.short { width: 40%; }
         .mockup-line.medium { width: 70%; }
         .mockup-line.long { width: 100%; }
-        
+
         .mockup-circle {
             width: 48px;
             height: 48px;
@@ -664,8 +736,9 @@
             margin-bottom: 16px;
         }
 
-        /* Section 6 - Testimonials */
+        /* ─── Testimonials ────────────────────────────────────────────── */
         .testimonials {
+            width: 100%;
             background-color: var(--text-charcoal);
             color: var(--bg-ivory);
             padding: 120px 0;
@@ -738,8 +811,9 @@
             color: rgba(250, 248, 242, 0.8);
         }
 
-        /* Section 7 - Trust & Privacy */
+        /* ─── Trust & Privacy ─────────────────────────────────────────── */
         .trust-privacy {
+            width: 100%;
             padding: 120px 0;
             text-align: center;
         }
@@ -792,8 +866,9 @@
             margin: 0 auto;
         }
 
-        /* Section 8 - Pricing */
+        /* ─── Pricing ─────────────────────────────────────────────────── */
         .pricing {
+            width: 100%;
             padding: 120px 0;
             background-color: var(--bg-blush);
         }
@@ -897,8 +972,9 @@
             width: 100%;
         }
 
-        /* Section 9 - Final CTA */
+        /* ─── Final CTA ───────────────────────────────────────────────── */
         .final-cta {
+            width: 100%;
             padding: 120px 0;
             text-align: center;
             background: radial-gradient(circle at center, #F0DDD0 0%, var(--bg-ivory) 100%);
@@ -920,8 +996,9 @@
             margin-bottom: 40px;
         }
 
-        /* Section 10 - Footer */
+        /* ─── Footer ──────────────────────────────────────────────────── */
         .footer {
+            width: 100%;
             background-color: var(--text-charcoal);
             color: rgba(250, 248, 242, 0.6);
             padding: 80px 0 40px;
@@ -1018,13 +1095,26 @@
             display: flex;
             gap: 24px;
         }
+
+        /* ─── Brand mark (navbar logo accent) ────────────────────────── */
+        .brand-mark {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            margin-right: 6px;
+            vertical-align: middle;
+        }
     </style>
 </head>
 <body>
     <!-- Section 1: Navbar -->
     <header class="navbar">
-        <div class="container nav-container">
-            <a href="#" class="logo" aria-label="Voicra Home">Voicra</a>
+        <div class="nav-container">
+            <a href="#" class="logo" aria-label="Voicra Home">
+                <span class="brand-mark" aria-hidden="true"></span>Voicra
+            </a>
             <nav class="nav-links" aria-label="Main Navigation">
                 <a href="#how-it-works">How It Works</a>
                 <a href="#features">Features</a>
@@ -1059,46 +1149,66 @@
     <!-- Section 2: Hero -->
     <main>
         <section class="hero reveal">
-            <div class="container">
-                <div class="hero-eyebrow">AI Ancestor Preservation</div>
-                <h1>Their Voice Lives On. <span>Forever.</span></h1>
-                <p class="hero-sub">Upload a voice recording of your loved one. Voicra builds their AI persona — so your family can speak with them, hear their stories, and keep their memory alive across generations.</p>
-                
-                <div class="hero-ctas">
-                    <a href="#cta" class="btn btn-primary">Start Preserving — It's Free</a>
-                    <a href="#how-it-works" class="btn btn-ghost">
-                        <svg width="20" height="20" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        Watch How It Works
-                    </a>
-                </div>
+            <div class="hero-eyebrow">A MEMORIAL, NOT A CHATBOT</div>
+            <h1>Their Voice Lives On. <span>Forever.</span></h1>
+            <p class="hero-sub">Upload 30 seconds of audio. We rebuild their voice, their words, their warmth.</p>
 
-                <div class="trust-strip">
-                    <div class="trust-item">
-                        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
-                        <span>End-to-end encrypted</span>
-                    </div>
-                    <span class="trust-dot">·</span>
-                    <div class="trust-item">Used by diaspora families in 14 countries</div>
-                    <span class="trust-dot">·</span>
-                    <div class="trust-item">No data sold, ever</div>
-                </div>
+            <div class="hero-ctas">
+                <a href="#cta" class="btn btn-primary">Start Preserving — It's Free</a>
+                <a href="#how-it-works" class="btn btn-ghost">
+                    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    Watch How It Works
+                </a>
+            </div>
 
-                <div class="waveform" aria-hidden="true">
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
+            <p class="hero-caption">No card. No upload needed to explore.</p>
+
+            <div class="trust-strip">
+                <div class="trust-item">
+                    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+                    <span>End-to-end encrypted</span>
                 </div>
+                <span class="trust-dot">·</span>
+                <div class="trust-item">14 countries</div>
+                <span class="trust-dot">·</span>
+                <div class="trust-item">No data sold, ever</div>
+            </div>
+
+            <div class="waveform" aria-hidden="true">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
             </div>
         </section>
 
+        <!-- Stats Row -->
+        <div class="stats-row" aria-label="Key statistics">
+            <div class="stats-inner">
+                <div class="stat-item">
+                    <div class="stat-number">30<span style="font-size:0.5em; color: var(--accent-gold);">sec</span></div>
+                    <div class="stat-label">of audio is enough</div>
+                </div>
+                <div class="stat-divider" aria-hidden="true"></div>
+                <div class="stat-item">
+                    <div class="stat-number">5<span style="font-size:0.5em; color: var(--accent-gold);">min</span></div>
+                    <div class="stat-label">to your first conversation</div>
+                </div>
+                <div class="stat-divider" aria-hidden="true"></div>
+                <div class="stat-item">
+                    <div class="stat-number">0<span style="font-size:0.5em; color: var(--accent-gold);">ads</span></div>
+                    <div class="stat-label">ever. No exceptions.</div>
+                </div>
+            </div>
+        </div>
+
         <!-- Section 3: Emotional Proof Strip -->
-        <section class="emotional-proof" aria-label="Testimonials">
-            <div class="container">
+        <section class="emotional-proof" aria-label="Family voices">
+            <div class="section-inner">
                 <div class="quote-container" id="quoteContainer">
                     <div class="quote active">
-                        <p>"My father passed in 2021. Last week, my daughter asked him a question and heard him laugh."</p>
+                        <p>"My father passed in 2021. Last week, my daughter heard him laugh."</p>
                         <div class="quote-author">Sara M., London</div>
                     </div>
                     <div class="quote">
@@ -1106,7 +1216,7 @@
                         <div class="quote-author">Ahmed K., Toronto</div>
                     </div>
                     <div class="quote">
-                        <p>"My grandfather never met my children. Now they know his stories, in his own words."</p>
+                        <p>"My grandfather never met my children. Now they know his stories."</p>
                         <div class="quote-author">Priya S., New York</div>
                     </div>
                 </div>
@@ -1115,12 +1225,12 @@
 
         <!-- Section 4: How It Works -->
         <section id="how-it-works" class="how-it-works" aria-labelledby="how-it-works-title">
-            <div class="container">
+            <div class="section-inner">
                 <div class="section-header reveal">
-                    <div class="section-eyebrow">Simple. Respectful. Permanent.</div>
-                    <h2 id="how-it-works-title" class="section-title">Three steps to preserve a legacy</h2>
+                    <div class="section-eyebrow">Upload. Preserve. Connect.</div>
+                    <h2 id="how-it-works-title" class="section-title">Three Steps. One Lifetime.</h2>
                 </div>
-                
+
                 <div class="steps-grid">
                     <article class="step-card reveal" style="transition-delay: 0.1s;">
                         <div class="step-number" aria-hidden="true">1</div>
@@ -1128,9 +1238,9 @@
                             <path d="M32 16v32M16 32h32"/>
                         </svg>
                         <h3>Upload Their Voice</h3>
-                        <p>Any recording, WhatsApp audio, phone call, or old video.</p>
+                        <p>WhatsApp audio, phone call, old video. Any recording works.</p>
                     </article>
-                    
+
                     <article class="step-card reveal" style="transition-delay: 0.2s;">
                         <div class="step-number" aria-hidden="true">2</div>
                         <svg class="step-icon" viewBox="0 0 64 64" fill="none" stroke="var(--accent-gold)" stroke-width="2" aria-hidden="true">
@@ -1138,9 +1248,9 @@
                             <path d="M32 16v-8M32 56v-8M16 32h-8M56 32h-8M20.6 20.6l-5.6-5.6M49 49l-5.6-5.6M49 15l-5.6 5.6M20.6 43.4l-5.6 5.6"/>
                         </svg>
                         <h3>Voicra Learns Them</h3>
-                        <p>AI trains on their speech patterns, vocabulary, tone, and cadence.</p>
+                        <p>Their accent, tone, cadence. Rebuilt — not approximated.</p>
                     </article>
-                    
+
                     <article class="step-card reveal" style="transition-delay: 0.3s;">
                         <div class="step-number" aria-hidden="true">3</div>
                         <svg class="step-icon" viewBox="0 0 64 64" fill="none" stroke="var(--accent-gold)" stroke-width="2" aria-hidden="true">
@@ -1148,7 +1258,7 @@
                             <circle cx="32" cy="24" r="8"/>
                         </svg>
                         <h3>Your Family Connects</h3>
-                        <p>Through text conversations and voice responses in real time.</p>
+                        <p>Text and voice responses. Live, in their language.</p>
                     </article>
                 </div>
             </div>
@@ -1156,7 +1266,7 @@
 
         <!-- Section 5: Features -->
         <section id="features" class="features" aria-label="Platform Features">
-            <div class="container">
+            <div class="section-inner">
                 <article class="feature-row reveal">
                     <div class="feature-visual" aria-hidden="true">
                         <div class="mockup-ui">
@@ -1171,15 +1281,15 @@
                         </div>
                     </div>
                     <div class="feature-text">
-                        <h3>Voice Fidelity Engine</h3>
-                        <p>Powered by advanced synthesis that preserves accent, tone, and emotion. It's not just speech—it sounds exactly like them.</p>
+                        <h3>Upload Once. Hear Them Always.</h3>
+                        <p><strong>Accent, tone, emotion — preserved exactly.</strong> It doesn't sound like AI. It sounds like them.</p>
                     </div>
                 </article>
 
                 <article class="feature-row reveal">
                     <div class="feature-text">
-                        <h3>Memory Capsules</h3>
-                        <p>Store specific stories, phrases, and blessings your loved one always said. Ensure their most precious memories are never lost to time.</p>
+                        <h3>Seal Their Stories. Forever.</h3>
+                        <p><strong>Specific phrases, blessings, family jokes — locked in.</strong> Never lost to time.</p>
                     </div>
                     <div class="feature-visual" aria-hidden="true">
                          <div class="mockup-ui" style="display:flex; gap:16px;">
@@ -1207,15 +1317,15 @@
                         </div>
                     </div>
                     <div class="feature-text">
-                        <h3>Multi-Language Support</h3>
-                        <p>Fully supports Arabic, Urdu, Punjabi, English, and more. Their persona speaks in the mother tongue they always used.</p>
+                        <h3>Speak Any Language. Hear Theirs.</h3>
+                        <p><strong>Arabic, Urdu, Punjabi, English.</strong> Their mother tongue, not a translation.</p>
                     </div>
                 </article>
 
                 <article class="feature-row reveal">
                     <div class="feature-text">
-                        <h3>Privacy-First Architecture</h3>
-                        <p>Your data is yours. AES-256 encrypted, securely stored, and absolutely never used to train generalized models. Total peace of mind.</p>
+                        <h3>Your Data Stays Yours. Always.</h3>
+                        <p><strong>AES-256 encrypted. Never sold. Never used to train other models.</strong></p>
                     </div>
                     <div class="feature-visual" aria-hidden="true">
                         <div class="mockup-ui" style="text-align:center; padding-top:40px; padding-bottom:40px;">
@@ -1229,11 +1339,11 @@
 
         <!-- Section 6: Testimonials -->
         <section class="testimonials" aria-labelledby="testimonials-title">
-            <div class="container">
+            <div class="section-inner">
                 <div class="section-header reveal">
-                    <h2 id="testimonials-title" class="section-title">Families across the diaspora trust Voicra</h2>
+                    <h2 id="testimonials-title" class="section-title">Diaspora families trust Voicra.</h2>
                 </div>
-                
+
                 <div class="test-grid">
                     <article class="test-card reveal" style="transition-delay: 0.1s;">
                         <div class="stars" aria-label="5 out of 5 stars">
@@ -1243,7 +1353,7 @@
                             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                         </div>
-                        <p class="test-quote">"Hearing my mother say my name again brought me to tears. The cadence, the little pauses—it's incredibly comforting."</p>
+                        <p class="test-quote">"Hearing my mother say my name again brought me to tears."</p>
                         <div class="test-author">
                             <div class="test-avatar" aria-hidden="true"></div>
                             <div class="test-name">Fatima R., Dubai</div>
@@ -1258,7 +1368,7 @@
                             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                         </div>
-                        <p class="test-quote">"I was skeptical, but the privacy policy reassured me. Now I can ask my grandfather for advice just like I used to."</p>
+                        <p class="test-quote">"I can ask my grandfather for advice, just like I used to."</p>
                         <div class="test-author">
                             <div class="test-avatar" aria-hidden="true"></div>
                             <div class="test-name">Omar K., Chicago</div>
@@ -1273,7 +1383,7 @@
                             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                         </div>
-                        <p class="test-quote">"The Urdu pronunciation is flawless. It feels like a genuine connection to my heritage and to the father I loved."</p>
+                        <p class="test-quote">"The Urdu pronunciation is flawless. It feels like him."</p>
                         <div class="test-author">
                             <div class="test-avatar" aria-hidden="true"></div>
                             <div class="test-name">Zainab H., Manchester</div>
@@ -1285,42 +1395,46 @@
 
         <!-- Section 7: Trust & Privacy -->
         <section class="trust-privacy" aria-label="Trust and Privacy">
-            <div class="container">
+            <div class="section-inner">
                 <div class="trust-grid reveal">
                     <article class="trust-card">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         <h4>End-to-End Encryption</h4>
-                        <p>Voice data is encrypted in transit and at rest. Only you and authorized family members have access.</p>
+                        <p>Only you and your family have access. No exceptions.</p>
                     </article>
-                    
+
                     <article class="trust-card">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9z"/><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/></svg>
-                        <h4>Ethical AI Practices</h4>
-                        <p>We require proof of kinship or consent. Our AI is built specifically for preservation, not generation.</p>
+                        <h4>Ethical by Design</h4>
+                        <p>Kinship or consent required. Built for preservation only.</p>
                     </article>
-                    
+
                     <article class="trust-card">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                         <h4>No Data Monetization</h4>
-                        <p>Your family's voices are sacred. We never sell data, and we never use your recordings to train public models.</p>
+                        <p>Your recordings never train public models. Ever.</p>
                     </article>
                 </div>
-                <p class="trust-footer reveal">Built with respect for grief. Reviewed by cultural sensitivity consultants from South Asian and Arab communities.</p>
+                <p class="trust-footer reveal">Built with respect for grief. Reviewed by South Asian and Arab cultural consultants.</p>
             </div>
         </section>
 
         <!-- Section 8: Pricing -->
         <section id="pricing" class="pricing" aria-label="Pricing Plans">
-            <div class="container">
+            <div class="section-inner">
+                <div class="section-header reveal">
+                    <div class="section-eyebrow">Simple. Transparent. Permanent.</div>
+                    <h2 class="section-title">Choose Your Legacy.</h2>
+                </div>
                 <div class="pricing-grid">
                     <article class="price-card reveal" style="transition-delay: 0.1s;">
                         <h3 class="plan-name">Memory Keeper</h3>
                         <div class="plan-price">Free<span>/month</span></div>
                         <ul class="plan-features">
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>1 Voice Profile</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>30 Conversations / month</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Basic Voice Fidelity</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Standard Encryption</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>1 voice profile</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>30 conversations</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Basic fidelity</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Standard encryption</li>
                         </ul>
                         <a href="#cta" class="btn btn-outline">Start Free</a>
                     </article>
@@ -1330,10 +1444,10 @@
                         <h3 class="plan-name">Legacy</h3>
                         <div class="plan-price">PKR 1,500<span>/month</span></div>
                         <ul class="plan-features">
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>3 Voice Profiles</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Unlimited Conversations</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>High Fidelity Engine</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Memory Capsules</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>3 voice profiles</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Unlimited conversations</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>High fidelity engine</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Memory capsules</li>
                         </ul>
                         <a href="#cta" class="btn btn-primary">Choose Legacy</a>
                     </article>
@@ -1342,10 +1456,10 @@
                         <h3 class="plan-name">Eternal</h3>
                         <div class="plan-price">PKR 3,500<span>/month</span></div>
                         <ul class="plan-features">
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>10 Voice Profiles</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Unlimited Conversations</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Family Sharing</li>
-                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>API Access</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>10 voice profiles</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Unlimited conversations</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Family sharing</li>
+                            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>API access</li>
                         </ul>
                         <a href="#cta" class="btn btn-outline">Choose Eternal</a>
                     </article>
@@ -1355,9 +1469,9 @@
 
         <!-- Section 9: Final CTA -->
         <section id="cta" class="final-cta" aria-label="Call to Action">
-            <div class="container reveal">
+            <div class="section-inner reveal">
                 <h2>Some voices are too precious to lose.</h2>
-                <p>Start for free. No credit card. No commitment. Just a voice, and the love it carries.</p>
+                <p>Free forever. No credit card. Start in five minutes.</p>
                 <a href="#cta" class="btn btn-primary">Start Preserving</a>
             </div>
         </section>
@@ -1401,7 +1515,7 @@
         function toggleMenu() {
             const menu = document.getElementById('mobileMenu');
             const isOpen = menu.classList.contains('active');
-            
+
             if (isOpen) {
                 menu.classList.remove('active');
                 document.body.style.overflow = '';
@@ -1427,7 +1541,7 @@
         // Scroll Reveal Animation
         document.addEventListener('DOMContentLoaded', () => {
             const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            
+
             if (!prefersReducedMotion) {
                 const observerOptions = {
                     root: null,
@@ -1447,7 +1561,6 @@
                 const revealElements = document.querySelectorAll('.reveal');
                 revealElements.forEach(el => observer.observe(el));
             } else {
-                // If reduced motion is preferred, ensure elements are visible
                 document.querySelectorAll('.reveal').forEach(el => el.classList.add('active'));
             }
         });

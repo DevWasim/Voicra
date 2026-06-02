@@ -17,8 +17,7 @@
 
     <style>
         :root {
-            --site-max: 1280px;
-            --site-pad: clamp(24px, 5.5vw, 96px);
+            --site-pad: clamp(24px, 6vw, 120px);
             --bg-deep: #0b0b1a;
             --bg-night: #14142b;
             --bg-panel: #1c1c3a;
@@ -40,7 +39,7 @@
             --ease: cubic-bezier(.4, 0, .2, 1);
             --ease-out: cubic-bezier(.16, 1, .3, 1);
 
-            --tap: 44px; /* min touch target */
+            --tap: 44px;
         }
 
         * { box-sizing: border-box; }
@@ -70,6 +69,7 @@
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
             text-rendering: optimizeLegibility;
+            width: 100%;
         }
 
         .serif { font-family: 'Fraunces', Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
@@ -77,7 +77,6 @@
         a { color: inherit; text-decoration: none; }
         button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
 
-        /* Skip link — keyboard a11y */
         .skip-link {
             position: absolute; top: -100px; left: 16px; z-index: 200;
             padding: 12px 20px; border-radius: 12px;
@@ -86,7 +85,6 @@
         }
         .skip-link:focus { top: 12px; }
 
-        /* Scroll progress */
         .scroll-progress {
             position: fixed; top: 0; left: 0; height: 2px; width: 0;
             background: linear-gradient(90deg, var(--amber), var(--rose));
@@ -94,8 +92,10 @@
             pointer-events: none;
         }
 
-        .site-container { max-width: var(--site-max); margin: 0 auto; padding-inline: var(--site-pad); width: 100%; box-sizing: border-box; }
+        /* Full-bleed container — padding only, no max-width cap */
+        .site-container { width: 100%; padding-inline: var(--site-pad); box-sizing: border-box; }
 
+        /* ========= NAV ========= */
         .nav {
             position: sticky; top: 0; z-index: 50; width: 100%;
             backdrop-filter: blur(16px) saturate(140%);
@@ -139,7 +139,6 @@
         .lang-opt.active { color: var(--amber-bright); }
         .lang-sep { color: var(--text-dim); }
 
-        /* Hamburger button — only mobile */
         .nav-burger {
             display: inline-flex; align-items: center; justify-content: center;
             width: var(--tap); height: var(--tap); border-radius: 12px;
@@ -150,7 +149,6 @@
         .nav-burger svg { transition: transform .35s var(--ease-out); }
         .nav-burger[aria-expanded="true"] svg { transform: rotate(90deg); }
 
-        /* Mobile drawer */
         .mobile-drawer {
             position: fixed; top: 0; right: 0; bottom: 0;
             width: min(360px, 88vw);
@@ -226,8 +224,16 @@
         .btn .arrow { transition: transform .25s var(--ease-out); }
         .btn:hover .arrow { transform: translateX(3px); }
 
-        /* ========= HERO ========= */
-        .hero { position: relative; padding: 88px 0 80px; overflow: hidden; width: 100%; }
+        /* ========= HERO — full viewport-width breakout ========= */
+        .hero {
+            position: relative;
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
+            padding-top: 88px;
+            padding-bottom: 80px;
+            padding-inline: clamp(24px, 6vw, 120px);
+            overflow: hidden;
+        }
         @media (max-width: 720px) { .hero { padding-top: 56px; padding-bottom: 64px; } }
         .hero::before {
             content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -241,7 +247,8 @@
             animation: twinkle 4s ease-in-out infinite; }
         @keyframes twinkle { 0%,100%{opacity:.2;transform:scale(1)} 50%{opacity:1;transform:scale(1.4)} }
 
-        .hero-grid { display: grid; gap: 48px; align-items: center; position: relative; z-index: 1; }
+        /* Hero two-column grid — 1fr 1fr, fills full width */
+        .hero-grid { display: grid; gap: 48px; align-items: center; position: relative; z-index: 1; width: 100%; }
         @media (min-width: 960px) { .hero-grid { grid-template-columns: 1fr 1fr; gap: clamp(40px, 5vw, 80px); } }
 
         .eyebrow { display: inline-flex; align-items: center; gap: 8px;
@@ -253,7 +260,6 @@
             box-shadow: 0 0 8px var(--amber); animation: pulse 2.4s infinite; }
         @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
 
-        /* Hero title with staggered word reveal */
         h1.hero-title { font-family: 'Fraunces', serif; font-weight: 400;
             font-size: clamp(2.2rem, 5.4vw, 4.4rem); line-height: 1.05; letter-spacing: -0.025em;
             margin: 22px 0 20px; }
@@ -285,7 +291,7 @@
         .hero-meta strong { display: block; font-family: 'Fraunces', serif;
             font-size: 1.5rem; color: var(--text); margin-bottom: 4px; font-weight: 600; line-height: 1; }
 
-        /* Hero visual — chat preview */
+        /* Hero visual — chat card aligns right within its column */
         .hero-visual { position: relative; min-height: 460px;
             opacity: 0; animation: rise-word 1.1s var(--ease-out) .4s forwards; }
         @media (max-width: 720px) { .hero-visual { min-height: 0; margin-top: 8px; } }
@@ -371,9 +377,10 @@
         .trust-sep { color: var(--text-dim); opacity: 0.5; }
         @media (max-width: 720px) { .trust-sep { display: none; } }
 
-        /* ========= SECTION ========= */
+        /* ========= SECTIONS ========= */
         section.s { padding: 100px 0; position: relative; width: 100%; }
         @media (max-width: 720px) { section.s { padding: 72px 0; } }
+        .steps-section { background: linear-gradient(180deg, transparent, rgba(28, 28, 58, 0.4), transparent); width: 100%; }
         .section-head { text-align: center; max-width: 720px; margin: 0 auto 56px; }
         .section-eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px;
             font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase;
@@ -412,7 +419,6 @@
             position: relative; z-index: 1; }
 
         /* ========= STEPS ========= */
-        .steps-section { background: linear-gradient(180deg, transparent, rgba(28, 28, 58, 0.4), transparent); }
         .steps { display: grid; gap: 22px; counter-reset: step;
             grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
         .step { position: relative; padding: 30px 24px 26px; border-radius: 18px;
@@ -456,8 +462,7 @@
         .case .who .rel { font-size: 0.8rem; color: var(--text-dim); }
 
         /* ========= PROMISE ========= */
-        .promise-grid { display: grid; gap: 20px; align-items: stretch;
-            grid-template-columns: 1fr; }
+        .promise-grid { display: grid; gap: 20px; align-items: stretch; grid-template-columns: 1fr; }
         @media (min-width: 800px) { .promise-grid { grid-template-columns: repeat(3, 1fr); } }
         .promise-card { padding: 34px 30px; border-radius: 22px; position: relative;
             background: linear-gradient(180deg, rgba(28, 28, 58, 0.7), rgba(20, 20, 43, 0.5));
@@ -470,11 +475,9 @@
             color: var(--amber-bright); margin-bottom: 22px; }
         .promise-card h3 { font-family: 'Fraunces', serif; font-weight: 500;
             font-size: 1.3rem; margin: 0 0 12px; letter-spacing: -0.01em; }
-        .promise-card p { color: var(--text-muted); font-size: 0.97rem;
-            line-height: 1.7; margin: 0; }
+        .promise-card p { color: var(--text-muted); font-size: 0.97rem; line-height: 1.7; margin: 0; }
 
-        .promise-stats { display: grid; gap: 14px; margin-top: 28px;
-            grid-template-columns: 1fr; }
+        .promise-stats { display: grid; gap: 14px; margin-top: 28px; grid-template-columns: 1fr; }
         @media (min-width: 720px) { .promise-stats { grid-template-columns: repeat(3, 1fr); } }
         .stat-tile { padding: 24px 26px; border-radius: 16px;
             background: linear-gradient(135deg, rgba(214, 164, 114, 0.08), rgba(75, 79, 140, 0.06));
@@ -502,39 +505,82 @@
         .ethics-points { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             margin: 0; padding: 0; list-style: none; }
         .ethics-points li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text); }
-        .ethics-points li::before { content: "✓"; color: var(--amber-bright); font-weight: 700; }
+        .ethics-points li::before { content: "✓"; color: var(--amber-bright); font-weight        /* ========= PRICING ========= */
+        .pricing-section-head { text-align: center; margin-bottom: 10px; }
+        .pricing-section-head h2 { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; margin-bottom: 10px; font-family: 'Inter', sans-serif; }
+        .pricing-section-sub { font-size: 16px; color: rgba(255,255,255,0.4); text-align: center; margin-bottom: 36px; }
+        .billing-toggle-wrapper { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 40px; position: relative; }
+        .billing-toggle { display: flex; background: rgba(255,255,255,0.06); border-radius: 100px; padding: 4px; position: relative; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); margin: 0; }
+        .billing-toggle-btn { padding: 8px 20px; font-size: 14px; color: rgba(255,255,255,0.5); border-radius: 100px; transition: all 0.25s ease; position: relative; z-index: 1; font-weight: 500; border: none; background: transparent; cursor: pointer; }
+        .billing-toggle-btn.active { color: #0D1117; font-weight: 600; }
+        .billing-indicator { position: absolute; top: 4px; bottom: 4px; width: calc(50% - 4px); background: #C9A96E; border-radius: 100px; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 0; }
+        [data-billing="annual"] .billing-indicator { transform: translateX(100%); }
+        .savings-pill { background: rgba(52,199,89,0.12); border: 1px solid rgba(52,199,89,0.25); border-radius: 100px; padding: 2px 10px; font-size: 11px; font-weight: 600; color: #34C759; letter-spacing: 0.04em; transition: opacity 0.2s ease; }
+        [data-billing="monthly"] .savings-pill { opacity: 0; pointer-events: none; }
+        
+        .pricing-meta { text-align: center; color: rgba(255,255,255,0.4); font-size: 13px; margin-top: -24px; margin-bottom: 40px; }
+        [data-billing="annual"] .pricing-meta-monthly { display: none; }
+        [data-billing="monthly"] .pricing-meta-annual { display: none; }
 
-        /* ========= PRICING ========= */
-        .pricing-meta { text-align: center; color: var(--text-dim); font-size: 0.85rem;
-            letter-spacing: 0.06em; margin-top: -32px; margin-bottom: 36px; }
-        .price-grid { display: grid; gap: 22px;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 12px; }
-        .price-card { position: relative; padding: 36px 28px; border-radius: 22px;
-            background: linear-gradient(180deg, rgba(28, 28, 58, 0.7), rgba(20, 20, 43, 0.4));
-            border: 1px solid var(--line); transition: transform .3s var(--ease-out), border-color .3s, box-shadow .35s;
-            display: flex; flex-direction: column; }
-        .price-card.featured { border-color: rgba(214, 164, 114, 0.5);
-            background: linear-gradient(180deg, rgba(214, 164, 114, 0.08), rgba(20, 20, 43, 0.6));
-            box-shadow: 0 24px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(214, 164, 114, 0.15);
-            transform: translateY(-4px); }
-        .price-card:hover { transform: translateY(-6px); border-color: var(--amber); }
-        .price-card.featured:hover { transform: translateY(-10px); }
-        .price-tag { position: absolute; top: -12px; right: 24px; padding: 4px 12px;
-            background: var(--amber); color: #1a1a2e; font-size: 0.74rem; font-weight: 700;
-            letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px;
-            box-shadow: 0 4px 12px rgba(214,164,114,.4); }
-        .price-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 1.4rem; margin: 0 0 8px; }
-        .price-card .desc { color: var(--text-dim); font-size: 0.88rem; min-height: 40px; margin-bottom: 18px; }
-        .price-card .amt { font-family: 'Fraunces', serif; font-size: 2.4rem; font-weight: 500;
-            color: var(--text); line-height: 1; }
-        .price-card .amt small { font-size: 0.9rem; color: var(--text-muted); font-weight: 400;
-            font-family: 'Inter', sans-serif; margin-left: 4px; }
-        .price-card ul { list-style: none; padding: 0; margin: 22px 0; flex: 1; }
-        .price-card li { padding: 9px 0; font-size: 0.92rem; color: var(--text-muted);
-            border-bottom: 1px dashed var(--line); display: flex; align-items: flex-start; gap: 10px; }
-        .price-card li:last-child { border-bottom: none; }
-        .price-card li::before { content: "✓"; color: var(--amber-bright); font-weight: 700; flex-shrink: 0; line-height: 1.5; }
-        .price-cta-hint { text-align: center; margin-top: 12px; font-size: 0.78rem; color: var(--text-dim); }
+        .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1100px; margin: 0 auto; }
+        .price-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 22px; padding: 32px 28px; display: flex; flex-direction: column; position: relative; transition: border-color 0.25s ease; }
+        .price-card:hover { border-color: rgba(255,255,255,0.18); }
+        .price-card.featured { background: rgba(201,169,110,0.06); border: 2px solid rgba(201,169,110,0.45); transform: translateY(-8px); }
+        .price-card.featured:hover { border-color: #C9A96E; }
+        .price-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #C9A96E; color: #0D1117; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 14px; border-radius: 100px; white-space: nowrap; }
+        
+        .price-card h3 { font-size: 13px; font-weight: 600; letter-spacing: 0.10em; text-transform: uppercase; color: rgba(255,255,255,0.45); margin: 0 0 8px; font-family: 'Inter', sans-serif; }
+        .price-card .desc { font-size: 15px; color: rgba(255,255,255,0.65); font-style: italic; margin-bottom: 20px; line-height: 1.4; }
+        .price-card .amt { font-size: 48px; font-weight: 700; letter-spacing: -0.04em; color: #FFFFFF; line-height: 1; font-family: 'Inter', sans-serif; }
+        .price-card .amt small { font-size: 15px; font-weight: 400; color: rgba(255,255,255,0.4); margin-left: 4px; }
+        .price-card .billed-yearly { font-size: 11px; color: rgba(255,255,255,0.3); display: block; margin-top: 6px; }
+        .price-card .save-yearly { font-size: 12px; color: #34C759; font-weight: 500; margin-top: 4px; }
+        [data-billing="monthly"] .billed-yearly, [data-billing="monthly"] .save-yearly { display: none; }
+        [data-billing="annual"] .billed-yearly, [data-billing="annual"] .save-yearly { display: block; }
+        
+        .price-card hr { border: none; border-top: 1px solid rgba(255,255,255,0.07); margin: 24px 0 20px; }
+        .price-card ul { list-style: none; padding: 0; margin: 0; flex: 1; }
+        .price-card li { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; font-size: 14px; color: rgba(255,255,255,0.75); line-height: 1.4; }
+        .price-card li svg { color: #C9A96E; flex-shrink: 0; margin-top: 2px; width: 14px; height: 14px; }
+        .price-card li .highlight-text { color: #FFFFFF; font-weight: 500; }
+        .price-card li .highlight-arrow { color: #C9A96E; font-size: 12px; }
+        
+        .price-card-foot { margin-top: auto; padding-top: 24px; }
+        .btn-ghost-pricing { width: 100%; background: transparent; border: 1px solid rgba(255,255,255,0.18); border-radius: 100px; padding: 14px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.75); cursor: pointer; transition: all 0.2s ease; display: inline-flex; justify-content: center; align-items: center; }
+        .btn-ghost-pricing:hover { border-color: rgba(201,169,110,0.4); color: #C9A96E; }
+        .btn-ghost-pricing.legacy-btn { border-color: rgba(255,255,255,0.25); color: #FFFFFF; }
+        .btn-ghost-pricing.legacy-btn:hover { border-color: rgba(201,169,110,0.4); color: #C9A96E; }
+        .btn-solid-pricing { width: 100%; background: #C9A96E; border: none; border-radius: 100px; padding: 14px; font-size: 15px; font-weight: 600; color: #0D1117; cursor: pointer; box-shadow: 0 6px 28px rgba(201,169,110,0.35); transition: all 0.25s ease; display: inline-flex; justify-content: center; align-items: center; }
+        .btn-solid-pricing:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 10px 36px rgba(201,169,110,0.45); }
+        .price-cta-hint { font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; margin-top: 10px; margin-bottom: 0; }
+        
+        .micro-testimonial { display: flex; align-items: center; justify-content: center; margin-top: 12px; }
+        .micro-testimonial .av { width: 22px; height: 22px; background: rgba(201,169,110,0.2); border-radius: 50%; font-size: 10px; font-weight: 600; color: #C9A96E; display: inline-flex; align-items: center; justify-content: center; margin-right: 6px; flex-shrink: 0; }
+        .micro-testimonial .text { font-size: 12px; color: rgba(255,255,255,0.4); font-style: italic; }
+
+        .lifetime-card { max-width: 460px; margin: 20px auto 0; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 24px 28px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+        .lifetime-left { display: flex; align-items: center; justify-content: center; }
+        .lifetime-icon { color: #C9A96E; width: 32px; height: 32px; }
+        .lifetime-center { flex: 1; min-width: 200px; }
+        .lifetime-center h4 { font-size: 16px; font-weight: 600; color: #FFFFFF; margin: 0; font-family: 'Inter', sans-serif; }
+        .lifetime-center p { font-size: 13px; color: rgba(255,255,255,0.4); margin: 3px 0 0 0; }
+        .lifetime-right { display: flex; align-items: center; gap: 16px; }
+        .lifetime-price { font-size: 24px; font-weight: 700; color: #C9A96E; white-space: nowrap; font-family: 'Inter', sans-serif; }
+        .btn-compact-pricing { background: transparent; border: 1px solid rgba(201,169,110,0.4); color: #C9A96E; border-radius: 100px; padding: 9px 20px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.2s ease; display: inline-flex; justify-content: center; align-items: center; text-decoration: none; }
+        .btn-compact-pricing:hover { background: rgba(201,169,110,0.1); }
+
+        @media (max-width: 768px) {
+            .price-grid { grid-template-columns: repeat(2, 1fr); }
+            .price-card:last-child { grid-column: 1 / -1; }
+        }
+        @media (max-width: 520px) {
+            .price-grid { grid-template-columns: 1fr; }
+            .price-card:last-child { grid-column: auto; }
+            .lifetime-card { flex-direction: column; text-align: center; gap: 16px; }
+            .lifetime-right { width: 100%; justify-content: space-between; margin-top: 8px; }
+            .savings-pill { font-size: 10px; padding: 2px 6px; }
+        }
+        }
 
         /* ========= FAQ ========= */
         .faq-list { max-width: 760px; margin: 0 auto; }
@@ -547,40 +593,31 @@
         .faq-q::-webkit-details-marker { display: none; }
         .faq-q .plus { color: var(--amber-bright); transition: transform .35s var(--ease-out); flex-shrink: 0; font-size: 1.4rem; line-height: 1; }
         details[open] .plus { transform: rotate(45deg); }
-        .faq-a { padding: 0 0 22px; color: var(--text-muted); font-size: 0.98rem; line-height: 1.7;
-            max-width: 90%; }
-        details[open] .faq-a {
-            animation: faq-in .4s var(--ease-out);
-        }
-        @keyframes faq-in {
-            from { opacity: 0; transform: translateY(-6px); }
-            to { opacity: 1; transform: none; }
-        }
+        .faq-a { padding: 0 0 22px; color: var(--text-muted); font-size: 0.98rem; line-height: 1.7; max-width: 90%; }
+        details[open] .faq-a { animation: faq-in .4s var(--ease-out); }
+        @keyframes faq-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
         .faq-more { text-align: center; margin-top: 36px; color: var(--text-muted); font-size: 0.95rem; }
         .faq-more a { color: var(--amber-bright); border-bottom: 1px solid rgba(232, 184, 134, 0.4);
             padding-bottom: 1px; transition: border-color .2s; }
         .faq-more a:hover { border-color: var(--amber-bright); }
 
         /* ========= CTA ========= */
-        .cta-final { padding: 100px 0; text-align: center; }
+        .cta-final { padding: 100px 0; text-align: center; width: 100%; }
         @media (max-width: 720px) { .cta-final { padding: 72px 0; } }
-        .cta-card { position: relative; padding: 72px 0; border-radius: 28px; width: 100%;
+        .cta-card { position: relative; padding: 72px clamp(24px, 6vw, 120px); border-radius: 28px; width: 100%;
             background: linear-gradient(135deg, #1c1c3a 0%, #2a1d3d 50%, #1a2540 100%);
             border: 1px solid rgba(214, 164, 114, 0.25);
             overflow: hidden;
             box-shadow: 0 40px 100px rgba(0,0,0,0.5); }
-        @media (max-width: 520px) { .cta-card { padding: 56px 0; } }
+        @media (max-width: 520px) { .cta-card { padding: 56px 24px; } }
         .cta-card::before { content: ""; position: absolute; inset: 0;
             background: radial-gradient(ellipse 50% 80% at 50% 0%, rgba(214, 164, 114, 0.25), transparent 70%);
             pointer-events: none; }
         .cta-card h2 { font-family: 'Fraunces', serif; font-weight: 400;
-            font-size: clamp(1.9rem, 4.5vw, 3.4rem); line-height: 1.1; margin: 0 0 16px;
-            position: relative; }
+            font-size: clamp(1.9rem, 4.5vw, 3.4rem); line-height: 1.1; margin: 0 0 16px; position: relative; }
         .cta-card h2 em { font-style: italic; color: var(--amber-bright); }
-        .cta-card p { color: var(--text-muted); font-size: 1.05rem; max-width: 540px; margin: 0 auto 32px;
-            position: relative; }
-        .cta-card .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
-            position: relative; }
+        .cta-card p { color: var(--text-muted); font-size: 1.05rem; max-width: 540px; margin: 0 auto 32px; position: relative; }
+        .cta-card .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; }
         @media (max-width: 480px) { .cta-card .btns .btn { width: 100%; } }
 
         /* ========= FOOTER ========= */
@@ -596,16 +633,13 @@
             display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px;
             font-size: 0.85rem; color: var(--text-dim); }
 
-        /* fade-in on scroll */
         @media (prefers-reduced-motion: no-preference) {
             .fade-up { opacity: 0; transform: translateY(20px); transition: opacity .8s var(--ease-out), transform .8s var(--ease-out); }
             .fade-up.in { opacity: 1; transform: none; }
         }
 
-        /* Lock body when drawer is open */
         body.drawer-open { overflow: hidden; }
 
-        /* sr-only */
         .sr-only {
             position: absolute; width: 1px; height: 1px; padding: 0;
             margin: -1px; overflow: hidden; clip: rect(0,0,0,0);
@@ -649,7 +683,6 @@
                     <a href="{{ route('register') }}" class="btn btn-primary btn-sm hide-xs">{{ __('landing.nav_get_started') }}</a>
                 @endauth
 
-                {{-- Hamburger (mobile only) --}}
                 <button class="nav-burger" id="burger" aria-label="{{ __('landing.nav_menu_open') }}" aria-expanded="false" aria-controls="mobileDrawer">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <line x1="4" y1="7" x2="20" y2="7"/>
@@ -714,7 +747,7 @@
             <span style="top:42%; left:48%; animation-delay:2.4s"></span>
             <span style="top:8%; left:60%; animation-delay:3s"></span>
         </div>
-        <div class="site-container hero-grid">
+        <div class="hero-grid">
             <div>
                 <span class="eyebrow"><span class="dot" aria-hidden="true"></span> {{ __('landing.hero_eyebrow') }}</span>
                 @php
@@ -913,9 +946,7 @@
             </div>
 
             <div class="cases">
-                @php
-                    $glows = ['var(--amber)', 'var(--rose)', 'var(--teal)'];
-                @endphp
+                @php $glows = ['var(--amber)', 'var(--rose)', 'var(--teal)']; @endphp
                 @foreach ([1,2,3] as $i)
                     <article class="case">
                         <span class="case-glow" style="background: {{ $glows[$i-1] }};" aria-hidden="true"></span>
@@ -1003,47 +1034,192 @@
     {{-- ============ PRICING ============ --}}
     <section class="s" id="pricing">
         <div class="site-container">
-            <div class="section-head">
-                <span class="section-eyebrow">{{ __('landing.pricing_eyebrow') }}</span>
-                <h2 class="section-title">{{ __('landing.pricing_title') }}</h2>
-                <p class="section-sub">{{ __('landing.pricing_sub') }}</p>
-            </div>
-            <p class="pricing-meta">{{ __('landing.pricing_billed') }}</p>
+            <div id="pricing-section" data-billing="annual">
+                <div class="pricing-section-head">
+                    <h2>Choose what fits your family.</h2>
+                    <p class="pricing-section-sub">Start free. Upgrade when you're ready.</p>
+                </div>
 
-            <div class="price-grid">
-                <article class="price-card">
-                    <h3>{{ __('landing.plan_free_name') }}</h3>
-                    <p class="desc">{{ __('landing.plan_free_desc') }}</p>
-                    <div class="amt">$0<small>{{ __('landing.per_month') }}</small></div>
-                    <ul>
-                        @foreach ([1,2,3,4] as $i)<li>{{ __('landing.plan_free_li_'.$i) }}</li>@endforeach
-                    </ul>
-                    <a href="{{ route('register') }}" class="btn btn-ghost" style="width:100%;">{{ __('landing.plan_free_cta') }}</a>
-                    <p class="price-cta-hint">{{ __('landing.plan_free_cta_hint') }}</p>
-                </article>
+                <div class="billing-toggle-wrapper">
+                    <div class="billing-toggle" role="group" aria-label="Billing frequency">
+                        <div class="billing-indicator" aria-hidden="true"></div>
+                        <button type="button" class="billing-toggle-btn" data-target-billing="monthly" aria-pressed="false">Monthly</button>
+                        <button type="button" class="billing-toggle-btn active" data-target-billing="annual" aria-pressed="true">Annual</button>
+                    </div>
+                    <span class="savings-pill" aria-hidden="true">Save 30%</span>
+                </div>
 
-                <article class="price-card featured">
-                    <span class="price-tag">{{ __('landing.plan_premium_tag') }}</span>
-                    <h3>{{ __('landing.plan_premium_name') }}</h3>
-                    <p class="desc">{{ __('landing.plan_premium_desc') }}</p>
-                    <div class="amt">$19<small>{{ __('landing.per_month') }}</small></div>
-                    <ul>
-                        @foreach ([1,2,3,4,5] as $i)<li>{{ __('landing.plan_premium_li_'.$i) }}</li>@endforeach
-                    </ul>
-                    <a href="{{ route('register') }}" class="btn btn-primary" style="width:100%;">{{ __('landing.plan_premium_cta') }}</a>
-                    <p class="price-cta-hint">{{ __('landing.plan_premium_cta_hint') }}</p>
-                </article>
+                <p class="pricing-meta">
+                    <span class="pricing-meta-monthly">Billed monthly · Cancel anytime</span>
+                    <span class="pricing-meta-annual">Billed annually · Cancel anytime · 30% less than monthly</span>
+                </p>
 
-                <article class="price-card">
-                    <h3>{{ __('landing.plan_legacy_name') }}</h3>
-                    <p class="desc">{{ __('landing.plan_legacy_desc') }}</p>
-                    <div class="amt">$49<small>{{ __('landing.per_month') }}</small></div>
-                    <ul>
-                        @foreach ([1,2,3,4,5,6] as $i)<li>{{ __('landing.plan_legacy_li_'.$i) }}</li>@endforeach
-                    </ul>
-                    <a href="{{ route('register') }}" class="btn btn-ghost" style="width:100%;">{{ __('landing.plan_legacy_cta') }}</a>
-                    <p class="price-cta-hint">{{ __('landing.plan_legacy_cta_hint') }}</p>
-                </article>
+                <div class="price-grid">
+                    <!-- Memory Plan -->
+                    <article class="price-card fade-up">
+                        <h3>Memory</h3>
+                        <p class="desc">Begin here. Take your time.</p>
+                        <div class="amt">
+                            $0<small>/month</small>
+                        </div>
+                        <hr aria-hidden="true" />
+                        <ul>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>1 memorial persona</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>10 conversations per month</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Text replies only</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>30 MB voice storage</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Delete anytime, one click</span>
+                            </li>
+                        </ul>
+                        <div class="price-card-foot">
+                            <a href="{{ route('register') }}" class="btn-ghost-pricing">Begin for free</a>
+                            <p class="price-cta-hint">No card required</p>
+                        </div>
+                    </article>
+
+                    <!-- Voice Plan -->
+                    <article class="price-card featured fade-up">
+                        <span class="price-tag">MOST CHOSEN</span>
+                        <h3>Voice</h3>
+                        <p class="desc">Hear them again.</p>
+                        <div class="amt">
+                            <span class="price-amount" data-monthly="$13" data-annual="$9">$9</span><small>/month</small>
+                        </div>
+                        <span class="billed-yearly">Billed $108/year</span>
+                        <span class="save-yearly">You save $48/year</span>
+                        <hr aria-hidden="true" />
+                        <ul>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>3 memorial personas</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Unlimited conversations</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span><span class="highlight-text">Real voice replies</span> <span class="highlight-arrow">← their actual voice</span></span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>2 GB memory storage</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Priority human support</span>
+                            </li>
+                        </ul>
+                        <div class="price-card-foot">
+                            <a href="{{ route('register') }}" class="btn-solid-pricing">Hear them again →</a>
+                            <p class="price-cta-hint">14-day refund, no questions</p>
+                            <div class="micro-testimonial">
+                                <span class="av" aria-hidden="true">M</span>
+                                <span class="text">"Voicra gave me her voice back."</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Legacy Plan -->
+                    <article class="price-card fade-up">
+                        <h3>Legacy</h3>
+                        <p class="desc">For the whole family, forever.</p>
+                        <div class="amt">
+                            <span class="price-amount" data-monthly="$35" data-annual="$25">$25</span><small>/month</small>
+                        </div>
+                        <span class="billed-yearly">Billed $299/year</span>
+                        <span class="save-yearly">You save $120/year</span>
+                        <hr aria-hidden="true" />
+                        <ul>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Unlimited personas</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Unlimited conversations</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>HD voice synthesis</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Family sharing — up to 5 members</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Full offline backup + export</span>
+                            </li>
+                        </ul>
+                        <div class="price-card-foot">
+                            <a href="{{ route('register') }}" class="btn-ghost-pricing legacy-btn">Preserve for generations</a>
+                            <p class="price-cta-hint">Best for whole families</p>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Lifetime Card -->
+                <div class="lifetime-card fade-up">
+                    <div class="lifetime-left">
+                        <svg class="lifetime-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.584 8 0 8 5.606 0 7.644-8 12.74-8z"/>
+                        </svg>
+                    </div>
+                    <div class="lifetime-center">
+                        <h4>Lifetime — One memorial, forever</h4>
+                        <p>One persona. Unlimited conversations. Never billed again.</p>
+                    </div>
+                    <div class="lifetime-right">
+                        <span class="lifetime-price">$149</span>
+                        <a href="{{ route('register') }}" class="btn-compact-pricing">Get Lifetime</a>
+                    </div>
+                </div>
+
             </div>
         </div>
     </section>
@@ -1130,7 +1306,7 @@
         (function () {
             'use strict';
 
-            // ---------- Reveal-on-scroll ----------
+            // Reveal-on-scroll
             if ('IntersectionObserver' in window) {
                 const io = new IntersectionObserver((entries) => {
                     entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
@@ -1140,7 +1316,7 @@
                 });
             }
 
-            // ---------- Scroll progress bar ----------
+            // Scroll progress bar
             const progress = document.getElementById('scrollProgress');
             if (progress) {
                 let ticking = false;
@@ -1157,7 +1333,7 @@
                 }, { passive: true });
             }
 
-            // ---------- Mobile drawer ----------
+            // Mobile drawer
             const burger = document.getElementById('burger');
             const drawer = document.getElementById('mobileDrawer');
             const overlay = document.getElementById('drawerOverlay');
@@ -1173,7 +1349,6 @@
                 burger.setAttribute('aria-expanded', 'true');
                 burger.setAttribute('aria-label', @json(__('landing.nav_menu_close')));
                 document.body.classList.add('drawer-open');
-                // focus first link for keyboard users
                 setTimeout(() => { closeBtn && closeBtn.focus(); }, 200);
             }
             function closeDrawer() {
@@ -1194,6 +1369,35 @@
                 drawerLinks.forEach(a => a.addEventListener('click', closeDrawer));
                 document.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape' && drawer.dataset.open === 'true') closeDrawer();
+                });
+            }
+
+            // Billing toggle logic
+            const pricingSection = document.getElementById('pricing-section');
+            if (pricingSection) {
+                const toggleBtns = document.querySelectorAll('.billing-toggle-btn');
+                const priceAmounts = document.querySelectorAll('.price-amount');
+                
+                toggleBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetBilling = btn.getAttribute('data-target-billing');
+                        
+                        // Update toggle buttons active state
+                        toggleBtns.forEach(b => {
+                            b.classList.remove('active');
+                            b.setAttribute('aria-pressed', 'false');
+                        });
+                        btn.classList.add('active');
+                        btn.setAttribute('aria-pressed', 'true');
+                        
+                        // Update pricing section state
+                        pricingSection.setAttribute('data-billing', targetBilling);
+                        
+                        // Update prices
+                        priceAmounts.forEach(el => {
+                            el.textContent = el.getAttribute('data-' + targetBilling);
+                        });
+                    });
                 });
             }
         })();
