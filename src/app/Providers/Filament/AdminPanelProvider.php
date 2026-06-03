@@ -26,6 +26,8 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Illuminate\Support\HtmlString;
+use Filament\View\PanelsRenderHook;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -40,16 +42,15 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('favicon.ico'))
             ->login(Login::class)
             ->authGuard('admin')
-            ->darkMode(false)
-            ->font('Ubuntu Sans')
+            ->font('Outfit')
             ->sidebarCollapsibleOnDesktop()
             ->colors([
-                'primary' => Color::Indigo,
-                'gray' => Color::Slate,
-                'success' => Color::Emerald,
-                'danger' => Color::Rose,
-                'warning' => Color::Amber,
-                'info' => Color::Sky,
+                'primary' => Color::hex('#465fff'),
+                'gray' => Color::hex('#475467'),
+                'success' => Color::hex('#12b76a'),
+                'danger' => Color::hex('#f04438'),
+                'warning' => Color::hex('#f79009'),
+                'info' => Color::hex('#0ba5ec'),
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\\Filament\\Admin\\Resources')
@@ -91,12 +92,12 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->renderHook(
-                \Filament\View\PanelsRenderHook::HEAD_END,
-                fn (): string => '<link rel="stylesheet" href="/css/admin-fix.css?v=7">'
+                PanelsRenderHook::HEAD_START,
+                fn () => '<meta name="color-scheme" content="dark"><script>!function(){document.documentElement.classList.add("dark");try{localStorage.setItem("filamentDarkMode","dark")}catch(e){}}();</script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap" rel="stylesheet">'
             )
             ->renderHook(
-                \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => '<script src="/js/admin-fix.js?v=7" defer></script>'
+                PanelsRenderHook::HEAD_END,
+                fn () => '<style>' . file_get_contents(resource_path('css/voicra-admin-overrides.css')) . '</style>'
             );
     }
 }

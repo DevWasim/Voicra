@@ -1,0 +1,538 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VOICRA ADMIN — Dark Glassmorphism Inline Override
+   Forces html.dark prefix + !important on every selector to defeat
+   Filament's compiled Tailwind specificity.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. BODY & GLOBAL ──────────────────────────────────────────────────── */
+html.dark .fi-body,
+html.dark body {
+    background-color: #080B18 !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    color: #E2E8F0 !important;
+}
+
+/* ── 2. LAYOUT ─────────────────────────────────────────────────────────── */
+html.dark .fi-layout {
+    background-color: #080B18 !important;
+}
+
+html.dark .fi-main {
+    background: linear-gradient(135deg, #080B18 0%, #0D1021 60%, #111528 100%) !important;
+    min-height: 100vh !important;
+}
+
+html.dark .fi-main-ctn,
+html.dark .fi-page {
+    background: transparent !important;
+}
+
+/* ── 3. TOPBAR ─────────────────────────────────────────────────────────── */
+html.dark .fi-topbar,
+html.dark .fi-topbar-nav {
+    background: rgba(9,12,27,0.96) !important;
+    backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+}
+
+/* ── 4. SIDEBAR ────────────────────────────────────────────────────────── */
+html.dark .fi-sidebar {
+    background-color: #090C1B !important;
+    border-right: 1px solid rgba(255,255,255,0.06) !important;
+}
+
+html.dark .fi-sidebar-header {
+    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+    padding: 16px 12px !important;
+}
+
+html.dark .fi-sidebar-group-label {
+    font-size: 10px !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    color: #4B5563 !important;
+    font-weight: 600 !important;
+    padding: 16px 12px 6px !important;
+}
+
+html.dark .fi-sidebar-item-button {
+    border-radius: 8px !important;
+    color: #94A3B8 !important;
+    transition: all 150ms ease !important;
+    margin: 1px 4px !important;
+}
+
+html.dark .fi-sidebar-item-button:hover {
+    background: rgba(108,99,255,0.12) !important;
+    color: #ffffff !important;
+}
+
+html.dark .fi-sidebar-item-button.fi-active,
+html.dark .fi-sidebar-item-button[aria-current="page"] {
+    background: linear-gradient(90deg, rgba(108,99,255,0.28) 0%, rgba(108,99,255,0.08) 100%) !important;
+    border-left: 3px solid #6C63FF !important;
+    color: #ffffff !important;
+    border-radius: 0 8px 8px 0 !important;
+}
+
+html.dark .fi-sidebar-footer {
+    border-top: 1px solid rgba(255,255,255,0.06) !important;
+    background: rgba(255,255,255,0.02) !important;
+    padding: 10px 12px !important;
+}
+
+/* ── 5. CARDS ──────────────────────────────────────────────────────────── */
+html.dark .fi-card,
+html.dark [class*="fi-card"] {
+    background: #131729 !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4) !important;
+}
+
+/* ── 6. STATS OVERVIEW ─────────────────────────────────────────────────── */
+html.dark .fi-wi-stats-overview-stat {
+    background: #131729 !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+
+html.dark .fi-wi-stats-overview-stat-icon {
+    padding: 10px !important;
+    border-radius: 10px !important;
+    width: 44px !important;
+    height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: linear-gradient(135deg, rgba(108,99,255,0.8), rgba(78,67,224,0.9)) !important;
+}
+
+html.dark .fi-wi-stats-overview-stat:nth-child(2) .fi-wi-stats-overview-stat-icon {
+    background: linear-gradient(135deg, rgba(59,130,246,0.8), rgba(29,78,216,0.9)) !important;
+}
+
+html.dark .fi-wi-stats-overview-stat:nth-child(3) .fi-wi-stats-overview-stat-icon {
+    background: linear-gradient(135deg, rgba(34,197,94,0.8), rgba(21,128,61,0.9)) !important;
+}
+
+html.dark .fi-wi-stats-overview-stat:nth-child(4) .fi-wi-stats-overview-stat-icon {
+    background: linear-gradient(135deg, rgba(249,115,22,0.8), rgba(194,65,12,0.9)) !important;
+}
+
+html.dark .fi-wi-stats-overview-stat:nth-child(5) .fi-wi-stats-overview-stat-icon {
+    background: linear-gradient(135deg, rgba(56,189,248,0.8), rgba(14,165,233,0.9)) !important;
+}
+
+html.dark .fi-wi-stats-overview-stat-value {
+    color: #ffffff !important;
+    font-size: 1.875rem !important;
+    font-weight: 700 !important;
+}
+
+html.dark .fi-wi-stats-overview-stat-label {
+    color: #94A3B8 !important;
+    font-size: 0.75rem !important;
+}
+
+/* ── 7. TABLE CONTAINER ────────────────────────────────────────────────── */
+html.dark .fi-ta-ctn {
+    background: #131729 !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+
+html.dark .fi-ta-header-cell {
+    background: #0D1021 !important;
+    color: #4B5563 !important;
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em !important;
+    font-weight: 600 !important;
+    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+    padding: 10px 16px !important;
+}
+
+html.dark .fi-ta-row:hover td,
+html.dark .fi-ta-row:hover .fi-ta-cell {
+    background: rgba(108,99,255,0.05) !important;
+}
+
+html.dark .fi-ta-cell {
+    border-bottom: 1px solid rgba(255,255,255,0.04) !important;
+    color: #CBD5E1 !important;
+    font-size: 13px !important;
+}
+
+/* ── 8. BADGES ─────────────────────────────────────────────────────────── */
+html.dark .fi-badge {
+    border-radius: 20px !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    padding: 3px 10px !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+}
+
+html.dark .fi-color-success.fi-badge {
+    background: rgba(20,83,45,0.85) !important;
+    color: #4ADE80 !important;
+    border-color: rgba(74,222,128,0.25) !important;
+}
+
+html.dark .fi-color-primary.fi-badge {
+    background: rgba(61,43,168,0.85) !important;
+    color: #A78BFA !important;
+    border-color: rgba(108,99,255,0.3) !important;
+}
+
+html.dark .fi-color-danger.fi-badge {
+    background: rgba(127,29,29,0.85) !important;
+    color: #F87171 !important;
+    border-color: rgba(248,113,113,0.25) !important;
+}
+
+html.dark .fi-color-warning.fi-badge {
+    background: rgba(120,53,15,0.85) !important;
+    color: #FBBF24 !important;
+    border-color: rgba(251,191,36,0.25) !important;
+}
+
+/* ── 9. BUTTONS ────────────────────────────────────────────────────────── */
+html.dark .fi-btn-color-primary {
+    background: linear-gradient(135deg, #6C63FF, #4E43E0) !important;
+    border: none !important;
+    box-shadow: 0 4px 15px rgba(108,99,255,0.4) !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+}
+
+html.dark .fi-btn-color-primary:hover {
+    background: linear-gradient(135deg, #7B72FF, #5E53F0) !important;
+    box-shadow: 0 6px 20px rgba(108,99,255,0.55) !important;
+}
+
+html.dark .fi-btn-color-gray {
+    background: rgba(255,255,255,0.06) !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    color: #94A3B8 !important;
+    border-radius: 8px !important;
+}
+
+html.dark .fi-btn-color-gray:hover {
+    background: rgba(255,255,255,0.1) !important;
+    color: #ffffff !important;
+}
+
+/* ── 10. FORM INPUTS ───────────────────────────────────────────────────── */
+html.dark .fi-input,
+html.dark .fi-select-input,
+html.dark .fi-textarea {
+    background: rgba(255,255,255,0.04) !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+}
+
+html.dark .fi-input:focus,
+html.dark .fi-select-input:focus,
+html.dark .fi-textarea:focus {
+    border-color: #6C63FF !important;
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.2) !important;
+    outline: none !important;
+}
+
+/* ── 11. DROPDOWNS ─────────────────────────────────────────────────────── */
+html.dark .fi-dropdown-panel {
+    background: #1A1F38 !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important;
+}
+
+html.dark .fi-dropdown-list-item-label {
+    color: #CBD5E1 !important;
+}
+
+html.dark .fi-dropdown-list-item:hover {
+    background: rgba(108,99,255,0.1) !important;
+}
+
+/* ── 12. MODALS ────────────────────────────────────────────────────────── */
+html.dark .fi-modal-window {
+    background: #131729 !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    border-radius: 16px !important;
+}
+
+html.dark .fi-modal-header {
+    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+}
+
+html.dark .fi-modal-footer {
+    border-top: 1px solid rgba(255,255,255,0.06) !important;
+    background: rgba(255,255,255,0.02) !important;
+}
+
+/* ── 13. PAGE HEADERS ──────────────────────────────────────────────────── */
+html.dark .fi-page-header-heading {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 1.75rem !important;
+}
+
+html.dark .fi-page-header-subheading {
+    color: #94A3B8 !important;
+}
+
+/* ── 14. PAGINATION ────────────────────────────────────────────────────── */
+html.dark .fi-pagination-items {
+    gap: 4px !important;
+}
+
+html.dark [data-fi-pagination-item] button,
+html.dark .fi-pagination-item-btn {
+    background: rgba(255,255,255,0.04) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    color: #94A3B8 !important;
+    border-radius: 6px !important;
+}
+
+html.dark [data-fi-pagination-item][aria-current="page"] button,
+html.dark .fi-pagination-item-btn-active {
+    background: #6C63FF !important;
+    border-color: #6C63FF !important;
+    color: #ffffff !important;
+}
+
+/* ── 15. SECTIONS ──────────────────────────────────────────────────────── */
+html.dark .fi-section {
+    background: #131729 !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
+    border-radius: 12px !important;
+}
+
+html.dark .fi-section-header {
+    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+}
+
+/* ── 16. TABS ──────────────────────────────────────────────────────────── */
+html.dark .fi-tabs-tab {
+    color: #94A3B8 !important;
+    border-radius: 8px !important;
+}
+
+html.dark .fi-tabs-tab-active,
+html.dark .fi-tabs-tab[aria-selected="true"] {
+    color: #ffffff !important;
+    background: rgba(108,99,255,0.15) !important;
+    border-bottom: 2px solid #6C63FF !important;
+}
+
+/* ── 17. MISC ──────────────────────────────────────────────────────────── */
+html.dark table {
+    color: #CBD5E1 !important;
+}
+
+html.dark .fi-notification {
+    background: #1A1F38 !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    border-radius: 12px !important;
+}
+
+/* ── 18. WORDMARK BADGE ────────────────────────────────────────────────── */
+html.dark .voicra-wordmark {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+}
+
+html.dark .voicra-wordmark-text {
+    color: #FFFFFF !important;
+    font-size: 1.12rem !important;
+    font-weight: 800 !important;
+}
+
+html.dark .voicra-wordmark-badge {
+    background: rgba(59,130,246,0.2) !important;
+    color: #60A5FA !important;
+    border: 1px solid rgba(59,130,246,0.3) !important;
+    font-size: 0.68rem !important;
+    font-weight: 600 !important;
+    padding: 2px 8px !important;
+    border-radius: 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+}
+
+/* ── 19. SCROLLBAR ─────────────────────────────────────────────────────── */
+html.dark ::-webkit-scrollbar { width: 8px !important; height: 8px !important; }
+html.dark ::-webkit-scrollbar-track { background: transparent !important; }
+html.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1) !important; border-radius: 999px !important; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18) !important; }
+
+/* ── 20. CUSTOM ADMIN COMPONENTS ───────────────────────────────────────── */
+html.dark .admin-stack { display: grid !important; gap: 1rem !important; }
+html.dark .admin-stack-lg { display: grid !important; gap: 1.25rem !important; }
+html.dark .admin-status-bar { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0.5rem !important; margin-bottom: 1rem !important; }
+
+html.dark .admin-pill {
+    display: inline-flex !important; align-items: center !important; gap: 0.4rem !important;
+    min-height: 1.5rem !important; border: 1px solid rgba(255,255,255,0.1) !important;
+    border-radius: 999px !important; background: rgba(255,255,255,0.05) !important;
+    color: #94A3B8 !important; font-size: 0.72rem !important; font-weight: 800 !important;
+    padding: 0.25rem 0.65rem !important; white-space: nowrap !important;
+}
+
+html.dark .admin-pill svg { width: 0.9rem !important; height: 0.9rem !important; flex-shrink: 0 !important; }
+html.dark .admin-pill-success { background: rgba(34,197,94,0.12) !important; border-color: rgba(74,222,128,0.2) !important; color: #22C55E !important; }
+html.dark .admin-pill-primary { background: rgba(108,99,255,0.12) !important; border-color: rgba(108,99,255,0.2) !important; color: #6C63FF !important; }
+html.dark .admin-pill-warning { background: rgba(249,115,22,0.12) !important; border-color: rgba(249,115,22,0.2) !important; color: #F97316 !important; }
+html.dark .admin-pill-danger { background: rgba(239,68,68,0.12) !important; border-color: rgba(239,68,68,0.2) !important; color: #EF4444 !important; }
+html.dark .admin-dot { width: 0.45rem !important; height: 0.45rem !important; border-radius: 999px !important; background: currentColor !important; }
+
+html.dark .admin-card {
+    background: #131729 !important; border: 1px solid rgba(255,255,255,0.06) !important;
+    border-radius: 12px !important; box-shadow: 0 4px 24px rgba(0,0,0,0.4) !important;
+    overflow: hidden !important; transition: all 200ms ease !important;
+}
+html.dark .admin-card:hover { border-color: rgba(108,99,255,0.15) !important; transform: translateY(-1px) !important; }
+html.dark .admin-card-main { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 1rem !important; padding: 1rem !important; }
+html.dark .admin-card-title-row { display: flex !important; align-items: center !important; gap: 0.75rem !important; }
+html.dark .admin-card-title { color: #FFFFFF !important; font-size: 0.92rem !important; font-weight: 800 !important; }
+html.dark .admin-card-description, html.dark .admin-muted-copy { color: #94A3B8 !important; font-size: 0.8rem !important; }
+html.dark .admin-truncate { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+
+html.dark .admin-icon-tile {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    width: 2.25rem !important; height: 2.25rem !important; border-radius: 8px !important; border: 1px solid currentColor !important;
+}
+html.dark .admin-icon-tile svg { width: 1rem !important; height: 1rem !important; stroke-width: 1.9 !important; }
+html.dark .admin-icon-color-amber { background: rgba(249,115,22,0.12) !important; border-color: rgba(249,115,22,0.2) !important; color: #F97316 !important; }
+html.dark .admin-icon-color-emerald { background: rgba(34,197,94,0.12) !important; border-color: rgba(74,222,128,0.2) !important; color: #22C55E !important; }
+html.dark .admin-icon-color-sky { background: rgba(56,189,248,0.12) !important; border-color: rgba(56,189,248,0.2) !important; color: #38BDF8 !important; }
+html.dark .admin-icon-color-violet, html.dark .admin-icon-color-indigo { background: rgba(108,99,255,0.12) !important; border-color: rgba(108,99,255,0.2) !important; color: #6C63FF !important; }
+html.dark .admin-icon-color-rose { background: rgba(239,68,68,0.12) !important; border-color: rgba(239,68,68,0.2) !important; color: #EF4444 !important; }
+html.dark .admin-icon-color-slate { background: rgba(255,255,255,0.05) !important; border-color: rgba(255,255,255,0.1) !important; color: #94A3B8 !important; }
+
+html.dark .admin-card-footer { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 0.75rem !important; border-top: 1px solid rgba(255,255,255,0.06) !important; background: rgba(13,16,33,0.5) !important; padding: 0.75rem 1rem !important; }
+html.dark .admin-key { color: #94A3B8 !important; font-size: 0.78rem !important; font-weight: 600 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html.dark .admin-timestamp { color: #4B5563 !important; font-size: 0.72rem !important; }
+
+html.dark .admin-action-button {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 0.35rem !important;
+    min-height: 2rem !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 8px !important;
+    background: rgba(255,255,255,0.05) !important; color: #94A3B8 !important; cursor: pointer !important;
+    font-size: 0.78rem !important; font-weight: 800 !important; padding: 0.45rem 0.65rem !important; transition: all 150ms ease !important;
+}
+html.dark .admin-action-button:hover { background: rgba(108,99,255,0.12) !important; border-color: rgba(108,99,255,0.2) !important; color: #6C63FF !important; }
+html.dark .admin-action-button svg { width: 0.9rem !important; height: 0.9rem !important; }
+
+html.dark .admin-result { border-top: 1px solid rgba(255,255,255,0.06) !important; font-size: 0.78rem !important; font-weight: 600 !important; padding: 0.55rem 1rem !important; }
+html.dark .admin-result-success { background: rgba(34,197,94,0.12) !important; border-color: rgba(74,222,128,0.2) !important; color: #22C55E !important; }
+html.dark .admin-result-danger { background: rgba(239,68,68,0.12) !important; border-color: rgba(239,68,68,0.2) !important; color: #EF4444 !important; }
+
+html.dark .admin-auth-panel { background: #131729 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 16px !important; box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important; padding: 1.75rem !important; }
+html.dark .admin-auth-icon { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 3rem !important; height: 3rem !important; border: 1px solid rgba(108,99,255,0.2) !important; border-radius: 12px !important; background: rgba(108,99,255,0.12) !important; color: #6C63FF !important; }
+html.dark .admin-auth-title { color: #FFFFFF !important; font-size: 1.15rem !important; font-weight: 800 !important; }
+html.dark .admin-auth-copy { color: #94A3B8 !important; font-size: 0.86rem !important; }
+
+html.dark .admin-input { display: block !important; width: 100% !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 8px !important; background: rgba(255,255,255,0.04) !important; color: #FFFFFF !important; font-size: 0.9rem !important; padding: 0.7rem 0.85rem !important; }
+html.dark .admin-input::placeholder { color: #4B5563 !important; }
+html.dark .admin-input:focus { border-color: #6C63FF !important; box-shadow: 0 0 0 3px rgba(108,99,255,0.2) !important; }
+
+html.dark .api-vault-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0.85rem !important; }
+html.dark .api-vault-minio-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 1rem !important; border-top: 1px solid rgba(255,255,255,0.06) !important; background: rgba(13,16,33,0.5) !important; padding: 0.85rem 1rem !important; }
+html.dark .admin-meta-label { color: #4B5563 !important; font-size: 0.72rem !important; font-weight: 800 !important; }
+html.dark .admin-meta-value { color: #94A3B8 !important; font-size: 0.8rem !important; font-weight: 700 !important; }
+html.dark .admin-meta-value-success { color: #22C55E !important; }
+
+html.dark .admin-alert { display: flex !important; align-items: flex-start !important; gap: 0.65rem !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 12px !important; font-size: 0.86rem !important; font-weight: 600 !important; padding: 0.85rem 1rem !important; }
+html.dark .admin-alert svg { width: 1.05rem !important; height: 1.05rem !important; flex-shrink: 0 !important; }
+html.dark .admin-alert-warning { background: rgba(249,115,22,0.12) !important; border-color: rgba(249,115,22,0.2) !important; color: #F97316 !important; }
+html.dark .admin-alert-danger { background: rgba(239,68,68,0.12) !important; border-color: rgba(239,68,68,0.2) !important; color: #EF4444 !important; }
+html.dark .admin-alert-success { background: rgba(34,197,94,0.12) !important; border-color: rgba(74,222,128,0.2) !important; color: #22C55E !important; }
+
+html.dark .admin-cost-grid { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 1rem !important; }
+html.dark .admin-data-list { display: grid !important; gap: 0.55rem !important; font-size: 0.85rem !important; }
+html.dark .admin-data-list-row { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 0.85rem !important; }
+html.dark .admin-data-list-row dt { color: #94A3B8 !important; font-weight: 600 !important; }
+html.dark .admin-data-list-row dd { color: #FFFFFF !important; font-weight: 800 !important; text-align: right !important; }
+html.dark .admin-total-value { color: #FFFFFF !important; font-size: 2rem !important; font-weight: 800 !important; }
+
+html.dark .admin-simple-table { width: 100% !important; border-collapse: separate !important; border-spacing: 0 !important; font-size: 0.86rem !important; }
+html.dark .admin-simple-table th { background: #0D1021 !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; color: #4B5563 !important; font-size: 11px !important; font-weight: 600 !important; text-transform: uppercase !important; letter-spacing: 0.08em !important; padding: 0.7rem 0.85rem !important; }
+html.dark .admin-simple-table td { border-bottom: 1px solid rgba(255,255,255,0.04) !important; color: #CBD5E1 !important; padding: 0.72rem 0.85rem !important; }
+html.dark .admin-simple-table tbody tr:hover td { background: rgba(108,99,255,0.06) !important; }
+
+html.dark .admin-crisis-card { display: flex !important; flex-direction: column !important; gap: 1rem !important; }
+html.dark .admin-crisis-name { color: #FFFFFF !important; font-weight: 800 !important; }
+html.dark .admin-crisis-time { color: #94A3B8 !important; font-size: 0.84rem !important; }
+html.dark .admin-crisis-copy { color: #94A3B8 !important; font-size: 0.9rem !important; line-height: 1.55 !important; }
+html.dark .admin-crisis-actions { display: flex !important; flex-wrap: wrap !important; gap: 0.5rem !important; }
+html.dark .admin-empty { color: #94A3B8 !important; font-size: 0.9rem !important; }
+
+html.dark .admin-review-layout { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr) !important; gap: 1rem !important; }
+html.dark .admin-review-panel { background: #131729 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 12px !important; box-shadow: 0 4px 24px rgba(0,0,0,0.4) !important; padding: 1rem !important; }
+html.dark .admin-review-title { color: #FFFFFF !important; font-size: 0.95rem !important; font-weight: 800 !important; }
+html.dark .admin-message-list { display: grid !important; gap: 0.75rem !important; }
+html.dark .admin-message { border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 8px !important; background: rgba(255,255,255,0.04) !important; color: #CBD5E1 !important; padding: 0.85rem !important; }
+html.dark .admin-message-highlight { background: rgba(249,115,22,0.12) !important; border-color: rgba(249,115,22,0.2) !important; box-shadow: inset 3px 0 0 #F97316 !important; }
+html.dark .admin-message-meta { color: #94A3B8 !important; font-size: 0.76rem !important; font-weight: 700 !important; }
+html.dark .admin-message-body { color: #CBD5E1 !important; font-size: 0.88rem !important; }
+html.dark .admin-confidence { border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 999px !important; background: rgba(255,255,255,0.05) !important; color: #94A3B8 !important; font-size: 0.76rem !important; padding: 0.18rem 0.55rem !important; }
+html.dark .admin-pre { color: #94A3B8 !important; font-size: 0.8rem !important; }
+
+html.dark .admin-health-grid { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 0.75rem !important; }
+html.dark .admin-coverage-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0.75rem !important; }
+html.dark .admin-health-card, html.dark .admin-coverage-card, html.dark .admin-stat-card {
+    border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 8px !important; background: #131729 !important;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4) !important; padding: 0.9rem !important; transition: all 200ms ease !important;
+}
+html.dark .admin-health-card:hover, html.dark .admin-coverage-card:hover, html.dark .admin-stat-card:hover { border-color: rgba(108,99,255,0.15) !important; transform: translateY(-1px) !important; }
+html.dark .admin-health-head { display: flex !important; align-items: center !important; gap: 0.6rem !important; }
+html.dark .admin-health-name, html.dark .admin-coverage-country { color: #FFFFFF !important; font-size: 0.88rem !important; font-weight: 800 !important; }
+html.dark .admin-health-detail, html.dark .admin-coverage-detail { color: #94A3B8 !important; font-size: 0.8rem !important; }
+html.dark .admin-status-dot { width: 0.62rem !important; height: 0.62rem !important; border-radius: 999px !important; }
+html.dark .admin-status-dot-green { background: #22C55E !important; box-shadow: 0 0 0 4px rgba(34,197,94,0.15) !important; }
+html.dark .admin-status-dot-amber { background: #F97316 !important; box-shadow: 0 0 0 4px rgba(249,115,22,0.15) !important; animation: pulse-amber 2s infinite !important; }
+html.dark .admin-status-dot-red { background: #EF4444 !important; box-shadow: 0 0 0 4px rgba(239,68,68,0.15) !important; animation: pulse-red 2s infinite !important; }
+
+@keyframes pulse-amber { 0% { box-shadow: 0 0 0 0 rgba(249,115,22,0.5); } 70% { box-shadow: 0 0 0 6px rgba(249,115,22,0); } 100% { box-shadow: 0 0 0 0 rgba(249,115,22,0); } }
+@keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); } 70% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+
+html.dark .admin-coverage-card-success { background: rgba(34,197,94,0.12) !important; border-color: rgba(74,222,128,0.2) !important; }
+html.dark .admin-coverage-card-warning { background: rgba(249,115,22,0.12) !important; border-color: rgba(249,115,22,0.2) !important; }
+html.dark .admin-stat-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.75rem !important; }
+html.dark .admin-stat-card-wide { grid-column: 1 / -1 !important; }
+html.dark .admin-stat-value { color: #FFFFFF !important; font-size: 1.6rem !important; font-weight: 800 !important; }
+html.dark .admin-stat-label { color: #94A3B8 !important; font-size: 0.82rem !important; font-weight: 700 !important; }
+html.dark .admin-category-list { display: grid !important; gap: 0.4rem !important; }
+html.dark .admin-category-title { color: #FFFFFF !important; font-size: 0.88rem !important; font-weight: 800 !important; }
+html.dark .admin-category-row { display: flex !important; justify-content: space-between !important; gap: 0.75rem !important; color: #94A3B8 !important; font-size: 0.84rem !important; }
+html.dark .admin-category-count { color: #FFFFFF !important; font-weight: 800 !important; }
+
+/* ── 21. LOGIN / AUTH ──────────────────────────────────────────────────── */
+html.dark .fi-simple-layout {
+    background: radial-gradient(ellipse at 20% 50%, rgba(108,99,255,0.08) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(56,189,248,0.06) 0%, transparent 50%), linear-gradient(135deg, #080B18 0%, #0D1021 50%, #111528 100%) !important;
+}
+html.dark .fi-simple-main { background: #131729 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 16px !important; box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 20px rgba(108,99,255,0.15) !important; }
+
+/* ── 22. RESPONSIVE ────────────────────────────────────────────────────── */
+@media (min-width: 768px) { html.dark .admin-crisis-card { flex-direction: row !important; align-items: flex-start !important; justify-content: space-between !important; } }
+@media (max-width: 1180px) { html.dark .admin-cost-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (max-width: 980px) { html.dark .api-vault-grid, html.dark .admin-health-grid, html.dark .admin-coverage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } html.dark .admin-review-layout { grid-template-columns: 1fr !important; } }
+@media (max-width: 680px) { html.dark .api-vault-grid, html.dark .api-vault-minio-grid, html.dark .admin-cost-grid, html.dark .admin-health-grid, html.dark .admin-coverage-grid { grid-template-columns: 1fr !important; } html.dark .admin-card-main, html.dark .admin-card-footer { flex-direction: column !important; align-items: flex-start !important; } html.dark .fi-page-header-heading { font-size: 1.25rem !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@media (min-width: 1024px) { html.dark .fi-sidebar-close-overlay { display: none !important; } html.dark .fi-sidebar { position: sticky !important; } }
+
+/* ── 23. TABLE EMPTY STATE ─────────────────────────────────────────────── */
+html.dark .fi-ta-empty-state { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; padding: 3rem 2rem !important; text-align: center !important; }
+html.dark .fi-ta-empty-state-icon { color: #4B5563 !important; }
+html.dark .fi-ta-empty-state-icon svg { width: 64px !important; height: 64px !important; color: #4B5563 !important; }
+html.dark .fi-ta-empty-state-heading { font-size: 16px !important; font-weight: 700 !important; color: #94A3B8 !important; }
+html.dark .fi-ta-empty-state-description { font-size: 14px !important; color: #4B5563 !important; max-width: 360px !important; }
+html.dark .fi-ta-empty-state-actions { margin-top: 1.5rem !important; }
