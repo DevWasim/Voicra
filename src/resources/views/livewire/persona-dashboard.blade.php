@@ -1,188 +1,140 @@
-<div class="fade-enter">
+@php
+    $personaCollection = collect($personas);
+@endphp
 
-    {{-- Page Header --}}
-    <div class="user-dash-header">
-        <div class="user-dash-header-left">
-            <div class="user-dash-title-row">
-                <h1 class="user-dash-title">My Memorials</h1>
-                <span class="user-dash-sparkle">✦</span>
+<div class="min-h-screen bg-[var(--bg-base)] text-[#F0F4FF] font-sans relative selection:bg-[#F59E0B]/30 selection:text-white">
+    
+    {{-- Immersive Deep Space Ambient Glows --}}
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div class="absolute top-[-10%] right-[-5%] w-[40vw] h-[40vw] bg-[#F59E0B]/5 blur-[120px] rounded-full mix-blend-screen"></div>
+        <div class="absolute bottom-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-[#4f46e5]/5 blur-[150px] rounded-full mix-blend-screen"></div>
+    </div>
+
+    {{-- Main Content --}}
+    <div class="relative z-10 w-full px-6 md:px-12 py-10 md:py-16 max-w-[1400px] mx-auto">
+        
+        {{-- Spatial Header --}}
+        <header class="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
+            <div>
+                <p class="text-[10px] uppercase tracking-[0.3em] text-[#F59E0B] font-bold mb-3 flex items-center gap-3">
+                    <span class="w-8 h-[2px] bg-[#F59E0B] shadow-[0_0_10px_#F59E0B]"></span>
+                    Your Sanctuary
+                </p>
+                <h1 class="text-4xl md:text-5xl font-display font-bold tracking-tight text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]">
+                    Memory <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]">Collection</span>
+                </h1>
             </div>
-            <p class="user-dash-subtitle">Your memories, preserved with love.</p>
-        </div>
-        <div class="user-dash-header-right">
-            <div class="user-dash-search">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
-                </svg>
-                <input type="text" placeholder="Search memorials..." />
+            
+            <div class="flex items-center gap-4">
+                <div class="relative group">
+                    <svg class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#8899BB] group-focus-within:text-[#F59E0B] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                    <input type="text" placeholder="Search memorials..." class="bg-[#1A1A2E]/50 backdrop-blur-xl border border-[#2A2A50] rounded-full py-3 pl-11 pr-5 text-sm text-white placeholder-[#8899BB] focus:outline-none focus:border-[#F59E0B] focus:ring-1 focus:ring-[#F59E0B] transition-all w-full md:w-72 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
+                </div>
+                <a href="{{ route('onboarding.create') }}" class="px-6 py-3 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-[#0D0D1A] font-bold text-sm hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 whitespace-nowrap">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    New Memorial
+                </a>
             </div>
-            <a href="{{ route('onboarding.create') }}" class="btn-new-memorial">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                </svg>
-                New Memorial
+        </header>
+
+        @if($personaCollection->isEmpty())
+        {{-- Empty State: Deep Space Void --}}
+        <div class="flex flex-col items-center justify-center py-32 text-center relative">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#1A1A2E]/50 via-transparent to-transparent pointer-events-none"></div>
+            <div class="relative w-32 h-32 mb-10 group">
+                <div class="absolute inset-0 bg-[#F59E0B] rounded-full blur-[40px] opacity-10 animate-pulse"></div>
+                <div class="relative w-full h-full rounded-full border border-[#2A2A50] bg-[#12122A]/80 backdrop-blur-md flex items-center justify-center shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+                    <svg class="w-12 h-12 text-[#F59E0B]/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"/></svg>
+                </div>
+            </div>
+            <h2 class="text-4xl font-display font-bold text-white mb-4 tracking-tight drop-shadow-md">Your Sanctuary is Empty</h2>
+            <p class="text-[#8899BB] max-w-lg mb-10 leading-relaxed text-sm">You haven't preserved any memories yet. Start your first memorial to preserve the voice and essence of someone you love.</p>
+            <a href="{{ route('onboarding.create') }}" class="px-8 py-3.5 border border-[#F59E0B] text-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#0D0D1A] rounded-full tracking-widest text-xs font-bold transition-all shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_40px_rgba(245,158,11,0.4)]">
+                Create Memorial
             </a>
         </div>
-    </div>
-
-    {{-- Memorial Cards or Empty State --}}
-    @if(count($personas) === 0)
-    <div class="memorial-empty-state">
-        <div class="memorial-empty-state-icon">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
-            </svg>
-        </div>
-        <h3>Create your first memorial</h3>
-        <p>Start preserving memories and reconnecting through AI-powered voice conversations.</p>
-        <a href="{{ route('onboarding.create') }}" class="btn-new-memorial">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-            </svg>
-            Create Your First Memorial
-        </a>
-    </div>
-    @else
-    <div class="memorial-grid stagger-enter">
-        @foreach($personas as $persona)
-        @php
-            // Avatar color assignment based on first letter
-            $initial = strtoupper(substr($persona['name'], 0, 1));
-            $avatarColors = [
-                'A' => 'bg-avatar-teal', 'B' => 'bg-avatar-purple', 'C' => 'bg-avatar-blue',
-                'D' => 'bg-avatar-green', 'E' => 'bg-avatar-orange', 'F' => 'bg-avatar-indigo',
-                'G' => 'bg-avatar-teal', 'H' => 'bg-avatar-indigo', 'I' => 'bg-avatar-blue',
-                'J' => 'bg-avatar-green', 'K' => 'bg-avatar-green', 'L' => 'bg-avatar-purple',
-                'M' => 'bg-avatar-orange', 'N' => 'bg-avatar-teal', 'O' => 'bg-avatar-blue',
-                'P' => 'bg-avatar-purple', 'Q' => 'bg-avatar-indigo', 'R' => 'bg-avatar-green',
-                'S' => 'bg-avatar-orange', 'T' => 'bg-avatar-blue', 'U' => 'bg-avatar-teal',
-                'V' => 'bg-avatar-purple', 'W' => 'bg-avatar-gold', 'X' => 'bg-avatar-indigo',
-                'Y' => 'bg-avatar-green', 'Z' => 'bg-avatar-orange',
-            ];
-            $avatarClass = $avatarColors[$initial] ?? 'bg-avatar-blue';
-            $imageNum = (abs(crc32($persona['id'])) % 6) + 1;
-        @endphp
-        <div class="memorial-card" wire:key="persona-{{ $persona['id'] }}">
-
-            {{-- Card Image Banner --}}
-            <div class="memorial-card-banner">
-                <img src="{{ asset('images/memorials/memorial-'.$imageNum.'.png') }}" alt="Memorial landscape" loading="lazy">
-                <div class="memorial-card-banner-overlay"></div>
-
-                {{-- Top-Right Badge Row --}}
-                <div class="memorial-card-badge-row">
-                    @if($persona['status'] === 'ready')
-                    <div class="memorial-card-status-badge active">
-                        <span class="memorial-card-status-dot"></span>
-                        Active
-                    </div>
-                    @elseif($persona['status'] === 'processing')
-                    <div class="memorial-card-status-badge processing">
-                        <span class="memorial-card-status-dot"></span>
-                        Processing
-                    </div>
-                    @else
-                    <div class="memorial-card-status-badge draft">
-                        <span class="memorial-card-status-dot"></span>
-                        Draft
-                    </div>
-                    @endif
-
-                    <button class="memorial-card-menu-btn" type="button" title="More options">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM18.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"/>
-                        </svg>
-                    </button>
+        @else
+        
+        {{-- BENTO BOX SPATIAL GRID --}}
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 auto-rows-[minmax(200px,auto)]">
+            @foreach($personaCollection as $index => $persona)
+            @php
+                $galImageNum = (abs(crc32($persona['id'])) % 6) + 1;
+                // Determine Bento Box sizing based on index
+                $gridClass = 'col-span-1 row-span-1'; // Default small square
+                if ($index === 0) {
+                    $gridClass = 'col-span-1 md:col-span-2 lg:col-span-2 row-span-2'; // Featured Large
+                } elseif ($index === 3) {
+                    $gridClass = 'col-span-1 md:col-span-1 lg:col-span-2 row-span-1'; // Wide Rectangle
+                } elseif ($index === 4) {
+                    $gridClass = 'col-span-1 row-span-2'; // Tall Rectangle
+                }
+            @endphp
+            
+            <div class="{{ $gridClass }} group relative rounded-3xl overflow-hidden bg-[#12122A]/80 backdrop-blur-2xl border border-[#1E1E3A] hover:border-[#F59E0B]/40 transition-all duration-500 shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_40px_rgba(245,158,11,0.15)] flex flex-col transform hover:-translate-y-1">
+                
+                {{-- Dynamic Background Mesh --}}
+                <div class="absolute inset-0 opacity-40 group-hover:opacity-60 transition-opacity duration-700">
+                    <img src="{{ asset('images/memorials/memorial-'.$galImageNum.'.png') }}" class="w-full h-full object-cover mix-blend-overlay transition-transform duration-[10s] group-hover:scale-110" alt="Background">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#12122A] via-[#12122A]/80 to-transparent"></div>
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#12122A] via-transparent to-[#12122A]/50"></div>
                 </div>
 
-                {{-- Bottom-Left Avatar + Name --}}
-                <div class="memorial-card-identity">
-                    <div class="memorial-card-avatar {{ $avatarClass }}">
-                        @if($persona['profile_photo_path'])
-                        <img src="@voicraUrl($persona['profile_photo_path'])" alt="{{ $persona['name'] }}">
-                        @else
-                        {{ substr($persona['name'], 0, 1) }}
-                        @endif
+                {{-- Status Indicator (Top Right) --}}
+                <div class="absolute top-5 right-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0D0D1A]/80 backdrop-blur-md border border-[#2A2A50]">
+                    <span class="w-2 h-2 rounded-full {{ $persona['status'] === 'ready' ? 'bg-[#22c55e] shadow-[0_0_8px_#22c55e]' : ($persona['status'] === 'draft' ? 'bg-[#3B82F6] shadow-[0_0_8px_#3B82F6]' : 'bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]') }} animate-pulse"></span>
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-white/80">{{ $persona['status'] }}</span>
+                </div>
+
+                {{-- Content Layer --}}
+                <div class="relative z-10 flex flex-col h-full p-6 lg:p-8">
+                    
+                    {{-- Avatar & Identity --}}
+                    <div class="flex items-start justify-between mb-auto">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-full border border-white/10 bg-[#1A1A2E]/80 backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.5)] flex items-center justify-center relative group-hover:border-[#F59E0B]/50 transition-colors">
+                                <div class="absolute inset-0 rounded-full bg-[#F59E0B]/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                <span class="font-display text-xl text-white font-bold">{{ substr($persona['name'], 0, 1) }}</span>
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-display font-bold text-white leading-tight group-hover:text-[#F59E0B] transition-colors">{{ $persona['name'] }}</h3>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8899BB] mt-1">{{ $persona['relationship'] }}</p>
+                            </div>
+                        </div>
                     </div>
-                    <div class="memorial-card-identity-text">
-                        <h3 class="memorial-card-name">{{ $persona['name'] }}</h3>
-                        <p class="memorial-card-relationship">{{ ucfirst($persona['relationship']) }}</p>
+
+                    {{-- Data Visualization (Bottom area) --}}
+                    <div class="mt-8 flex items-end justify-between">
+                        <div class="flex gap-6">
+                            <div class="flex flex-col">
+                                <span class="text-3xl font-light text-white">{{ $persona['memory_chunks_count'] ?? 0 }}</span>
+                                <span class="text-[9px] uppercase tracking-[0.15em] text-[#4A5878] font-bold">Memories</span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-3xl font-light text-white">{{ $persona['conversations_count'] ?? 0 }}</span>
+                                <span class="text-[9px] uppercase tracking-[0.15em] text-[#4A5878] font-bold">Chats</span>
+                            </div>
+                        </div>
+
+                        {{-- Action Button --}}
+                        <a href="{{ $persona['status'] === 'ready' ? route('chat', ['personaId' => $persona['id']]) : route('onboarding.building', ['personaId' => $persona['id']]) }}" class="w-12 h-12 rounded-full bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B] group-hover:bg-[#F59E0B] group-hover:text-[#0D0D1A] group-hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all duration-300 transform group-hover:rotate-45">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </a>
                     </div>
                 </div>
             </div>
-
-            {{-- Card Body --}}
-            <div class="memorial-card-body">
-
-                {{-- Stats Row --}}
-                <div class="memorial-card-stats">
-                    <div class="memorial-card-stat">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5a1.5 1.5 0 001.5-1.5V5.25a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5V19.5a1.5 1.5 0 001.5 1.5z"/>
-                        </svg>
-                        <div class="memorial-card-stat-content">
-                            <span class="memorial-card-stat-value">{{ $persona['memory_chunks_count'] ?? 0 }}</span>
-                            <span class="memorial-card-stat-label">Memories</span>
-                        </div>
-                    </div>
-                    <div class="memorial-card-stat">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"/>
-                        </svg>
-                        <div class="memorial-card-stat-content">
-                            <span class="memorial-card-stat-value">{{ $persona['conversations_count'] ?? 0 }}</span>
-                            <span class="memorial-card-stat-label">Conversations</span>
-                        </div>
-                    </div>
-                    <div class="memorial-card-stat">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
-                        </svg>
-                        <div class="memorial-card-stat-content">
-                            <span class="memorial-card-stat-value">{{ \Carbon\Carbon::parse($persona['created_at'])->format('M d') }}</span>
-                            <span class="memorial-card-stat-label">Created</span>
-                        </div>
-                    </div>
+            @endforeach
+            
+            {{-- Quick Action Widget (Always at the end) --}}
+            <a href="{{ route('onboarding.create') }}" class="col-span-1 row-span-1 group relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1A1A2E]/50 to-[#12122A]/80 backdrop-blur-xl border border-dashed border-[#2A2A50] hover:border-[#F59E0B]/50 transition-all duration-500 flex flex-col items-center justify-center p-8 min-h-[200px]">
+                <div class="w-16 h-16 rounded-full bg-[#1A1A2E] border border-[#2A2A50] flex items-center justify-center text-[#8899BB] group-hover:text-[#F59E0B] group-hover:scale-110 group-hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] transition-all duration-300 mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 </div>
+                <h4 class="text-white font-display font-bold">New Memorial</h4>
+                <p class="text-xs text-[#4A5878] mt-1 text-center">Preserve another loved one's memory</p>
+            </a>
 
-                {{-- Actions Row --}}
-                <div class="memorial-card-actions">
-                    <div class="memorial-card-action-primary">
-                        @if($persona['status'] === 'ready')
-                        <a href="{{ route('chat', ['personaId' => $persona['id']]) }}" class="memorial-card-action-btn-gold">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
-                            </svg>
-                            Start Conversation
-                        </a>
-                        @elseif($persona['status'] === 'processing')
-                        <a href="{{ route('onboarding.building', ['personaId' => $persona['id']]) }}" class="memorial-card-action-btn-ghost">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            </svg>
-                            View Progress
-                        </a>
-                        @else
-                        <a href="{{ route('onboarding.voice', ['personaId' => $persona['id']]) }}" class="memorial-card-action-btn-ghost">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
-                            </svg>
-                            Continue Setup
-                        </a>
-                        @endif
-                    </div>
-                    <button wire:click="deletePersona('{{ $persona['id'] }}')"
-                            wire:confirm="This will permanently remove {{ $persona['name'] }}. Are you sure?"
-                            class="memorial-card-delete" title="Delete memorial">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
         </div>
-        @endforeach
+        @endif
     </div>
-    @endif
 </div>
