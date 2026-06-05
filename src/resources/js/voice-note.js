@@ -63,7 +63,7 @@ window.voiceBubble = function(msgId, audioSrc, durationSec) {
         _stopTick() { if (this._tick) { clearInterval(this._tick); this._tick = null; } },
         _updateTime() {
             const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; };
-            this.timeDisplay = this.totalDuration > 0 ? `${fmt(this.elapsed)} / ${fmt(this.totalDuration)}` : fmt(this.elapsed);
+            this.timeDisplay = this.totalDuration > 0 ? fmt(this.elapsed > 0 ? this.elapsed : this.totalDuration) : fmt(this.elapsed);
         }
     };
 };
@@ -463,10 +463,25 @@ window.voiceNoteApp = function(conversationId, personaId) {
         },
 
         _initialized: false,
+        _audioPlayHandler: null,
 
         init() {
             if (this._initialized) return;
             this._initialized = true;
+
+            this._audioPlayHandler = (event) => {
+                const activeId = event.detail?.msgId;
+                if (!this.currentAudio || !activeId || activeId === `__inline_${this.currentMsgId}`) {
+                    return;
+                }
+
+                this.currentAudio.pause();
+                this.currentAudio.src = '';
+                this.currentAudio = null;
+                this.isPlaying = false;
+                if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
+            };
+            window.addEventListener('audio-play', this._audioPlayHandler);
 
             Livewire.on('scroll-to-bottom', () => this.scrollToBottom());
             Livewire.on('voice-processing-complete', () => {
@@ -508,6 +523,10 @@ window.voiceNoteApp = function(conversationId, personaId) {
             if (this.currentAudio) {
                 this.currentAudio.pause();
                 this.currentAudio.src = '';
+            }
+            if (this._audioPlayHandler) {
+                window.removeEventListener('audio-play', this._audioPlayHandler);
+                this._audioPlayHandler = null;
             }
             if (this.audioContext && this.audioContext.state !== 'closed') {
                 this.audioContext.close();
