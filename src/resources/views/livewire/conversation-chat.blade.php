@@ -357,6 +357,43 @@
         }
     </style>
 
+    <script>
+window.voiceBubble = function(msgId, audioSrc, durationSec) {
+    return {
+        msgId, audioSrc, totalDuration: durationSec||0,
+        playing:false, elapsed:0, progress:0, bars:[], _tick:null,
+        timeDisplay:'0:00',
+        init() {
+            let h=0, s=String(msgId);
+            for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;}
+            this.bars=Array.from({length:36},()=>{h=((h*1103515245)+12345)&0x7fffffff;return 8+(h%21);});
+            this._updateTime();
+            const a=this.$refs.audio; if(!a)return;
+            a.addEventListener('loadedmetadata',()=>{if(a.duration&&isFinite(a.duration)){this.totalDuration=a.duration;this._updateTime();}});
+            a.addEventListener('ended',()=>{this.playing=false;this.elapsed=0;this.progress=0;this._stopTick();this._updateTime();});
+            a.addEventListener('pause',()=>{if(!a.ended){this.playing=false;this._stopTick();}});
+            a.addEventListener('error',()=>{this.playing=false;this._stopTick();this.timeDisplay='Error';});
+        },
+        togglePlay() {
+            const a=this.$refs.audio; if(!a)return;
+            if(this.playing){a.pause();this.playing=false;this._stopTick();return;}
+            this.$dispatch('audio-play',{msgId:this.msgId});
+            a.play().then(()=>{this.playing=true;this._startTick();}).catch(()=>{this.playing=false;});
+        },
+        handleGlobalPlay(d){if(d.msgId!==this.msgId&&this.playing){const a=this.$refs.audio;if(a)a.pause();this.playing=false;this._stopTick();}},
+        seekFromClick(e){
+            const a=this.$refs.audio; if(!a||!a.duration)return;
+            const r=e.currentTarget.getBoundingClientRect();
+            const p=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+            a.currentTime=p*a.duration; this.elapsed=a.currentTime; this.progress=p; this._updateTime();
+        },
+        _startTick(){this._stopTick();this._tick=setInterval(()=>{const a=this.$refs.audio;if(!a||a.paused||a.ended){this._stopTick();return;}this.elapsed=a.currentTime;this.progress=a.duration?a.currentTime/a.duration:0;this._updateTime();},100);},
+        _stopTick(){if(this._tick){clearInterval(this._tick);this._tick=null;}},
+        _updateTime(){const f=s=>{if(!isFinite(s)||s<0)return'0:00';return`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;};this.timeDisplay=this.totalDuration>0?`${f(this.elapsed)} / ${f(this.totalDuration)}`:f(this.elapsed);}
+    };
+};
+</script>
+
     {{-- Global JS Variables for Voice Engine --}}
     <script>
         window.voicraPersonaId = '{{ $persona->id }}';

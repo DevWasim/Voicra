@@ -12,153 +12,58 @@ TRANSCRIPTION: Using browser Web Speech API (free, zero cost). To switch to Whis
 /* ──────────────────────────────────────────────────────────
    voiceBubble — WhatsApp-style per-bubble Alpine component
    ────────────────────────────────────────────────────────── */
-window.voiceBubble = function(msgId, audioSrc, durationSec, isSent) {
+window.voiceBubble = function(msgId, audioSrc, durationSec) {
     return {
-        msgId: msgId,
-        audioSrc: audioSrc,
+        msgId, audioSrc,
         totalDuration: durationSec || 0,
-        isSent: isSent,
-        playing: false,
-        elapsed: 0,
-        progress: 0,
-        bars: [],
-        _tickInterval: null,
-        timeDisplay: '0:00 / 0:00',
-
+        playing: false, elapsed: 0, progress: 0, bars: [],
+        _tick: null,
+        timeDisplay: '0:00',
         init() {
-            // Generate deterministic waveform bars seeded from msgId
-            this.bars = this._generateBars(msgId, 35);
-            this._updateTimeDisplay();
-
-            // Listen for audio metadata to get accurate duration
-            const audio = this.$refs.audio;
-            if (audio) {
-                audio.addEventListener('loadedmetadata', () => {
-                    if (audio.duration && isFinite(audio.duration)) {
-                        this.totalDuration = audio.duration;
-                        this._updateTimeDisplay();
-                    }
-                });
-
-                audio.addEventListener('ended', () => {
-                    this.playing = false;
-                    this.elapsed = 0;
-                    this.progress = 0;
-                    this._stopTick();
-                    this._updateTimeDisplay();
-                });
-
-                audio.addEventListener('pause', () => {
-                    if (!audio.ended) {
-                        this.playing = false;
-                        this._stopTick();
-                    }
-                });
-
-                audio.addEventListener('error', () => {
-                    this.playing = false;
-                    this._stopTick();
-                    this.timeDisplay = 'Error';
-                });
-            }
+            let h = 0;
+            const s = String(msgId);
+            for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+            this.bars = Array.from({length: 36}, () => { h = ((h * 1103515245) + 12345) & 0x7fffffff; return 8 + (h % 21); });
+            this._updateTime();
+            const a = this.$refs.audio;
+            if (!a) return;
+            a.addEventListener('loadedmetadata', () => { if (a.duration && isFinite(a.duration)) { this.totalDuration = a.duration; this._updateTime(); } });
+            a.addEventListener('ended', () => { this.playing = false; this.elapsed = 0; this.progress = 0; this._stopTick(); this._updateTime(); });
+            a.addEventListener('pause', () => { if (!a.ended) { this.playing = false; this._stopTick(); } });
+            a.addEventListener('error', () => { this.playing = false; this._stopTick(); this.timeDisplay = 'Error'; });
         },
-
         togglePlay() {
-            const audio = this.$refs.audio;
-            if (!audio) return;
-
-            if (this.playing) {
-                audio.pause();
-                this.playing = false;
-                this._stopTick();
-            } else {
-                // Dispatch global event to pause all other audio
-                this.$dispatch('audio-play', { msgId: this.msgId });
-
-                audio.play().then(() => {
-                    this.playing = true;
-                    this._startTick();
-                }).catch(e => {
-                    console.error('Audio play failed:', e);
-                    this.playing = false;
-                });
-            }
+            const a = this.$refs.audio;
+            if (!a) return;
+            if (this.playing) { a.pause(); this.playing = false; this._stopTick(); return; }
+            this.$dispatch('audio-play', { msgId: this.msgId });
+            a.play().then(() => { this.playing = true; this._startTick(); }).catch(() => { this.playing = false; });
         },
-
         handleGlobalPlay(detail) {
-            // Another bubble started playing — pause this one
-            if (detail.msgId !== this.msgId && this.playing) {
-                const audio = this.$refs.audio;
-                if (audio) audio.pause();
-                this.playing = false;
-                this._stopTick();
-            }
+            if (detail.msgId !== this.msgId && this.playing) { const a = this.$refs.audio; if (a) a.pause(); this.playing = false; this._stopTick(); }
         },
-
-        seekFromClick(event) {
-            const audio = this.$refs.audio;
-            if (!audio || !audio.duration) return;
-
-            const waveEl = event.currentTarget;
-            const rect = waveEl.getBoundingClientRect();
-            const clickX = event.clientX - rect.left;
-            const pct = Math.max(0, Math.min(1, clickX / rect.width));
-
-            audio.currentTime = pct * audio.duration;
-            this.elapsed = audio.currentTime;
-            this.progress = pct;
-            this._updateTimeDisplay();
+        seekFromClick(e) {
+            const a = this.$refs.audio;
+            if (!a || !a.duration) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            a.currentTime = pct * a.duration;
+            this.elapsed = a.currentTime; this.progress = pct; this._updateTime();
         },
-
         _startTick() {
             this._stopTick();
-            this._tickInterval = setInterval(() => {
-                const audio = this.$refs.audio;
-                if (!audio || audio.paused || audio.ended) {
-                    this._stopTick();
-                    return;
-                }
-                this.elapsed = audio.currentTime;
-                this.progress = audio.duration ? (audio.currentTime / audio.duration) : 0;
-                this._updateTimeDisplay();
+            this._tick = setInterval(() => {
+                const a = this.$refs.audio;
+                if (!a || a.paused || a.ended) { this._stopTick(); return; }
+                this.elapsed = a.currentTime;
+                this.progress = a.duration ? a.currentTime / a.duration : 0;
+                this._updateTime();
             }, 100);
         },
-
-        _stopTick() {
-            if (this._tickInterval) {
-                clearInterval(this._tickInterval);
-                this._tickInterval = null;
-            }
-        },
-
-        _updateTimeDisplay() {
-            const e = this._formatTime(this.elapsed);
-            const t = this._formatTime(this.totalDuration);
-            this.timeDisplay = `${e} / ${t}`;
-        },
-
-        _formatTime(seconds) {
-            if (isNaN(seconds) || !isFinite(seconds) || seconds < 0) return '0:00';
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            return `${m}:${s.toString().padStart(2, '0')}`;
-        },
-
-        _generateBars(seed, count) {
-            // Simple deterministic pseudo-random from string hash
-            let hash = 0;
-            const str = String(seed);
-            for (let i = 0; i < str.length; i++) {
-                hash = ((hash << 5) - hash) + str.charCodeAt(i);
-                hash |= 0;
-            }
-            const bars = [];
-            for (let i = 0; i < count; i++) {
-                hash = ((hash * 1103515245) + 12345) & 0x7fffffff;
-                // Heights between 8px and 28px
-                bars.push(8 + (hash % 21));
-            }
-            return bars;
+        _stopTick() { if (this._tick) { clearInterval(this._tick); this._tick = null; } },
+        _updateTime() {
+            const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; };
+            this.timeDisplay = this.totalDuration > 0 ? `${fmt(this.elapsed)} / ${fmt(this.totalDuration)}` : fmt(this.elapsed);
         }
     };
 };
