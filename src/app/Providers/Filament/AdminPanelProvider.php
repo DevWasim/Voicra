@@ -42,13 +42,13 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('favicon.ico'))
             ->login(Login::class)
             ->authGuard('admin')
-            ->font('Outfit')
+            ->font('DM Sans')
             ->sidebarCollapsibleOnDesktop()
             ->colors([
-                'primary' => Color::hex('#465fff'),
-                'gray' => Color::hex('#475467'),
-                'success' => Color::hex('#12b76a'),
-                'danger' => Color::hex('#f04438'),
+                'primary' => Color::hex('#f97316'),
+                'gray' => Color::hex('#6b7280'),
+                'success' => Color::hex('#22c55e'),
+                'danger' => Color::hex('#ef4444'),
                 'warning' => Color::hex('#f79009'),
                 'info' => Color::hex('#0ba5ec'),
             ])
@@ -93,7 +93,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
-                fn () => '<meta name="color-scheme" content="dark"><script>!function(){document.documentElement.classList.add("dark");try{localStorage.setItem("filamentDarkMode","dark")}catch(e){}}();</script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap" rel="stylesheet">'
+                fn () => '<meta name="color-scheme" content="dark"><script>!function(){document.documentElement.classList.add("dark");try{localStorage.setItem("filamentDarkMode","dark")}catch(e){}}();</script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">'
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,

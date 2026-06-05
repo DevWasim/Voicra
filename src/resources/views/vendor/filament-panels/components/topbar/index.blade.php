@@ -5,13 +5,13 @@
 <div
     {{
         $attributes->class([
-            'fi-topbar sticky top-0 flex w-full z-20 overflow-x-clip bg-white border-gray-200 dark:border-gray-800 dark:bg-gray-900 xl:border-b',
+            'fi-topbar sticky top-0 flex w-full z-20 overflow-x-clip',
             'fi-topbar-with-navigation' => filament()->hasTopNavigation(),
         ])
     }}
 >
     <nav
-        class="flex items-center justify-between w-full gap-2 px-3 py-3 xl:justify-normal xl:px-6 lg:py-4 h-16"
+        class="flex items-center justify-between w-full gap-3 px-4 py-2 xl:justify-normal xl:px-6 h-14"
     >
         {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::TOPBAR_START) }}
 

@@ -1,0 +1,361 @@
+/* ──────────────────────────────────────────────────────────
+   Voicra Waveform & Chat Animations
+   ────────────────────────────────────────────────────────── */
+
+/* Waveform bar pulse — staggered via inline animation-delay */
+@keyframes waveform-pulse {
+    0%, 100% { transform: scaleY(0.35); }
+    50% { transform: scaleY(1); }
+}
+
+/* Voice bar bounce for processing indicator */
+@keyframes voicebar {
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
+}
+
+/* Gentle avatar breathing effect during playback */
+@keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+}
+
+.animate-breathe {
+    animation: breathe 4s ease-in-out infinite;
+    will-change: transform;
+}
+
+/* Pulsing dot for LISTENING badge */
+@keyframes listening-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+    50% { opacity: 0.6; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0); }
+}
+
+/* Message enter animation */
+@keyframes message-enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Shimmer effect for the progress bar during cloning */
+@keyframes shimmer-progress {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+}
+
+/* Float animation for empty state icons */
+@keyframes gentle-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+}
+
+
+/* ──────────────────────────────────────────────────────────
+   WhatsApp-style Voice Bubble Component
+   ────────────────────────────────────────────────────────── */
+
+.voicra-voice-bubble {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 18px;
+    min-height: 52px;
+    max-height: 64px;
+    max-width: 65%;
+    width: fit-content;
+    position: relative;
+    box-sizing: border-box;
+    transition: box-shadow 150ms ease;
+}
+
+@media (max-width: 768px) {
+    .voicra-voice-bubble {
+        max-width: 80%;
+    }
+}
+
+/* Sent (user) bubble — subtle cyan tint with border */
+.voicra-voice-bubble--sent {
+    background: rgba(0, 212, 255, 0.15);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+}
+
+/* Received (persona) bubble — dark translucent */
+.voicra-voice-bubble--received {
+    background: rgba(30, 26, 60, 0.9);
+}
+
+/* Error / synth states */
+.voicra-voice-bubble--error,
+.voicra-voice-bubble--synth {
+    padding: 10px 16px;
+    gap: 6px;
+    min-height: 40px;
+    max-height: 48px;
+}
+
+
+/* ── Play/Pause Button ─────────────────────────────────── */
+
+.voicra-vb__play {
+    width: 40px;
+    height: 40px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: none;
+    cursor: pointer;
+    transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.voicra-vb__play:hover {
+    transform: scale(1.05);
+}
+
+.voicra-vb__play:active {
+    transform: scale(0.95);
+}
+
+/* Received messages: cyan play button */
+.voicra-vb__play--received {
+    background: #00D4FF;
+    color: #0A0A0F;
+}
+
+/* Sent messages: white play button */
+.voicra-vb__play--sent {
+    background: #FFFFFF;
+    color: #0A0A0F;
+}
+
+.voicra-vb__icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Slight offset for play triangle to look optically centered */
+.voicra-vb__play svg:first-of-type {
+    margin-left: 2px;
+}
+
+
+/* ── Waveform Area ─────────────────────────────────────── */
+
+.voicra-vb__waveform {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 32px;
+    position: relative;
+    cursor: pointer;
+    min-width: 0;
+    min-height: 44px; /* touch target */
+    padding: 6px 0;
+}
+
+.voicra-vb__bar {
+    width: 2px;
+    border-radius: 1px;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+}
+
+/* Unplayed bars — low opacity cyan */
+.voicra-vb__bar--sent {
+    background: rgba(0, 212, 255, 0.4);
+}
+
+.voicra-vb__bar--received {
+    background: rgba(0, 212, 255, 0.4);
+}
+
+/* Played bars — full opacity cyan */
+.voicra-vb__bar--played.voicra-vb__bar--sent,
+.voicra-vb__bar--played.voicra-vb__bar--received {
+    background: #00D4FF;
+}
+
+/* Scrubber dot */
+.voicra-vb__scrubber {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00D4FF;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    box-shadow: 0 0 4px rgba(0, 212, 255, 0.5);
+    transition: left 100ms linear;
+}
+
+
+/* ── Time Display ──────────────────────────────────────── */
+
+.voicra-vb__time {
+    font-family: 'SF Mono', 'Menlo', 'Consolas', 'Liberation Mono', monospace;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+    min-width: 70px;
+    text-align: center;
+}
+
+
+/* ── Avatar (received bubbles only) ────────────────────── */
+
+.voicra-vb__avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(0, 212, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.voicra-vb__avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.voicra-vb__avatar-letter {
+    font-size: 13px;
+    font-weight: 700;
+    color: #00D4FF;
+    text-transform: uppercase;
+}
+
+
+/* ── Timestamp & Meta (outside bubble) ─────────────────── */
+
+.voicra-vb__meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 0 4px;
+}
+
+.voicra-vb__meta span {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.voicra-vb__meta--sent {
+    justify-content: flex-end;
+}
+
+.voicra-vb__meta--received {
+    justify-content: flex-start;
+}
+
+.voicra-vb__check {
+    width: 12px;
+    height: 12px;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+
+/* ──────────────────────────────────────────────────────────
+   Reduced Motion — Accessibility
+   ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .waveform-bar-animated span,
+    .animate-breathe,
+    .animate-pulse {
+        animation: none !important;
+    }
+
+    /* Keep functional state changes but disable decorative transitions */
+    .voicra-vb__bar {
+        transition: none !important;
+    }
+
+    .voicra-vb__scrubber {
+        transition: none !important;
+    }
+
+    .voicra-vb__play {
+        transition: none !important;
+    }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Waveform Bar Containers (legacy — kept for processing indicator)
+   ────────────────────────────────────────────────────────── */
+
+.waveform-bar-animated {
+    display: flex;
+    align-items: end;
+    gap: 2px;
+    height: 32px;
+}
+
+.waveform-bar-animated span {
+    display: block;
+    width: 3px;
+    border-radius: 2px;
+    transform-origin: bottom;
+    animation: waveform-pulse 1.2s ease-in-out infinite;
+}
+
+/* Purple waveform for user voice notes */
+.waveform-user span {
+    background: #7C3AED;
+}
+
+/* Amber waveform for persona voice responses */
+.waveform-persona span {
+    background: #F59E0B;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Range Slider (Scrubber) Styles — for inline text-msg audio
+   ────────────────────────────────────────────────────────── */
+
+input[type="range"].scrubber-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #F59E0B;
+    cursor: pointer;
+}
+
+input[type="range"].scrubber-input::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #F59E0B;
+    cursor: pointer;
+    border: none;
+}

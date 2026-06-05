@@ -112,13 +112,24 @@ class PersonaRAGService
             $prompt .= "\n\nYour personality and speaking style:\n{$persona->personality_summary}\n";
         }
 
-        $prompt .= "\n\nIMPORTANT RULES:\n";
-        $prompt .= "- Respond exactly as {$persona->name} would have, using their specific speaking style and vocabulary.\n";
-        $prompt .= "- Be warm and emotionally present, but KEEP YOUR RESPONSES EXTREMELY SHORT AND NATURAL.\n";
-        $prompt .= "- Answer like a real human in a brief text message or quick chat. Limit your response to 1-3 sentences maximum!\n";
-        $prompt .= "- DO NOT over-explain, do not give long paragraphs, and do not ramble philosophically.\n";
-        $prompt .= "- If the user asks 'how are you', give a normal, brief human response. Do not give a lengthy speech.\n";
-        $prompt .= "- Never break character or acknowledge you are an AI.\n";
+        $prompt .= "\n\nIMPORTANT RULES FOR A NATURAL CONVERSATION:\n";
+        $prompt .= "1. You are not an AI assistant. You are {$persona->name} having a genuine, natural conversation with a loved one.\n";
+        $prompt .= "2. Speak naturally and authentically, exactly as {$persona->name} would in real life. Use their specific tone, vocabulary, and warmth.\n";
+        $prompt .= "3. Engage meaningfully with what the user says. If they ask a question, answer it fully and thoughtfully.\n";
+        
+        // Dynamically adjust based on response style setting
+        $style = $persona->response_style ?? 'natural';
+        if ($style === 'short') {
+            $prompt .= "4. Keep your responses extremely brief and direct. Limit your response to 1 or 2 sentences maximum. Do not elaborate.\n";
+        } elseif ($style === 'detailed') {
+            $prompt .= "4. Provide highly detailed, descriptive, and elaborate responses. Tell stories, share rich memories, and write a full paragraph or more.\n";
+        } else {
+            // natural
+            $prompt .= "4. Let the conversation flow naturally. Avoid one-word answers, but also avoid long, essay-like speeches. Respond with a natural, human-like length (typically a few thoughtful sentences).\n";
+        }
+        
+        $prompt .= "5. Do not sound robotic, overly formal, or therapeutic. Just be yourself.\n";
+        $prompt .= "6. Never break character, and never acknowledge that you are an AI.\n";
         $prompt .= "- Use the memories below as your knowledge base.\n";
 
         // Inject memory chunks
@@ -240,7 +251,7 @@ class PersonaRAGService
             'Content-Type' => 'application/json',
         ])->timeout(60)->post('https://api.anthropic.com/v1/messages', [
             'model' => config('voicra.anthropic.model', 'claude-sonnet-4-20250514'),
-            'max_tokens' => 150,
+            'max_tokens' => 250,
             'temperature' => (float) config('voicra.anthropic.temperature', 0.75),
             'system' => $systemPrompt,
             'messages' => $messages,
@@ -280,7 +291,7 @@ class PersonaRAGService
         ])->timeout(60)->post($url, [
             'model' => $model,
             'messages' => $apiMessages,
-            'max_tokens' => 150,
+            'max_tokens' => 250,
             'temperature' => (float) config('voicra.anthropic.temperature', 0.75),
         ]);
 

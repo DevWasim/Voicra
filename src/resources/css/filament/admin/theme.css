@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap') layer(base);
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap') layer(base);
 @import 'tailwindcss';
 
 @source '../../../../app/Filament/**/*.php';
@@ -6,20 +6,35 @@
 @source '../../../../vendor/filament/**/*.blade.php';
 
 @theme {
-  --font-outfit: Outfit, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-25: #f2f7ff;
-  --color-brand-50: #ecf3ff;
-  --color-brand-100: #dde9ff;
-  --color-brand-200: #c2d6ff;
-  --color-brand-300: #9cb9ff;
-  --color-brand-400: #7592ff;
-  --color-brand-500: #465fff;
-  --color-brand-600: #3641f5;
-  --color-brand-700: #2a31d8;
-  --color-brand-800: #252dae;
-  --color-brand-900: #262e89;
-  --color-brand-950: #161950;
+  /* Orange accent palette for Filament's --color-primary-* */
+  --color-primary-25:  #fff9f5;
+  --color-primary-50:  #fff4ed;
+  --color-primary-100: #ffe6d5;
+  --color-primary-200: #ffc9a6;
+  --color-primary-300: #ffa46b;
+  --color-primary-400: #ff7d2e;
+  --color-primary-500: #f97316;
+  --color-primary-600: #ea6c0a;
+  --color-primary-700: #c2570c;
+  --color-primary-800: #9a4412;
+  --color-primary-900: #7c3712;
+  --color-primary-950: #431c07;
+
+  /* Gray scale tuned for ultra-dark UI */
+  --color-gray-25:  #fafafa;
+  --color-gray-50:  #f5f5f5;
+  --color-gray-100: #e5e5e5;
+  --color-gray-200: #d4d4d4;
+  --color-gray-300: #a3a3a3;
+  --color-gray-400: #737373;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #525252;
+  --color-gray-700: #404040;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+  --color-gray-950: #0d0d0d;
 }
 
 @layer base {
@@ -35,10 +50,15 @@
     cursor: pointer;
   }
   body, .fi-body {
-    @apply relative font-normal font-outfit z-1 bg-gray-50;
+    @apply relative font-normal font-sans z-1;
+    background-color: #0d0d0d;
+    color: #ffffff;
+    font-size: 14px;
+    line-height: 1.5;
   }
   .dark body, .dark .fi-body {
-    @apply bg-gray-900;
+    background-color: #0d0d0d;
+    color: #ffffff;
   }
 }
 
@@ -51,21 +71,29 @@
 }
 
 @utility menu-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-400;
+  background-color: #f97316 !important;
+  color: #ffffff !important;
 }
 
 @utility menu-item-inactive {
-  @apply text-gray-700 hover:bg-gray-100 group-hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-300;
+  color: #a3a3a3;
+  &:hover {
+    background-color: #202020;
+    color: #f5f5f5;
+  }
 }
 
 @utility menu-item-icon {
-  @apply text-gray-500 group-hover:text-gray-700 dark:text-gray-400;
+  color: #a3a3a3;
 }
 
 @utility menu-item-icon-active {
-  @apply text-brand-500 dark:text-brand-400;
+  color: #ffffff !important;
 }
 
 @utility menu-item-icon-inactive {
-  @apply text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300;
+  color: #a3a3a3;
+  .group:hover & {
+    color: #f5f5f5;
+  }
 }

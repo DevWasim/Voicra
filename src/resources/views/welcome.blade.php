@@ -392,9 +392,12 @@
 
         /* ========= FEATURES ========= */
         .features { display: grid; gap: 18px;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+        @media (min-width: 1100px) {
+            .features { grid-template-columns: repeat(6, 1fr); }
+        }
         .feature {
-            position: relative; padding: 30px 26px; border-radius: 20px;
+            position: relative; padding: 30px 20px; border-radius: 20px;
             background: linear-gradient(180deg, rgba(28, 28, 58, 0.6), rgba(20, 20, 43, 0.4));
             border: 1px solid var(--line); transition: transform .35s var(--ease-out), border-color .35s, box-shadow .35s;
             overflow: hidden;
@@ -402,8 +405,8 @@
         .feature::before { content: ""; position: absolute; inset: 0;
             background: radial-gradient(circle at 0% 0%, rgba(214,164,114,0.12), transparent 50%);
             opacity: 0; transition: opacity .35s; pointer-events: none; }
-        .feature:hover { transform: translateY(-6px); border-color: rgba(214, 164, 114, 0.35);
-            box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+        .feature:hover { transform: translateY(-6px); border-color: #f97316;
+            box-shadow: 0 20px 50px rgba(0,0,0,.3), 0 0 25px rgba(249, 115, 22, 0.35); }
         .feature:hover::before { opacity: 1; }
         .feature .ico { width: 48px; height: 48px; border-radius: 12px;
             background: linear-gradient(135deg, rgba(214,164,114,0.2), rgba(214,164,114,0.05));

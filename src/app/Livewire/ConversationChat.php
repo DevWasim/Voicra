@@ -303,6 +303,7 @@ class ConversationChat extends Component
             } catch (\Exception $e) {
                 $this->voiceNoteError = 'Failed to process voice note — please try again';
                 $this->isProcessingVoiceNote = false;
+                $this->dispatch('voice-processing-complete');
                 \Log::error('ConversationChat: handleVoiceText whisper failed', [
                     'error' => $e->getMessage(),
                     'persona_id' => $this->persona->id,
@@ -433,6 +434,7 @@ class ConversationChat extends Component
         } catch (\Exception $e) {
             $this->voiceNoteError = 'Failed to process voice text — please try again';
             $this->isProcessingVoiceNote = false;
+            $this->dispatch('voice-processing-complete');
             \Log::error('ConversationChat: handleVoiceText webspeech failed', [
                 'error' => $e->getMessage(),
                 'persona_id' => $this->persona->id,
@@ -469,6 +471,7 @@ class ConversationChat extends Component
             $lastMsg = collect($this->messages)->where('role', 'persona')->last();
             if ($lastMsg && $lastMsg['message_type'] === 'voice_note') {
                 $this->isProcessingVoiceNote = false;
+                $this->dispatch('voice-processing-complete');
             }
         }
     }

@@ -12,7 +12,7 @@
                 autofocus 
                 autocomplete="name" 
             />
-            @error('name') <span class="text-xs text-[#EF4444] mt-2 block tracking-tight">{{ $message }}</span> @enderror
+            @error('name') <span class="text-xs text-[#f87171] mt-2 block tracking-tight">{{ $message }}</span> @enderror
         </div>
 
         <!-- Email Address -->
@@ -26,7 +26,7 @@
                 required 
                 autocomplete="username" 
             />
-            @error('email') <span class="text-xs text-[#EF4444] mt-2 block tracking-tight">{{ $message }}</span> @enderror
+            @error('email') <span class="text-xs text-[#f87171] mt-2 block tracking-tight">{{ $message }}</span> @enderror
         </div>
 
         <!-- Password -->
@@ -40,7 +40,7 @@
                 required 
                 autocomplete="new-password" 
             />
-            @error('password') <span class="text-xs text-[#EF4444] mt-2 block tracking-tight">{{ $message }}</span> @enderror
+            @error('password') <span class="text-xs text-[#f87171] mt-2 block tracking-tight">{{ $message }}</span> @enderror
         </div>
 
         <!-- Confirm Password -->
@@ -54,11 +54,11 @@
                 required 
                 autocomplete="new-password" 
             />
-            @error('password_confirmation') <span class="text-xs text-[#EF4444] mt-2 block tracking-tight">{{ $message }}</span> @enderror
+            @error('password_confirmation') <span class="text-xs text-[#f87171] mt-2 block tracking-tight">{{ $message }}</span> @enderror
         </div>
 
         <div class="pt-4 flex flex-col gap-4">
-            <button type="submit" class="btn-pill btn-gold w-full py-4 text-sm shadow-[0_10px_25px_rgba(214,181,122,0.15)]">
+            <button type="submit" class="btn-pill btn-gold w-full py-4 text-sm shadow-[0_10px_25px_rgba(245,166,35,0.15)]">
                 <span wire:loading.remove>Create Account</span>
                 <span wire:loading class="flex items-center justify-center gap-2">
                     <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -66,7 +66,7 @@
                 </span>
             </button>
             
-            <a href="{{ route('login') }}" class="text-center text-[10px] font-bold text-white/20 hover:text-[#D6B57A] uppercase tracking-[0.2em] py-2 transition-colors">
+            <a href="{{ route('login') }}" class="text-center text-[10px] font-bold text-white/20 hover:text-[#f5a623] uppercase tracking-[0.2em] py-2 transition-colors">
                 Already have an account?
             </a>
         </div>

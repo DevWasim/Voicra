@@ -8,6 +8,166 @@ TRANSCRIPTION: Using browser Web Speech API (free, zero cost). To switch to Whis
  * Voicra Voice Note Engine
  * Web Speech API capture, waveform visualization, Echo real-time delivery
  */
+
+/* ──────────────────────────────────────────────────────────
+   voiceBubble — WhatsApp-style per-bubble Alpine component
+   ────────────────────────────────────────────────────────── */
+window.voiceBubble = function(msgId, audioSrc, durationSec, isSent) {
+    return {
+        msgId: msgId,
+        audioSrc: audioSrc,
+        totalDuration: durationSec || 0,
+        isSent: isSent,
+        playing: false,
+        elapsed: 0,
+        progress: 0,
+        bars: [],
+        _tickInterval: null,
+        timeDisplay: '0:00 / 0:00',
+
+        init() {
+            // Generate deterministic waveform bars seeded from msgId
+            this.bars = this._generateBars(msgId, 35);
+            this._updateTimeDisplay();
+
+            // Listen for audio metadata to get accurate duration
+            const audio = this.$refs.audio;
+            if (audio) {
+                audio.addEventListener('loadedmetadata', () => {
+                    if (audio.duration && isFinite(audio.duration)) {
+                        this.totalDuration = audio.duration;
+                        this._updateTimeDisplay();
+                    }
+                });
+
+                audio.addEventListener('ended', () => {
+                    this.playing = false;
+                    this.elapsed = 0;
+                    this.progress = 0;
+                    this._stopTick();
+                    this._updateTimeDisplay();
+                });
+
+                audio.addEventListener('pause', () => {
+                    if (!audio.ended) {
+                        this.playing = false;
+                        this._stopTick();
+                    }
+                });
+
+                audio.addEventListener('error', () => {
+                    this.playing = false;
+                    this._stopTick();
+                    this.timeDisplay = 'Error';
+                });
+            }
+        },
+
+        togglePlay() {
+            const audio = this.$refs.audio;
+            if (!audio) return;
+
+            if (this.playing) {
+                audio.pause();
+                this.playing = false;
+                this._stopTick();
+            } else {
+                // Dispatch global event to pause all other audio
+                this.$dispatch('audio-play', { msgId: this.msgId });
+
+                audio.play().then(() => {
+                    this.playing = true;
+                    this._startTick();
+                }).catch(e => {
+                    console.error('Audio play failed:', e);
+                    this.playing = false;
+                });
+            }
+        },
+
+        handleGlobalPlay(detail) {
+            // Another bubble started playing — pause this one
+            if (detail.msgId !== this.msgId && this.playing) {
+                const audio = this.$refs.audio;
+                if (audio) audio.pause();
+                this.playing = false;
+                this._stopTick();
+            }
+        },
+
+        seekFromClick(event) {
+            const audio = this.$refs.audio;
+            if (!audio || !audio.duration) return;
+
+            const waveEl = event.currentTarget;
+            const rect = waveEl.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const pct = Math.max(0, Math.min(1, clickX / rect.width));
+
+            audio.currentTime = pct * audio.duration;
+            this.elapsed = audio.currentTime;
+            this.progress = pct;
+            this._updateTimeDisplay();
+        },
+
+        _startTick() {
+            this._stopTick();
+            this._tickInterval = setInterval(() => {
+                const audio = this.$refs.audio;
+                if (!audio || audio.paused || audio.ended) {
+                    this._stopTick();
+                    return;
+                }
+                this.elapsed = audio.currentTime;
+                this.progress = audio.duration ? (audio.currentTime / audio.duration) : 0;
+                this._updateTimeDisplay();
+            }, 100);
+        },
+
+        _stopTick() {
+            if (this._tickInterval) {
+                clearInterval(this._tickInterval);
+                this._tickInterval = null;
+            }
+        },
+
+        _updateTimeDisplay() {
+            const e = this._formatTime(this.elapsed);
+            const t = this._formatTime(this.totalDuration);
+            this.timeDisplay = `${e} / ${t}`;
+        },
+
+        _formatTime(seconds) {
+            if (isNaN(seconds) || !isFinite(seconds) || seconds < 0) return '0:00';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s.toString().padStart(2, '0')}`;
+        },
+
+        _generateBars(seed, count) {
+            // Simple deterministic pseudo-random from string hash
+            let hash = 0;
+            const str = String(seed);
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            const bars = [];
+            for (let i = 0; i < count; i++) {
+                hash = ((hash * 1103515245) + 12345) & 0x7fffffff;
+                // Heights between 8px and 28px
+                bars.push(8 + (hash % 21));
+            }
+            return bars;
+        }
+    };
+};
+
+
+/* ──────────────────────────────────────────────────────────
+   voiceNoteApp — Main chat-level Alpine component
+   Handles recording, submission, Echo, live call init
+   ────────────────────────────────────────────────────────── */
 window.voiceNoteApp = function(conversationId, personaId) {
     return {
         // Recording state
@@ -20,7 +180,7 @@ window.voiceNoteApp = function(conversationId, personaId) {
         recordingSeconds: 0,
         maxDuration: 60,
 
-        // Audio playback
+        // Audio playback (kept for text-message inline audio players in conversation-chat.blade.php)
         currentAudio: null,
         audioContext: null,
         analyserNode: null,
@@ -44,7 +204,7 @@ window.voiceNoteApp = function(conversationId, personaId) {
             toast.style.bottom = '100px';
             toast.style.left = '50%';
             toast.style.transform = 'translate(-50%, 20px)';
-            toast.style.backgroundColor = '#c9956c';
+            toast.style.backgroundColor = '#F59E0B';
             toast.style.color = '#1E293B';
             toast.style.padding = '12px 24px';
             toast.style.borderRadius = '30px';
@@ -53,7 +213,7 @@ window.voiceNoteApp = function(conversationId, personaId) {
             toast.style.zIndex = '9999';
             toast.style.opacity = '0';
             toast.style.transition = 'all 0.3s ease-out';
-            toast.style.boxShadow = '0 10px 25px rgba(201,149,108,0.3)';
+            toast.style.boxShadow = '0 10px 25px rgba(245,158,11,0.3)';
             toast.style.display = 'flex';
             toast.style.alignItems = 'center';
             toast.style.gap = '8px';
@@ -276,10 +436,17 @@ window.voiceNoteApp = function(conversationId, personaId) {
             }
         },
 
+        /**
+         * Play inline audio for text-type persona messages (non voice_note messages
+         * that still have audio_path/audio_url). These still use the old canvas waveform.
+         */
         playMessageAudio(msgId, isUserMessage = false) {
             this.isUserMessage = isUserMessage;
             this.currentMsgId = msgId;
-            // Directly use the audio stream proxy — no intermediate fetch needed
+
+            // Dispatch global pause event so voice bubbles also pause
+            window.dispatchEvent(new CustomEvent('audio-play', { detail: { msgId: '__inline_' + msgId } }));
+
             this.playAudioUrl(`/audio-stream/${msgId}`, msgId);
         },
 
@@ -305,7 +472,7 @@ window.voiceNoteApp = function(conversationId, personaId) {
             const timeCurrent = document.getElementById(`time-current-${msgId}`);
             const timeTotal = document.getElementById(`time-total-${msgId}`);
             const avatar = document.getElementById('persona-avatar');
-            const themeColor = this.isUserMessage ? '#8fada8' : '#c9956c';
+            const themeColor = this.isUserMessage ? '#7C3AED' : '#F59E0B';
 
             // Use the hidden <audio> element or create a new one
             this.currentAudio = new Audio();
@@ -339,7 +506,6 @@ window.voiceNoteApp = function(conversationId, personaId) {
 
             this.currentAudio.addEventListener('play', () => {
                 if (avatar && !this.isUserMessage) avatar.classList.add('animate-breathe');
-                this.drawAnimatedWaveform(msgId);
             });
 
             this.currentAudio.addEventListener('pause', () => {
@@ -350,7 +516,6 @@ window.voiceNoteApp = function(conversationId, personaId) {
                 this.isPlaying = false;
                 if (avatar) avatar.classList.remove('animate-breathe');
                 if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
-                this.drawStaticWaveform(msgId);
             });
 
             this.currentAudio.addEventListener('error', (e) => {
@@ -367,69 +532,6 @@ window.voiceNoteApp = function(conversationId, personaId) {
                 console.error("Audio play failed:", e);
                 this.isPlaying = false;
             });
-        },
-
-        drawAnimatedWaveform(msgId) {
-            const canvas = document.getElementById(`waveform-${msgId}`);
-            if (!canvas || !this.isPlaying) return;
-            const ctx = canvas.getContext('2d');
-            const barCount = 64;
-            const barWidth = (canvas.width / barCount) * 2;
-            const themeColor = this.isUserMessage ? '#8fada8' : '#c9956c';
-
-            const animate = () => {
-                if (!this.isPlaying || this.currentMsgId !== msgId) return;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = themeColor;
-                for (let i = 0; i < barCount; i++) {
-                    const h = Math.random() * canvas.height * 0.8 + canvas.height * 0.1;
-                    ctx.fillRect(i * barWidth, canvas.height - h, barWidth - 2, h);
-                }
-                this.animFrameId = requestAnimationFrame(animate);
-            };
-            animate();
-        },
-
-        drawStaticWaveform(msgId) {
-            const canvas = document.getElementById(`waveform-${msgId}`);
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            const barWidth = (canvas.width / 128) * 2.5;
-            ctx.fillStyle = 'rgba(201,149,108,0.3)';
-            
-            for (let i = 0; i < 128; i++) {
-                ctx.fillRect(i * barWidth, canvas.height - 4, barWidth - 2, 4);
-            }
-        },
-
-        animateWaveform(msgId) {
-            if (!this.analyserNode || !this.isPlaying || this.currentMsgId !== msgId) return;
-            
-            const canvas = document.getElementById(`waveform-${msgId}`);
-            if (!canvas) {
-                this.animFrameId = requestAnimationFrame(() => this.animateWaveform(msgId));
-                return;
-            }
-            
-            const ctx = canvas.getContext('2d');
-            const dataArray = new Uint8Array(this.analyserNode.frequencyBinCount);
-            this.analyserNode.getByteFrequencyData(dataArray);
-
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            const barWidth = (canvas.width / dataArray.length) * 2.5;
-            ctx.fillStyle = this.isUserMessage ? '#8fada8' : '#c9956c';
-
-            for (let i = 0; i < dataArray.length; i++) {
-                const h = (dataArray[i] / 255) * canvas.height;
-                const x = i * barWidth;
-                const y = canvas.height - h;
-                ctx.fillRect(x, y, barWidth - 2, h);
-            }
-
-            this.animFrameId = requestAnimationFrame(() => this.animateWaveform(msgId));
         },
 
         setupEcho() {
@@ -462,7 +564,11 @@ window.voiceNoteApp = function(conversationId, personaId) {
             this._initialized = true;
 
             Livewire.on('scroll-to-bottom', () => this.scrollToBottom());
+            Livewire.on('voice-processing-complete', () => {
+                this.isProcessingVoice = false;
+            });
             Livewire.on('play-audio', (data) => {
+                this.isProcessingVoice = false;
                 const url = Array.isArray(data) ? data[0]?.url : data?.url;
                 if (url) this.playAudioUrl(url, 'external');
             });

@@ -21,6 +21,7 @@ class CreateMemorial extends Component
     public ?string $deceasedPhone = '';
     public ?string $deceasedDisplayName = '';
     public $profilePhoto = null;
+    public string $responseStyle = 'natural';
 
     protected array $rules = [
         'name' => 'required|string|max:255',
@@ -30,11 +31,18 @@ class CreateMemorial extends Component
         'deceasedPhone' => 'nullable|string|max:50',
         'deceasedDisplayName' => 'nullable|string|max:255',
         'profilePhoto' => 'nullable|image|max:10240',
+        'responseStyle' => 'required|in:short,natural,detailed',
     ];
 
     public function submit(): void
     {
         $this->validate();
+
+        // Enforce plan restrictions
+        $style = $this->responseStyle;
+        if (Auth::user()->isMemoryPlan()) {
+            $style = 'natural';
+        }
 
         $photoPath = null;
         if ($this->profilePhoto) {
@@ -50,6 +58,7 @@ class CreateMemorial extends Component
             'deceased_phone' => $this->deceasedPhone,
             'deceased_display_name' => $this->deceasedDisplayName ?: $this->name,
             'profile_photo_path' => $photoPath,
+            'response_style' => $style,
             'status' => 'draft',
         ]);
 

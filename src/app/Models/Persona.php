@@ -36,6 +36,7 @@ class Persona extends Model
         'last_conversation_at',
         'deceased_phone',
         'deceased_display_name',
+        'response_style',
     ];
 
     protected $casts = [

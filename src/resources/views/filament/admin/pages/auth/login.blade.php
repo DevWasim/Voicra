@@ -1,9 +1,4 @@
 <x-filament-panels::page.simple>
-    <div class="voicra-login-wordmark">
-        <div class="voicra-login-mark">Voicra</div>
-        <p>Admin Console</p>
-    </div>
-
     @if (filament()->hasRegistration())
         {{ $this->registerAction }}
     @endif
