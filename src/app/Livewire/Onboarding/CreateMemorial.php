@@ -16,23 +16,54 @@ class CreateMemorial extends Component
 
     public string $name = '';
     public string $relationship = '';
+    public string $customRelationship = '';
+    public array $extendedRelationships = ['uncle' => 'Uncle', 'aunt' => 'Aunt', 'cousin' => 'Cousin', 'stepparent' => 'Step-parent', 'stepsibling' => 'Step-sibling', 'mentor' => 'Mentor', 'teacher' => 'Teacher', 'colleague' => 'Colleague', 'neighbor' => 'Neighbor', 'godparent' => 'Godparent', 'inlaw' => 'In-law', 'other' => 'Other'];
     public ?string $dateOfBirth = null;
     public ?string $dateOfDeath = null;
+    public bool $isAlive = false;
     public ?string $deceasedPhone = '';
     public ?string $deceasedDisplayName = '';
     public $profilePhoto = null;
     public string $responseStyle = 'natural';
 
-    protected array $rules = [
-        'name' => 'required|string|max:255',
-        'relationship' => 'required|in:child,parent,sibling,spouse,friend,grandparent',
-        'dateOfBirth' => 'nullable|date',
-        'dateOfDeath' => 'nullable|date',
-        'deceasedPhone' => 'nullable|string|max:50',
-        'deceasedDisplayName' => 'nullable|string|max:255',
-        'profilePhoto' => 'nullable|image|max:10240',
-        'responseStyle' => 'required|in:short,natural,detailed',
-    ];
+    public function getMaxBirthDateProperty(): string
+    {
+        return now()->subYear()->format('Y-m-d');
+    }
+
+    public function getMaxDeathDateProperty(): string
+    {
+        return now()->format('Y-m-d');
+    }
+
+    public function updatedIsAlive(bool $val): void
+    {
+        if ($val) {
+            $this->dateOfDeath = null;
+        }
+    }
+
+    protected function rules(): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'relationship' => 'required|string|in:child,parent,partner,sibling,friend,grandparent,uncle,aunt,cousin,stepparent,stepsibling,mentor,teacher,colleague,neighbor,godparent,inlaw,other',
+            'dateOfBirth' => ['nullable', 'date', 'before:today'],
+            'dateOfDeath' => array_filter(['nullable', 'date', 'before_or_equal:today', $this->dateOfBirth ? 'after:' . $this->dateOfBirth : null]),
+            'isAlive' => 'boolean',
+            'deceasedPhone' => 'nullable|string|max:50',
+            'deceasedDisplayName' => 'nullable|string|max:255',
+            'profilePhoto' => 'nullable|image|max:10240',
+            'responseStyle' => 'required|in:short,natural,detailed',
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'relationship.in' => 'Please select your connection to this person.',
+        ];
+    }
 
     public function submit(): void
     {
@@ -54,7 +85,8 @@ class CreateMemorial extends Component
             'name' => $this->name,
             'relationship' => $this->relationship,
             'date_of_birth' => $this->dateOfBirth,
-            'date_of_death' => $this->dateOfDeath,
+            'is_alive' => $this->isAlive,
+            'date_of_death' => $this->isAlive ? null : $this->dateOfDeath,
             'deceased_phone' => $this->deceasedPhone,
             'deceased_display_name' => $this->deceasedDisplayName ?: $this->name,
             'profile_photo_path' => $photoPath,

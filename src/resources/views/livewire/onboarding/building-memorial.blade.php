@@ -1,110 +1,166 @@
-<div class="max-w-3xl mx-auto fade-enter relative" wire:poll.3s="checkProgress">
-    <!-- Ambient Background Glow -->
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-br from-[#f5a623]/10 via-[#f5a623]/[0.02] to-transparent rounded-full blur-[100px] pointer-events-none -z-10 transition-all duration-1000" :class="{'scale-110 opacity-70': $wire.isReady}"></div>
+<div class="min-h-screen relative overflow-x-hidden" wire:poll.3s="checkProgress">
+    <style>
+        .memorial-page {
+            --accent: #6ee7b7;
+            --accent-bright: #34d399;
+            --accent-dim: rgba(110, 231, 183, 0.08);
+            --surface: rgba(255,255,255, 0.03);
+            --surface-hover: rgba(255,255,255, 0.06);
+            --border: rgba(255,255,255, 0.07);
+            --border-hover: rgba(255,255,255, 0.15);
+            --text-primary: #f0f4ff;
+            --text-secondary: rgba(255,255,255, 0.55);
+            --text-muted: rgba(255,255,255, 0.3);
+            --radius: 16px;
+            --radius-sm: 12px;
+            --radius-full: 9999px;
+            font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        }
+        @keyframes float-slow {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(40px, -30px) scale(1.03); }
+            50% { transform: translate(-20px, 20px) scale(0.97); }
+            75% { transform: translate(30px, 10px) scale(1.02); }
+        }
+        @keyframes breathe {
+            0%, 100% { box-shadow: 0 0 30px rgba(110, 231, 183, 0.15), inset 0 0 20px rgba(110, 231, 183, 0.05); border-color: rgba(110, 231, 183, 0.3); }
+            50% { box-shadow: 0 0 60px rgba(110, 231, 183, 0.3), inset 0 0 40px rgba(110, 231, 183, 0.15); border-color: rgba(110, 231, 183, 0.6); transform: scale(1.02); }
+        }
+        .ambient-orb {
+            position: fixed; border-radius: 50%; filter: blur(140px);
+            pointer-events: none; z-index: 0; animation: float-slow 25s infinite ease-in-out;
+            transition: all 2s ease;
+        }
+        .form-section {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 28px;
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        @media (min-width: 768px) { .form-section { padding: 36px; } }
+        .cta-pill {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 16px 36px; border-radius: var(--radius-full);
+            font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: #0D0D1A;
+            background: linear-gradient(135deg, #6ee7b7, #34d399, #22d3ee);
+            background-size: 200% 200%; border: none; cursor: pointer;
+            transition: all 0.4s ease; box-shadow: 0 8px 32px rgba(52, 211, 153, 0.25);
+        }
+        .cta-pill:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(52, 211, 153, 0.35); background-position: 100% 0; }
+        
+        /* ── Steps ── */
+        .processing-step {
+            display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: var(--radius-sm);
+            transition: all 0.5s ease; border: 1px solid transparent; background: transparent;
+        }
+        .processing-step.active {
+            background: var(--surface-hover); border-color: var(--border-hover); box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .step-icon {
+            width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 13px; flex-shrink: 0; transition: all 0.5s ease;
+        }
+        .processing-step.active .step-icon {
+            background: var(--surface); border: 2px solid var(--accent); color: var(--accent);
+            box-shadow: inset 0 0 10px rgba(110, 231, 183, 0.2);
+        }
+        .processing-step.complete .step-icon {
+            background: linear-gradient(135deg, var(--accent), var(--accent-bright)); color: #0D0D1A;
+            box-shadow: 0 0 15px rgba(110, 231, 183, 0.3); border: none;
+        }
+        .processing-step.pending .step-icon {
+            background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+        }
+        .processing-step.failed .step-icon {
+            background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.3); color: #f87171;
+        }
+    </style>
 
-    <x-slot:header>Weaving the Essence</x-slot:header>
-    <x-slot:subtitle>Please stay with us as we carefully assemble the digital sanctuary for {{ $persona->name }}.</x-slot:subtitle>
+    <div class="ambient-orb" style="width:500px;height:500px;background:rgba(52,211,153,0.12);top:-5%;left:-8%;" :class="{'bg-emerald-400/20 scale-150': $wire.isReady}"></div>
+    <div class="ambient-orb" style="width:400px;height:400px;background:rgba(34,211,238,0.08);bottom:10%;right:-5%;animation-delay:-7s;" :class="{'bg-cyan-400/20 scale-150': $wire.isReady}"></div>
+    <div class="ambient-orb" style="width:350px;height:350px;background:rgba(99,102,241,0.07);top:45%;left:25%;animation-delay:-14s;" :class="{'opacity-0': $wire.isReady}"></div>
 
-    <div class="card-premium relative z-10 overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] border-white/10 transition-all duration-1000" :class="{'border-[#f5a623]/40 shadow-[0_0_80px_rgba(245,166,35,0.2)]': $wire.isReady}">
-        <!-- Step Progress Tracker -->
-        <div class="flex items-center justify-between mb-12 px-2 relative" x-show="!$wire.isReady" x-transition>
-            <div class="absolute top-1/2 left-0 right-0 h-px bg-white/5 -z-10 -translate-y-1/2"></div>
-            @foreach([1, 2, 3, 4, 5] as $step)
-            <div class="relative flex flex-col items-center gap-2 group">
-                <div class="w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-500 
-                    {{ $step < 5 ? 'bg-[#f5a623]/20 text-[#f5a623] border border-[#f5a623]/50' : ($step === 5 ? 'bg-gradient-to-br from-[#f5a623] to-[#fbbf24] text-[#080c18] shadow-[0_0_20px_rgba(245,166,35,0.4)] scale-110' : 'bg-[#080c18] text-white/30 border border-white/10') }}">
-                    @if($step < 5) ✓ @else {{ $step }} @endif
+    <div class="memorial-page relative z-10 flex flex-col items-center px-4 sm:px-6 py-10 md:py-14">
+
+        {{-- ── PROCESSING STATE ── --}}
+        <div x-show="!$wire.isReady" x-transition:leave="opacity-0 scale-95" class="w-full max-w-xl flex flex-col items-center" style="position: absolute; top: 40px; left: 50%; transform: translateX(-50%);">
+            
+            {{-- Header --}}
+            <div class="text-center mb-10 w-full">
+                <div class="mb-8 flex items-center justify-center">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Journey • Step 5</span>
                 </div>
+                <h1 class="text-3xl md:text-[42px] leading-tight font-light tracking-tight text-white/90" style="font-family: 'Cormorant Garamond', serif;">
+                    Weaving the Essence
+                </h1>
+                <p class="mt-3 text-sm text-white/35 max-w-sm mx-auto leading-relaxed">
+                    Please stay with us as we carefully assemble the digital sanctuary.
+                </p>
             </div>
-            @endforeach
-        </div>
 
-        <div class="flex flex-col items-center text-center mb-16" x-show="!$wire.isReady" x-transition>
-            <div class="relative mb-8">
-                <div class="w-36 h-36 rounded-[2rem] overflow-hidden border-2 border-[#f5a623]/30 shadow-[0_20px_50px_rgba(0,0,0,0.5)] breathing relative z-10">
+            {{-- Avatar Breathe --}}
+            <div class="relative mb-12">
+                <div class="w-32 h-32 rounded-full overflow-hidden border-2 border-emerald-400/30 shadow-[0_20px_50px_rgba(0,0,0,0.5)] animate-breathe relative z-10 flex items-center justify-center bg-[#080c18]">
                     @if($persona->profile_photo_path)
                     <img src="@voicraUrl($persona->profile_photo_path)" class="w-full h-full object-cover" alt="{{ $persona->name }}">
                     @else
-                    <div class="w-full h-full bg-gradient-to-br from-[#0f1628] to-[#080c18] flex items-center justify-center text-5xl font-display font-bold text-[#f5a623]">
+                    <span class="text-5xl font-display font-medium text-transparent bg-clip-text bg-gradient-to-br from-emerald-300 to-cyan-300 drop-shadow-lg" style="font-family: 'Cormorant Garamond', serif; font-style: italic;">
                         {{ substr($persona->name, 0, 1) }}
-                    </div>
+                    </span>
                     @endif
                 </div>
-                {{-- Ambient glow behind avatar --}}
-                <div class="absolute inset-0 bg-[#f5a623]/30 blur-[40px] rounded-full scale-[1.8] animate-pulse -z-10"></div>
+                <div class="absolute inset-0 bg-emerald-400/10 blur-[40px] rounded-full scale-[1.5] animate-[pulse_3s_ease-in-out_infinite] -z-10"></div>
             </div>
 
-            <h1 class="text-3xl font-display font-bold text-[#f0f4ff] mb-3">Honoring {{ $persona->name }}</h1>
-            <p class="text-[#8899bb] text-sm max-w-sm mx-auto font-serif italic">This delicate process takes 2–5 minutes. Your patience is deeply appreciated.</p>
-        </div>
-
-        <div class="space-y-4 max-w-xl mx-auto" x-show="!$wire.isReady" x-transition>
-            @foreach($progress as $key => $step)
-            <div class="flex items-center gap-5 p-4 rounded-2xl transition-all duration-700
-                {{ $step['status'] === 'processing' ? 'bg-[#f5a623]/10 border border-[#f5a623]/20 shadow-[0_0_15px_rgba(245,166,35,0.1)]' : ($step['status'] === 'failed' ? 'bg-red-500/10 border border-red-500/20' : 'opacity-50') }}">
-                
-                <div class="flex-shrink-0">
-                    @if($step['status'] === 'complete')
-                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#f5a623] to-[#fbbf24] flex items-center justify-center text-[#080c18] shadow-[0_0_10px_rgba(245,166,35,0.3)]">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                        </div>
-                    @elseif($step['status'] === 'processing')
-                        <div class="w-10 h-10 rounded-full bg-[#0f1628] border border-[#f5a623]/50 flex items-center justify-center relative">
-                            <svg class="w-5 h-5 text-[#f5a623] animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            <div class="absolute inset-0 rounded-full border border-[#f5a623] animate-[ping_2s_cubic-bezier(0,0,0.2,1)_infinite] opacity-20"></div>
-                        </div>
-                    @elseif($step['status'] === 'skipped')
-                        <div class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/20">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"/></svg>
-                        </div>
-                    @elseif($step['status'] === 'failed')
-                        <div class="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
+            {{-- Steps --}}
+            <div class="w-full form-section p-4 sm:p-6 mb-8 flex flex-col gap-2">
+                @foreach($progress as $key => $step)
+                <div class="processing-step {{ $step['status'] }}">
+                    <div class="step-icon">
+                        @if($step['status'] === 'complete')
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                        @elseif($step['status'] === 'processing')
+                            <svg class="w-4 h-4 animate-spin absolute" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        @elseif($step['status'] === 'skipped')
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"/></svg>
+                        @elseif($step['status'] === 'failed')
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </div>
-                    @else
-                        <div class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/30 text-sm font-bold">
+                        @else
                             {{ $loop->iteration }}
+                        @endif
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-4 mb-1">
+                            <h3 class="text-sm font-bold truncate {{ $step['status'] === 'processing' || $step['status'] === 'complete' ? 'text-white/90' : 'text-white/40' }}">{{ $step['label'] }}</h3>
                         </div>
-                    @endif
+                        <p class="text-[10px] uppercase tracking-widest font-semibold {{ $step['status'] === 'processing' || $step['status'] === 'complete' ? 'text-white/40' : 'text-white/20' }}">{{ $step['detail'] }}</p>
+                    </div>
                 </div>
-
-                <div class="flex-1">
-                    <h3 class="text-[15px] font-bold text-[#f0f4ff] mb-1">{{ $step['label'] }}</h3>
-                    <p class="text-[11px] text-[#8899bb] uppercase tracking-wider font-semibold">{{ $step['detail'] }}</p>
-                </div>
-                
-                @if($step['status'] === 'processing')
-                <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f5a623]/10 border border-[#f5a623]/20">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#f5a623] shadow-[0_0_5px_#f5a623] animate-pulse"></span>
-                    <span class="text-[9px] font-bold text-[#f5a623] uppercase tracking-widest">Active</span>
-                </div>
-                @elseif($step['status'] === 'failed')
-                <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20">
-                    <span class="text-[9px] font-bold text-red-400 uppercase tracking-widest">Failed</span>
-                </div>
-                @endif
+                @endforeach
             </div>
-            @endforeach
+
+            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">Processing may take 2-5 minutes</p>
         </div>
 
-        @if($isReady)
-        <div class="py-12 px-6 rounded-3xl bg-gradient-to-b from-[#f5a623]/10 to-transparent text-center space-y-8 fade-enter relative overflow-hidden">
-            <!-- Decorative rays -->
-            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[200%] h-[200%] bg-[conic-gradient(from_90deg_at_50%_0%,#f5a623_0deg,transparent_60deg,transparent_300deg,#f5a623_360deg)] opacity-10 blur-xl pointer-events-none animate-[spin_60s_linear_infinite]"></div>
-
-            <div class="relative z-10 flex flex-col items-center">
-                <div class="w-24 h-24 rounded-full bg-gradient-to-br from-[#f5a623] to-[#fbbf24] flex items-center justify-center text-4xl shadow-[0_0_40px_rgba(245,166,35,0.4)] mb-8 animate-float">
-                    <svg class="w-10 h-10 text-[#080c18]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+        {{-- ── READY STATE ── --}}
+        <div x-show="$wire.isReady" x-transition:enter="opacity-0 scale-105 transition-all duration-1000 delay-500" x-transition:enter-start="opacity-0 scale-105" x-transition:enter-end="opacity-100 scale-100" style="display: none;" class="w-full max-w-xl flex flex-col items-center text-center mt-20">
+            
+            <div class="relative mb-12">
+                <div class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center shadow-[0_0_60px_rgba(52,211,153,0.4)] relative z-10 border-4 border-[#080c18]">
+                    <svg class="w-10 h-10 text-[#080c18]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                 </div>
-                
-                <h2 class="text-3xl font-display font-bold text-[#f0f4ff] mb-3"><span class="text-[#f5a623]">{{ $persona->name }}'s</span> digital essence is ready.</h2>
-                <p class="text-[#8899bb] font-serif italic text-lg max-w-md mx-auto mb-10">The sanctuary has been woven together. You can now begin your first conversation.</p>
-                
-                <button wire:click="startConversation" class="btn-pill btn-gold w-full max-w-sm py-5 text-base font-bold shadow-[0_15px_40px_rgba(245,166,35,0.4)] hover:shadow-[0_20px_50px_rgba(245,166,35,0.6)] hover:scale-105 active:scale-95 transition-all">
-                    Enter the Sanctuary
-                </button>
+                <div class="absolute inset-0 rounded-full border-2 border-emerald-400 animate-[ping_3s_ease-out_infinite] mix-blend-screen opacity-50"></div>
             </div>
+            
+            <h2 class="text-4xl md:text-5xl font-display font-light text-white/90 mb-6 drop-shadow-2xl" style="font-family: 'Cormorant Garamond', serif;">
+                <span class="text-emerald-400 font-medium italic">{{ $persona->name }}'s</span> essence is ready.
+            </h2>
+            
+            <p class="text-white/40 font-serif italic text-lg max-w-sm mx-auto mb-16 leading-relaxed">The sanctuary has been woven together. You can now begin your first conversation.</p>
+            
+            <button wire:click="startConversation" class="cta-pill">
+                Enter the Sanctuary
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </button>
         </div>
-        @endif
     </div>
 </div>

@@ -1,164 +1,597 @@
-<div class="max-w-2xl mx-auto fade-enter relative">
-    <!-- Ambient Background Glow -->
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-br from-[#f5a623]/5 via-[#f5a623]/[0.02] to-transparent rounded-full blur-[100px] pointer-events-none -z-10"></div>
+<div class="min-h-screen relative overflow-x-hidden">
 
-    <!-- Page Header -->
-    <div class="mb-10 relative z-10">
-        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-xs font-bold text-white/40 hover:text-[#f5a623] uppercase tracking-[0.2em] transition-all duration-300 mb-8 group">
-            <span class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-[#f5a623]/10 group-hover:border-[#f5a623]/30 transition-all">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 19l-7-7 7-7"/></svg>
-            </span>
-            Back to Sanctuary
-        </a>
-        <div class="flex items-center gap-4 mb-4">
-            <span class="px-3 py-1 rounded-full bg-[#f5a623]/10 border border-[#f5a623]/20 text-[#f5a623] text-[10px] font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(245,166,35,0.15)]">Step 1 of 5</span>
-            <div class="h-px flex-1 bg-gradient-to-r from-[#f5a623]/30 to-transparent"></div>
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    {{-- EMBEDDED STYLES — Self-contained, no external dependencies --}}
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    <style>
+        /* ── Page Foundation ── */
+        .memorial-page {
+            --accent: #6ee7b7;
+            --accent-bright: #34d399;
+            --accent-dim: rgba(110, 231, 183, 0.08);
+            --surface: rgba(255,255,255, 0.03);
+            --surface-hover: rgba(255,255,255, 0.06);
+            --border: rgba(255,255,255, 0.07);
+            --border-hover: rgba(255,255,255, 0.15);
+            --text-primary: #f0f4ff;
+            --text-secondary: rgba(255,255,255, 0.55);
+            --text-muted: rgba(255,255,255, 0.3);
+            --radius: 16px;
+            --radius-sm: 12px;
+            --radius-full: 9999px;
+            font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* ── Ambient Background ── */
+        @keyframes float-slow {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(40px, -30px) scale(1.03); }
+            50% { transform: translate(-20px, 20px) scale(0.97); }
+            75% { transform: translate(30px, 10px) scale(1.02); }
+        }
+        .ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(140px);
+            pointer-events: none;
+            z-index: 0;
+            animation: float-slow 25s infinite ease-in-out;
+        }
+
+        /* ── Section Cards ── */
+        .form-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .form-section:hover {
+            border-color: var(--border-hover);
+        }
+        @media (min-width: 768px) {
+            .form-section { padding: 36px; }
+        }
+
+        /* ── Section Titles ── */
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+        .section-label .label-icon {
+            width: 28px; height: 28px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* ── Text Inputs ── */
+        .input-elegant {
+            width: 100%;
+            background: rgba(0,0,0, 0.15);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            color-scheme: dark;
+        }
+        .input-elegant::placeholder { color: var(--text-muted); }
+        .input-elegant:focus {
+            border-color: rgba(110, 231, 183, 0.4);
+            box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.08);
+        }
+
+        /* ── Name Hero ── */
+        .name-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 32px;
+            font-weight: 500;
+            font-style: italic;
+            text-align: center;
+            padding: 12px 0;
+            outline: none;
+            letter-spacing: 0.01em;
+        }
+        .name-input::placeholder {
+            color: rgba(255,255,255, 0.08);
+            font-style: italic;
+        }
+        @media (min-width: 768px) {
+            .name-input { font-size: 44px; }
+        }
+
+        /* ── Photo Upload ── */
+        .photo-ring {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255,255,255, 0.1);
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.4s ease, transform 0.4s ease;
+        }
+        .photo-ring:hover {
+            border-color: rgba(110, 231, 183, 0.3);
+            transform: scale(1.03);
+        }
+        .photo-ring.has-image { border: 3px solid rgba(110, 231, 183, 0.3); }
+
+        /* ── Connection Pills ── */
+        .pill-btn {
+            padding: 10px 20px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .pill-btn:hover {
+            border-color: var(--border-hover);
+            background: var(--surface-hover);
+            color: var(--text-primary);
+        }
+        .pill-btn.active {
+            background: rgba(110, 231, 183, 0.1);
+            border-color: rgba(110, 231, 183, 0.35);
+            color: var(--accent);
+            box-shadow: 0 0 16px rgba(110, 231, 183, 0.12);
+        }
+
+        /* ── Toggle Switch ── */
+        .toggle-track {
+            width: 44px; height: 24px;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            flex-shrink: 0;
+            border: none;
+        }
+        .toggle-track .toggle-thumb {
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: white;
+            position: absolute;
+            top: 3px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ── Presence Cards ── */
+        .presence-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .presence-card:hover {
+            background: var(--surface-hover);
+            border-color: var(--border-hover);
+        }
+        .presence-card .card-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .presence-card .radio-dot {
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255, 0.15);
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .presence-card .radio-dot::after {
+            content: '';
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: transparent;
+            transition: background 0.3s ease;
+        }
+
+        /* ── CTA Button ── */
+        .cta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 36px;
+            border-radius: var(--radius-full);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: #0D0D1A;
+            background: linear-gradient(135deg, #6ee7b7, #34d399, #22d3ee);
+            background-size: 200% 200%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 32px rgba(52, 211, 153, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-pill:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(52, 211, 153, 0.35);
+            background-position: 100% 0;
+        }
+        .cta-pill:disabled {
+            opacity: 0.5;
+            cursor: wait;
+            transform: none;
+        }
+
+        /* ── Validation Errors ── */
+        .field-error {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: #f87171;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        /* ── More Dropdown ── */
+        .more-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            width: 200px;
+            background: #111827;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: var(--radius-sm);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 60;
+            overflow: hidden;
+            padding: 4px;
+        }
+        .more-dropdown button {
+            width: 100%;
+            text-align: left;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .more-dropdown button:hover {
+            background: rgba(255,255,255, 0.05);
+            color: var(--text-primary);
+        }
+        .more-dropdown button.selected {
+            background: rgba(110, 231, 183, 0.1);
+            color: var(--accent);
+            font-weight: 600;
+        }
+    </style>
+
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    {{-- AMBIENT BACKGROUND                                         --}}
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    <div class="ambient-orb" style="width:500px;height:500px;background:rgba(52,211,153,0.12);top:-5%;left:-8%;"></div>
+    <div class="ambient-orb" style="width:400px;height:400px;background:rgba(34,211,238,0.08);bottom:10%;right:-5%;animation-delay:-7s;"></div>
+    <div class="ambient-orb" style="width:350px;height:350px;background:rgba(99,102,241,0.07);top:45%;left:25%;animation-delay:-14s;"></div>
+
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    {{-- MAIN CONTENT                                               --}}
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    <div class="memorial-page relative z-10 flex flex-col items-center px-4 sm:px-6 py-10 md:py-14">
+
+        {{-- Back Link --}}
+        <div class="w-full max-w-xl mb-10 flex items-center justify-between">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2 text-white/25 hover:text-white/70 transition-colors group">
+                <svg class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                <span class="text-xs font-medium uppercase tracking-widest hidden sm:inline">Back</span>
+            </a>
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Create Memorial</span>
         </div>
-        <h1 class="text-4xl md:text-5xl font-display font-bold text-[#f0f4ff] mb-3 tracking-tight">New Memorial</h1>
-        <p class="text-[#8899bb] text-lg font-serif italic">Take a deep breath. Let's begin the gentle journey of preserving their essence.</p>
-    </div>
 
-    <div class="card-premium relative z-10 overflow-hidden group/card shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] border-white/10 hover:border-white/20 transition-all duration-700">
-        <!-- Card Highlight -->
-        <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#f5a623]/40 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-700"></div>
+        {{-- ── Headline ── --}}
+        <div class="text-center mb-10 max-w-xl">
+            <h1 class="text-3xl md:text-[42px] leading-tight font-light tracking-tight text-white/90" style="font-family: 'Cormorant Garamond', serif;">
+                Honor someone<br>you love
+            </h1>
+            <p class="mt-3 text-sm text-white/35 max-w-sm mx-auto leading-relaxed">
+                Create a digital memorial that preserves their voice, stories, and essence — forever.
+            </p>
+        </div>
 
-        <!-- Step Progress Tracker -->
-        <div class="flex items-center justify-between mb-12 px-2 relative">
-            <!-- Progress Line -->
-            <div class="absolute top-1/2 left-0 right-0 h-px bg-white/5 -z-10 -translate-y-1/2"></div>
-            
-            @foreach([1, 2, 3, 4, 5] as $step)
-            <div class="relative flex flex-col items-center gap-2 group">
-                <div class="w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-500 
-                    {{ $step === 1 ? 'bg-gradient-to-br from-[#f5a623] to-[#fbbf24] text-[#080c18] shadow-[0_0_20px_rgba(245,166,35,0.4)] scale-110' : 'bg-[#080c18] text-white/30 border border-white/10 group-hover:border-white/30' }}">
-                    {{ $step }}
-                </div>
+        {{-- ── Global Errors ── --}}
+        @if ($errors->any())
+            <div class="w-full max-w-xl mb-6 p-4 rounded-xl bg-red-500/8 border border-red-500/15 backdrop-blur-sm">
+                @foreach ($errors->all() as $error)
+                    <div class="field-error">
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        {{ $error }}
+                    </div>
+                @endforeach
             </div>
-            @endforeach
-        </div>
+        @endif
 
-        <div class="text-center mb-10">
-            <div class="w-16 h-16 rounded-full bg-[#f5a623]/5 border border-[#f5a623]/20 flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(245,166,35,0.1)]">
-                <svg class="w-6 h-6 text-[#f5a623]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-            </div>
-            <h2 class="text-2xl font-display font-bold text-[#f0f4ff] mb-2">Honoring Their Identity</h2>
-            <p class="text-[#8899bb] text-sm">Start by telling us about the beautiful soul you'd like to remember.</p>
-        </div>
+        {{-- ═══════════════════════════════════════════════════════════ --}}
+        {{-- FORM                                                       --}}
+        {{-- ═══════════════════════════════════════════════════════════ --}}
+        <form wire:submit="submit" class="w-full max-w-xl flex flex-col gap-5">
 
-        <form wire:submit="submit" class="space-y-8">
-            <div class="space-y-6">
-                <div class="form-group group">
-                    <label class="label-premium flex items-center gap-2">
-                        Their Full Name <span class="text-[#f87171]">*</span>
-                    </label>
-                    <input type="text" wire:model="name" class="input-premium group-hover:border-white/20 transition-all" placeholder="e.g. Sarah Johnson" required>
-                    @error('name') <span class="text-xs text-[#f87171] mt-2 flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
-                </div>
+            {{-- ────────────────────────────────────────────────────── --}}
+            {{-- 1. PHOTO + NAME — The Heart of the Form               --}}
+            {{-- ────────────────────────────────────────────────────── --}}
+            <div class="form-section flex flex-col items-center text-center">
+                {{-- Photo Upload --}}
+                <div class="mb-6" x-data="{ preview: null, dragging: false }">
+                    <label class="photo-ring group" :class="preview ? 'has-image' : ''"
+                           @dragover.prevent="dragging = true"
+                           @dragleave.prevent="dragging = false"
+                           @drop.prevent="dragging = false; const f=$event.dataTransfer.files[0]; if(f){preview=URL.createObjectURL(f); $refs.photoInput.files=$event.dataTransfer.files; $refs.photoInput.dispatchEvent(new Event('change',{bubbles:true}));}"
+                           :style="dragging ? 'border-color: rgba(110,231,183,0.5); transform: scale(1.05)' : ''">
+                        <input type="file" wire:model="profilePhoto" x-ref="photoInput" accept="image/*"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                               @change="if($event.target.files.length) preview = URL.createObjectURL($event.target.files[0])">
 
-                <div class="form-group group">
-                    <label class="label-premium flex items-center gap-2">
-                        Your Relationship <span class="text-[#f87171]">*</span>
-                    </label>
-                    <div class="relative">
-                        <select wire:model="relationship" class="input-premium appearance-none cursor-pointer group-hover:border-white/20 transition-all text-[#f0f4ff]" required>
-                            <option value="" class="bg-[#0f1628]">Select your connection...</option>
-                            <option value="child" class="bg-[#0f1628]">My child</option>
-                            <option value="parent" class="bg-[#0f1628]">My parent</option>
-                            <option value="spouse" class="bg-[#0f1628]">My spouse / partner</option>
-                            <option value="sibling" class="bg-[#0f1628]">My sibling</option>
-                            <option value="grandparent" class="bg-[#0f1628]">My grandparent</option>
-                            <option value="friend" class="bg-[#0f1628]">My friend</option>
-                        </select>
-                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-[#f5a623]">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </div>
-                    </div>
-                    @error('relationship') <span class="text-xs text-[#f87171] mt-2 flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="form-group group">
-                        <label class="label-premium">Date of Birth</label>
-                        <input type="date" wire:model="dateOfBirth" class="input-premium group-hover:border-white/20 transition-all text-[#f0f4ff] [color-scheme:dark]" max="{{ date('Y-m-d') }}">
-                    </div>
-                    <div class="form-group group">
-                        <label class="label-premium">Date of Passing</label>
-                        <input type="date" wire:model="dateOfDeath" class="input-premium group-hover:border-white/20 transition-all text-[#f0f4ff] [color-scheme:dark]" max="{{ date('Y-m-d') }}">
-                    </div>
-                </div>
-
-                <div class="form-group group">
-                    <label class="label-premium flex items-center justify-between">
-                        <span class="flex items-center gap-2">Response Tone <span class="text-[#f87171]">*</span></span>
-                        @if(Auth::user()->isMemoryPlan())
-                            <span class="text-[10px] uppercase tracking-widest text-[#f5a623] font-bold px-2 py-1 bg-[#f5a623]/10 rounded-full flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> Premium</span>
-                        @endif
-                    </label>
-                    <div class="relative">
-                        <select wire:model="responseStyle" class="input-premium appearance-none cursor-pointer group-hover:border-white/20 transition-all text-[#f0f4ff] disabled:opacity-50 disabled:cursor-not-allowed" required @if(Auth::user()->isMemoryPlan()) disabled @endif>
-                            <option value="natural" class="bg-[#0f1628]">Natural (Conversational)</option>
-                            <option value="short" class="bg-[#0f1628]">Brief & Direct (1-2 sentences)</option>
-                            <option value="detailed" class="bg-[#0f1628]">Detailed & Descriptive (Stories & elaboration)</option>
-                        </select>
-                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-[#f5a623]">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </div>
-                    </div>
-                    @if(Auth::user()->isMemoryPlan())
-                        <p class="text-xs text-[#8899bb] mt-2 italic">Upgrade to a premium plan to customize how the memorial responds.</p>
-                    @endif
-                    @error('responseStyle') <span class="text-xs text-[#f87171] mt-2 flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
-                </div>
-
-                <div class="pt-8 mt-4 border-t border-white/5">
-                    <label class="label-premium mb-4">A Visual Remembrance</label>
-                    <div class="upload-zone relative flex flex-col md:flex-row items-center gap-8 group/upload hover:shadow-[inset_0_0_30px_rgba(245,166,35,0.05)] border-white/10 hover:border-[#f5a623]/40" x-data="{ preview: null, isDragging: false }" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="isDragging = false; preview = URL.createObjectURL($event.dataTransfer.files[0]); $refs.fileInput.files = $event.dataTransfer.files; $refs.fileInput.dispatchEvent(new Event('change', { bubbles: true }));" :class="{'border-[#f5a623] bg-[#f5a623]/5': isDragging}">
-                        
-                        <div class="relative">
-                            <div class="w-32 h-32 rounded-full bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl transition-all duration-500 group-hover/upload:border-[#f5a623]/50 group-hover/upload:shadow-[0_0_30px_rgba(245,166,35,0.2)] relative z-10" :class="{'scale-105 border-[#f5a623]': isDragging}">
-                                <template x-if="preview">
-                                    <img :src="preview" class="w-full h-full object-cover" alt="Preview">
-                                </template>
-                                <template x-if="!preview">
-                                    <div class="flex flex-col items-center justify-center text-center p-4">
-                                        <svg class="w-8 h-8 text-[#f5a623]/40 mb-2 group-hover/upload:text-[#f5a623] transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                    </div>
-                                </template>
+                        {{-- Empty State --}}
+                        <template x-if="!preview">
+                            <div class="flex flex-col items-center gap-1">
+                                <svg class="w-6 h-6 text-white/15 group-hover:text-white/30 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                <span class="text-[9px] font-bold uppercase tracking-widest text-white/20 group-hover:text-white/40 transition-colors">Photo</span>
                             </div>
-                            
-                            <!-- Upload Button Badge -->
-                            <div class="absolute bottom-0 right-0 w-10 h-10 bg-[#0f1628] border border-white/10 rounded-full flex items-center justify-center text-white/50 group-hover/upload:text-[#f5a623] group-hover/upload:border-[#f5a623]/30 z-20 shadow-lg pointer-events-none transition-colors duration-300">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                            </div>
-                        </div>
+                        </template>
 
-                        <div class="flex-1 text-center md:text-left">
-                            <p class="text-base text-[#f0f4ff] font-semibold mb-2">Choose a profile photo</p>
-                            <p class="text-sm text-[#8899bb] leading-relaxed mb-4">A clear, forward-facing photo will help create a stronger emotional presence in chats. Drag & drop or click to browse.</p>
-                            <span class="text-[10px] uppercase tracking-widest text-white/30 font-bold px-3 py-1 bg-black/20 rounded-full">JPG, PNG, WEBP max 5MB</span>
-                        </div>
-                        
-                        <input type="file" wire:model="profilePhoto" x-ref="fileInput" accept="image/*" @change="if($event.target.files.length) preview = URL.createObjectURL($event.target.files[0])" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" aria-label="Upload profile photo">
+                        {{-- Preview --}}
+                        <template x-if="preview">
+                            <img :src="preview" class="absolute inset-0 w-full h-full object-cover rounded-full">
+                        </template>
+                    </label>
+                </div>
+
+                {{-- Name Input --}}
+                <div class="w-full relative">
+                    <input type="text" wire:model.live="name" class="name-input" placeholder="Their name" autocomplete="off">
+                    <div class="mx-auto mt-1 h-px w-0 bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent transition-all duration-700 focus-within:w-3/4" style="max-width:0" id="name-line"></div>
+                </div>
+                <style>
+                    .name-input:focus ~ #name-line,
+                    .name-input:not(:placeholder-shown) ~ #name-line { max-width: 75% !important; width: 75%; }
+                </style>
+                @error('name') <span class="field-error mt-2"><svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
+            </div>
+
+            {{-- ────────────────────────────────────────────────────── --}}
+            {{-- 2. YOUR CONNECTION                                     --}}
+            {{-- ────────────────────────────────────────────────────── --}}
+            <div class="form-section" x-data="{ showMore: false, moreLabel: 'More' }"
+                 x-init="
+                    const ext = @js(array_keys($extendedRelationships));
+                    if (ext.includes($wire.relationship)) {
+                        moreLabel = @js($extendedRelationships)[$wire.relationship] || 'More';
+                    }
+                 ">
+                <div class="section-label">
+                    <div class="label-icon" style="background: rgba(110,231,183,0.08);">
+                        <svg class="w-3.5 h-3.5" style="color: var(--accent);" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     </div>
-                    @error('profilePhoto') <span class="text-xs text-[#f87171] mt-3 flex items-center justify-center md:justify-start gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
+                    Your Connection <span class="text-red-400 ml-0.5">*</span>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    @foreach(['child' => '👶 Child', 'parent' => '👨‍👩‍👧 Parent', 'partner' => '💕 Partner', 'sibling' => '👫 Sibling', 'friend' => '🤝 Friend', 'grandparent' => '👴 Grandparent'] as $val => $label)
+                        <button type="button"
+                            wire:click="$set('relationship','{{ $val }}')"
+                            @click="showMore = false; moreLabel = 'More'"
+                            class="pill-btn {{ $relationship === $val ? 'active' : '' }}">
+                            {{ $label }}
+                        </button>
+                    @endforeach
+
+                    {{-- More --}}
+                    <div class="relative">
+                        <button type="button" @click="showMore = !showMore"
+                            class="pill-btn {{ in_array($relationship, array_keys($extendedRelationships)) ? 'active' : '' }}">
+                            <span x-text="moreLabel">More</span>
+                            <svg class="w-3 h-3 transition-transform" :class="showMore ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="showMore" @click.outside="showMore = false"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 -translate-y-2"
+                             x-transition:enter-end="opacity-100 translate-y-0"
+                             class="more-dropdown" style="display:none;">
+                            @foreach($extendedRelationships as $val => $label)
+                                <button type="button"
+                                    wire:click="$set('relationship','{{ $val }}')"
+                                    @click="showMore = false; moreLabel = '{{ $label }}'"
+                                    class="{{ $relationship === $val ? 'selected' : '' }}">
+                                    {{ $label }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+                @error('relationship') <span class="field-error"><svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
+            </div>
+
+            {{-- ────────────────────────────────────────────────────── --}}
+            {{-- 3. THE TIMELINE                                        --}}
+            {{-- ────────────────────────────────────────────────────── --}}
+            <div class="form-section" x-data="{ isAlive: @entangle('isAlive') }">
+                <div class="section-label">
+                    <div class="label-icon" style="background: rgba(34,211,238,0.08);">
+                        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    </div>
+                    The Timeline
+                </div>
+
+                {{-- Still Alive Toggle --}}
+                <div class="flex items-center justify-between p-4 rounded-xl border border-white/7 bg-white/[0.02] mb-5 cursor-pointer"
+                     @click="isAlive = !isAlive; $wire.set('isAlive', isAlive)">
+                    <div>
+                        <p class="text-[13px] font-semibold text-white/90">Still with us</p>
+                        <p class="text-[11px] text-white/30 mt-0.5">Toggle if this person is still living</p>
+                    </div>
+                    <button type="button"
+                        @click.stop="isAlive = !isAlive; $wire.set('isAlive', isAlive)"
+                        :class="isAlive ? 'bg-emerald-400' : 'bg-white/10'"
+                        class="toggle-track"
+                        :aria-checked="isAlive.toString()" role="switch">
+                        <span class="toggle-thumb" :style="isAlive ? 'transform: translateX(22px)' : 'transform: translateX(3px)'"></span>
+                    </button>
+                </div>
+
+                {{-- Date Fields --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white/35 mb-2">
+                            <svg class="w-3 h-3 text-cyan-400/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07l-.7.7M6.34 17.66l-.7.7m12.02 0l-.7-.7M6.34 6.34l-.7-.7"/></svg>
+                            Born
+                        </label>
+                        <input type="date" wire:model="dateOfBirth"
+                            max="{{ now()->subYear()->format('Y-m-d') }}"
+                            min="1900-01-01"
+                            class="input-elegant">
+                        @error('dateOfBirth') <span class="field-error"><svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
+                    </div>
+                    <div :class="isAlive ? 'opacity-30 pointer-events-none' : ''">
+                        <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white/35 mb-2">
+                            <svg class="w-3 h-3 text-rose-400/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            Passed
+                            <span x-show="isAlive" class="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-cyan-400/10 text-cyan-400 font-bold">Locked</span>
+                        </label>
+                        <input type="date" wire:model="dateOfDeath"
+                            max="{{ now()->format('Y-m-d') }}"
+                            min="{{ $dateOfBirth ?? '1900-01-01' }}"
+                            :disabled="isAlive"
+                            class="input-elegant disabled:opacity-30 disabled:cursor-not-allowed">
+                        @error('dateOfDeath') <span class="field-error"><svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
+                    </div>
                 </div>
             </div>
 
-            <div class="flex flex-col-reverse md:flex-row items-center justify-between gap-6 pt-10 border-t border-white/5">
-                <a href="{{ route('dashboard') }}" class="text-[11px] font-bold text-white/30 hover:text-white uppercase tracking-[0.2em] transition-colors py-2">
-                    Cancel Journey
-                </a>
-                <button type="submit" class="btn-pill btn-gold w-full md:w-auto shadow-[0_10px_30px_rgba(245,166,35,0.3)] hover:shadow-[0_15px_40px_rgba(245,166,35,0.5)]" wire:loading.attr="disabled">
+            {{-- ────────────────────────────────────────────────────── --}}
+            {{-- 4. CONVERSATIONAL PRESENCE                             --}}
+            {{-- ────────────────────────────────────────────────────── --}}
+            <div class="form-section">
+                <div class="section-label">
+                    <div class="label-icon" style="background: rgba(99,102,241,0.08);">
+                        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    </div>
+                    Conversational Presence
+                </div>
+                <p class="text-xs text-white/30 -mt-3 mb-5 ml-10">Choose how your memorial speaks. This shapes every response.</p>
+
+                <div class="flex flex-col gap-3">
+
+                    {{-- Brief & Direct (Premium — Purple) --}}
+                    <label class="block {{ Auth::user()->isMemoryPlan() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                        <input type="radio" wire:model="responseStyle" value="short" class="sr-only peer"
+                            @if(Auth::user()->isMemoryPlan()) disabled @endif>
+                        <div class="presence-card peer-checked:!border-purple-400/40 peer-checked:!bg-purple-500/8 peer-checked:!shadow-[0_0_24px_rgba(168,85,247,0.1)]">
+                            <div class="card-icon" style="background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(139,92,246,0.05)); border: 1px solid rgba(168,85,247,0.15);">
+                                <svg class="w-4.5 h-4.5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[13px] font-bold text-white/90">Brief & Direct</span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-purple-400/10 text-purple-400 border border-purple-400/20">
+                                        <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                        Premium
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-white/35 mt-0.5 truncate">Concise, focused replies — 1 to 2 sentences</p>
+                            </div>
+                            <div class="radio-dot peer-checked:!border-purple-400 peer-checked:[&::after]:!bg-purple-400"></div>
+                        </div>
+                    </label>
+
+                    {{-- Warm & Natural (Free — Cyan) --}}
+                    <label class="block cursor-pointer">
+                        <input type="radio" wire:model="responseStyle" value="natural" class="sr-only peer">
+                        <div class="presence-card peer-checked:!border-cyan-400/40 peer-checked:!bg-cyan-500/8 peer-checked:!shadow-[0_0_24px_rgba(34,211,238,0.1)]">
+                            <div class="card-icon" style="background: linear-gradient(135deg, rgba(34,211,238,0.15), rgba(6,182,212,0.05)); border: 1px solid rgba(34,211,238,0.15);">
+                                <svg class="w-4.5 h-4.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[13px] font-bold text-white/90">Warm & Natural</span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-cyan-400/10 text-cyan-400 border border-cyan-400/20">Free</span>
+                                </div>
+                                <p class="text-[11px] text-white/35 mt-0.5 truncate">Balanced, human-like conversation — feels just like them</p>
+                            </div>
+                            <div class="radio-dot peer-checked:!border-cyan-400 peer-checked:[&::after]:!bg-cyan-400"></div>
+                        </div>
+                    </label>
+
+                    {{-- Deep & Detailed (Premium — Amber) --}}
+                    <label class="block {{ Auth::user()->isMemoryPlan() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                        <input type="radio" wire:model="responseStyle" value="detailed" class="sr-only peer"
+                            @if(Auth::user()->isMemoryPlan()) disabled @endif>
+                        <div class="presence-card peer-checked:!border-amber-400/40 peer-checked:!bg-amber-500/8 peer-checked:!shadow-[0_0_24px_rgba(245,158,11,0.1)]">
+                            <div class="card-icon" style="background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(251,191,36,0.05)); border: 1px solid rgba(245,158,11,0.15);">
+                                <svg class="w-4.5 h-4.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[13px] font-bold text-white/90">Deep & Detailed</span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-amber-400/10 text-amber-400 border border-amber-400/20">
+                                        <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                        Premium
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-white/35 mt-0.5 truncate">Rich stories, memories, and elaborate answers</p>
+                            </div>
+                            <div class="radio-dot peer-checked:!border-amber-400 peer-checked:[&::after]:!bg-amber-400"></div>
+                        </div>
+                    </label>
+                </div>
+                @error('responseStyle') <span class="field-error"><svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ $message }}</span> @enderror
+            </div>
+
+            {{-- ────────────────────────────────────────────────────── --}}
+            {{-- CTA                                                    --}}
+            {{-- ────────────────────────────────────────────────────── --}}
+            <div class="flex justify-center pt-4 pb-10">
+                <button type="submit" wire:loading.attr="disabled" class="cta-pill">
                     <span wire:loading.remove class="flex items-center gap-2">
-                        Continue to Ethics
+                        Bring Them To Life
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </span>
                     <span wire:loading class="flex items-center gap-2">
                         <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                        Preserving...
+                        Creating...
                     </span>
                 </button>
             </div>
+
         </form>
+
     </div>
 </div>
