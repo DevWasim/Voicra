@@ -511,9 +511,9 @@
                 <div class="flex flex-col gap-3">
 
                     {{-- Brief & Direct (Premium — Purple) --}}
-                    <label class="block {{ Auth::user()->isMemoryPlan() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
-                        <input type="radio" wire:model="responseStyle" value="short" class="sr-only peer"
-                            @if(Auth::user()->isMemoryPlan()) disabled @endif>
+                    <label class="block {{ !Auth::user()->isPremium() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                        <input type="radio" name="responseStyle" wire:model="responseStyle" value="short" class="sr-only peer"
+                            @if(!Auth::user()->isPremium()) disabled @endif>
                         <div class="presence-card peer-checked:!border-purple-400/40 peer-checked:!bg-purple-500/8 peer-checked:!shadow-[0_0_24px_rgba(168,85,247,0.1)]">
                             <div class="card-icon" style="background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(139,92,246,0.05)); border: 1px solid rgba(168,85,247,0.15);">
                                 <svg class="w-4.5 h-4.5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -534,7 +534,7 @@
 
                     {{-- Warm & Natural (Free — Cyan) --}}
                     <label class="block cursor-pointer">
-                        <input type="radio" wire:model="responseStyle" value="natural" class="sr-only peer">
+                        <input type="radio" name="responseStyle" wire:model="responseStyle" value="natural" class="sr-only peer">
                         <div class="presence-card peer-checked:!border-cyan-400/40 peer-checked:!bg-cyan-500/8 peer-checked:!shadow-[0_0_24px_rgba(34,211,238,0.1)]">
                             <div class="card-icon" style="background: linear-gradient(135deg, rgba(34,211,238,0.15), rgba(6,182,212,0.05)); border: 1px solid rgba(34,211,238,0.15);">
                                 <svg class="w-4.5 h-4.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
@@ -551,9 +551,9 @@
                     </label>
 
                     {{-- Deep & Detailed (Premium — Amber) --}}
-                    <label class="block {{ Auth::user()->isMemoryPlan() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
-                        <input type="radio" wire:model="responseStyle" value="detailed" class="sr-only peer"
-                            @if(Auth::user()->isMemoryPlan()) disabled @endif>
+                    <label class="block {{ !Auth::user()->isPremium() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                        <input type="radio" name="responseStyle" wire:model="responseStyle" value="detailed" class="sr-only peer"
+                            @if(!Auth::user()->isPremium()) disabled @endif>
                         <div class="presence-card peer-checked:!border-amber-400/40 peer-checked:!bg-amber-500/8 peer-checked:!shadow-[0_0_24px_rgba(245,158,11,0.1)]">
                             <div class="card-icon" style="background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(251,191,36,0.05)); border: 1px solid rgba(245,158,11,0.15);">
                                 <svg class="w-4.5 h-4.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>

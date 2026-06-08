@@ -11,6 +11,8 @@ use App\Models\Subscription;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Observers\PersonaObserver;
+use App\Services\ConversationService;
+use App\Actions\DeleteUserAccountAction;
 use App\Models\Plan;
 use App\Observers\PlanObserver;
 use App\Policies\AdminUserPolicy;
@@ -34,7 +36,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(ConversationService::class, function ($app) {
+            return new ConversationService();
+        });
+
+        $this->app->singleton(DeleteUserAccountAction::class, function ($app) {
+            return new DeleteUserAccountAction();
+        });
     }
 
     /**

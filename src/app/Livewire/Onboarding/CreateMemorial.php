@@ -71,8 +71,8 @@ class CreateMemorial extends Component
 
         // Enforce plan restrictions
         $style = $this->responseStyle;
-        if (Auth::user()->isMemoryPlan()) {
-            $style = 'natural';
+        if (!Auth::user()->isPremium()) {
+            $style = 'natural'; // Free users locked to natural
         }
 
         $photoPath = null;

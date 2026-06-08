@@ -6,6 +6,10 @@ export default {
         './app/Filament/**/*.php',
         './resources/views/filament/**/*.blade.php',
         './vendor/filament/**/*.blade.php',
+        './resources/views/livewire/**/*.blade.php',
+        './resources/views/layouts/**/*.blade.php',
+        './resources/views/components/**/*.blade.php',
+        './app/Livewire/**/*.php',
     ],
     theme: {
         extend: {

@@ -107,6 +107,8 @@ services:
       redis:       { condition: service_healthy }
       minio-init:  { condition: service_completed_successfully }
     networks: [voicra]
+    ports:
+      - "${VITE_PORT:-5173}:5173"
     healthcheck:
       test: ["CMD", "php-fpm-healthcheck"]
       interval: 30s

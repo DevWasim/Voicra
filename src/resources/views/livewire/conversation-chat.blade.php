@@ -63,6 +63,89 @@
         </div>
     </div>
 
+    {{-- Settings Modal --}}
+    <div x-data="{ show: false }" 
+         @open-settings-modal.window="show = true" 
+         x-cloak
+         x-show="show" 
+         class="fixed inset-0 z-[200] flex items-center justify-center p-6">
+         
+        {{-- Backdrop --}}
+        <div x-show="show" 
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="absolute inset-0 bg-[#0D0D1A]/80 backdrop-blur-xl"
+             @click="show = false"></div>
+             
+        {{-- Modal Card --}}
+        <div x-show="show" 
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-8 scale-95"
+             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+             x-transition:leave-end="opacity-0 translate-y-8 scale-95"
+             class="relative w-full max-w-lg bg-gradient-to-b from-[#1A1A2E] to-[#0D0D1A] border border-[#F59E0B]/20 rounded-3xl p-8 shadow-[0_0_50px_rgba(245,158,11,0.15)] overflow-hidden">
+            
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#F59E0B] to-transparent opacity-50"></div>
+            
+            <h2 class="text-2xl font-display font-bold text-[#F0F4FF] mb-2 text-center">Settings</h2>
+            <p class="text-[#8899BB] text-sm text-center mb-8">Update how {{ $persona->name }} speaks.</p>
+
+            <div class="flex flex-col gap-4">
+                {{-- Brief & Direct (Premium) --}}
+                <label class="block {{ !Auth::user()->isPremium() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                    <input type="radio" wire:model="responseStyle" value="short" wire:click="updateResponseStyle('short')" class="sr-only peer" @if(!Auth::user()->isPremium()) disabled @endif>
+                    <div class="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 peer-checked:border-purple-400/40 peer-checked:bg-purple-500/10 transition-all hover:bg-white/10">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-bold text-white">Brief & Direct</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-purple-400/10 text-purple-400 border border-purple-400/20">Premium</span>
+                            </div>
+                            <p class="text-xs text-white/50 mt-1">Concise, focused replies — 1 to 2 sentences</p>
+                        </div>
+                    </div>
+                </label>
+
+                {{-- Warm & Natural (Free) --}}
+                <label class="block cursor-pointer">
+                    <input type="radio" wire:model="responseStyle" value="natural" wire:click="updateResponseStyle('natural')" class="sr-only peer">
+                    <div class="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 peer-checked:border-cyan-400/40 peer-checked:bg-cyan-500/10 transition-all hover:bg-white/10">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-bold text-white">Warm & Natural</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-cyan-400/10 text-cyan-400 border border-cyan-400/20">Free</span>
+                            </div>
+                            <p class="text-xs text-white/50 mt-1">Balanced, human-like conversation</p>
+                        </div>
+                    </div>
+                </label>
+
+                {{-- Deep & Detailed (Premium) --}}
+                <label class="block {{ !Auth::user()->isPremium() ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer' }}">
+                    <input type="radio" wire:model="responseStyle" value="detailed" wire:click="updateResponseStyle('detailed')" class="sr-only peer" @if(!Auth::user()->isPremium()) disabled @endif>
+                    <div class="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 peer-checked:border-amber-400/40 peer-checked:bg-amber-500/10 transition-all hover:bg-white/10">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-bold text-white">Deep & Detailed</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-amber-400/10 text-amber-400 border border-amber-400/20">Premium</span>
+                            </div>
+                            <p class="text-xs text-white/50 mt-1">Rich stories, memories, and elaborate answers</p>
+                        </div>
+                    </div>
+                </label>
+            </div>
+            
+            <button @click="show = false" class="w-full mt-8 py-3 rounded-full bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 border border-[#F59E0B]/30 text-[#F59E0B] font-medium transition-colors cursor-pointer">
+                Done
+            </button>
+        </div>
+    </div>
+
     {{-- Voice Cloning Overlay --}}
     @if($isCloningVoice)
     <div class="fixed inset-0 bg-[#0D0D1A]/90 backdrop-blur-xl z-[100] flex items-center justify-center p-6 transition-all duration-700">
@@ -122,6 +205,11 @@
                 <span class="w-2 h-2 rounded-full bg-[#F59E0B] shadow-[0_0_5px_#F59E0B] animate-pulse"></span>
                 <span class="text-[10px] font-bold text-[#F59E0B] uppercase tracking-widest">Listening</span>
             </div>
+
+            {{-- Settings Button --}}
+            <button type="button" @click="$dispatch('open-settings-modal')" class="w-10 h-10 flex items-center justify-center rounded-full text-white/50 hover:text-[#F59E0B] hover:bg-[#F59E0B]/10 transition-all cursor-pointer" aria-label="Settings">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </button>
 
             {{-- Live Call Button --}}
             <button type="button" @click="$dispatch('open-live-voice-modal')" class="px-4 py-2 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-[#0D0D1A] font-bold text-sm flex items-center gap-2 shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:shadow-[0_0_25px_rgba(245,158,11,0.5)] transition-all transform hover:scale-105 active:scale-95 cursor-pointer">

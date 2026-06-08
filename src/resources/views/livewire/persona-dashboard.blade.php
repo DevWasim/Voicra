@@ -103,6 +103,8 @@
                         </div>
                     </div>
 
+
+
                     {{-- Data Visualization (Bottom area) --}}
                     <div class="mt-8 flex items-end justify-between">
                         <div class="flex gap-6">

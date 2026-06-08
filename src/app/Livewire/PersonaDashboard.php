@@ -5,10 +5,17 @@ namespace App\Livewire;
 use App\Models\Persona;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Computed;
 
 class PersonaDashboard extends Component
 {
-    public $personas = [];
+    public array $personas = [];
+
+    #[Computed]
+    public function persona()
+    {
+        return Persona::where('user_id', Auth::id())->first();
+    }
 
     public function mount(): void
     {

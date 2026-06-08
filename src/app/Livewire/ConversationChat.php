@@ -40,10 +40,13 @@ class ConversationChat extends Component
     public string $inputMode = 'text';
 
     public bool $isCloningVoice = false;
+    
+    public string $responseStyle = 'natural';
 
     public function mount(string $personaId): void
     {
         $this->persona = Persona::forUser(Auth::id())->ready()->findOrFail($personaId);
+        $this->responseStyle = $this->persona->response_style ?? 'natural';
         $this->checkCloningStatus();
 
         // Start or resume conversation
@@ -85,6 +88,16 @@ class ConversationChat extends Component
         }
 
         $this->loadMessages();
+    }
+
+    public function updateResponseStyle(string $style): void
+    {
+        if (!in_array($style, ['short', 'natural', 'detailed'])) return;
+        
+        if (Auth::user()->isPremium()) {
+            $this->responseStyle = $style;
+            $this->persona->update(['response_style' => $style]);
+        }
     }
 
     public function checkCloningStatus(): void

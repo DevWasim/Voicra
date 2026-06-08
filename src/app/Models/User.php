@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Cashier\Billable;
@@ -16,7 +17,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use Billable, HasFactory, LogsActivity, Notifiable;
+    use Billable, HasFactory, LogsActivity, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -31,6 +32,7 @@ class User extends Authenticatable
         'timezone',
         'registration_ip',
         'subscription_tier',
+        'notification_preferences',
         'status',
         'two_factor_enabled',
         'conversations_this_month',
@@ -48,6 +50,7 @@ class User extends Authenticatable
         'monthly_conversation_count',
         'monthly_conversations_reset_at',
         'voice_storage_used_bytes',
+        'preferences',
     ];
 
     /**
@@ -68,6 +71,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_preferences' => 'array',
             'last_session_reset_at' => 'datetime',
             'subscription_expires_at' => 'datetime',
             'two_factor_enabled' => 'boolean',
@@ -81,6 +85,7 @@ class User extends Authenticatable
             'monthly_conversation_count' => 'integer',
             'monthly_conversations_reset_at' => 'datetime',
             'voice_storage_used_bytes' => 'integer',
+            'preferences' => 'array',
         ];
     }
 
@@ -113,14 +118,39 @@ class User extends Authenticatable
             ->useLogName('people');
     }
 
+    public function isPremium(): bool
+    {
+        // Free access override (admin granted)
+        if ($this->free_access && (!$this->free_access_expires_at || $this->free_access_expires_at->isFuture())) {
+            return true;
+        }
+
+        // Plan column explicitly set to a paid tier
+        if ($this->plan && $this->plan !== 'memory') {
+            return true;
+        }
+
+        // Paddle/Cashier active subscription (subscription_tier set by webhook)
+        if ($this->subscription_tier && $this->subscription_tier !== 'memory' && $this->subscription_tier !== 'free') {
+            return true;
+        }
+
+        // Laravel Cashier — check for any active subscription
+        if (method_exists($this, 'subscribed') && $this->subscribed()) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function isMemoryPlan(): bool
     {
-        return $this->plan === 'memory';
+        return !$this->isPremium();
     }
 
     public function hasConversationQuota(): bool
     {
-        if (!$this->isMemoryPlan()) {
+        if ($this->isPremium()) {
             return true;
         }
 
@@ -129,7 +159,7 @@ class User extends Authenticatable
 
     public function hasPersonaSlot(): bool
     {
-        if (!$this->isMemoryPlan()) {
+        if ($this->isPremium()) {
             return true;
         }
 
