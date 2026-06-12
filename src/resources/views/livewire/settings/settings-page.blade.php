@@ -95,8 +95,8 @@
                         <div>
                             <h2 class="text-4xl font-display font-bold text-white mb-2">{{ $user->name }}</h2>
                             <p class="text-gray-400 text-lg font-medium">{{ $user->email }}</p>
-                            <span class="mt-3 inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold tracking-wide {{ $user->subscription_tier === 'Premium' ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-400 border border-amber-500/30' : 'bg-white/10 text-gray-300' }}">
-                                {{ $user->subscription_tier ?? 'Free Memory' }}
+                            <span class="mt-3 inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold tracking-wide {{ $user->isPremium() ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-400 border border-amber-500/30' : 'bg-white/10 text-gray-300' }}">
+                                {{ $user->isPremium() ? 'Premium' : 'Free Memory' }}
                             </span>
                         </div>
                     </div>
@@ -236,37 +236,48 @@
                     
                     <h2 class="text-3xl font-display font-bold text-white mb-8">Subscription & Limits</h2>
                     
-                    <div class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-amber-500/10 to-orange-600/5 border border-amber-500/30 p-10 shadow-[0_0_50px_rgba(245,158,11,0.15)] group">
+                    <div class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-amber-500/10 to-orange-600/5 border border-amber-500/30 p-10 shadow-[0_0_50px_rgba(245,158,11,0.15)] group mb-8">
                         <!-- Shimmer animation on hover -->
                         <div class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent group-hover:animate-[shimmer_1.5s_infinite]"></div>
                         
-                        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-12">
+                        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-8">
                             <div>
                                 <div class="flex items-center gap-4 mb-3">
-                                    <h3 class="text-4xl font-display font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400">{{ $user->subscription_tier ?? 'Free Memory' }}</h3>
-                                    @if($user->subscription_tier === 'Premium')
-                                        <span class="px-4 py-1.5 bg-amber-500/20 text-amber-300 rounded-full text-xs font-black uppercase tracking-widest border border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.4)] animate-pulse">Active</span>
+                                    <h3 class="text-4xl font-display font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400">
+                                        {{ $user->currentPlan ? $user->currentPlan->name : ($user->isPremium() ? 'Premium' : 'Free Memory') }}
+                                    </h3>
+                                    
+                                    @if($user->hasActiveSubscription())
+                                        <span class="px-4 py-1.5 bg-emerald-500/20 text-emerald-300 rounded-full text-xs font-black uppercase tracking-widest border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.4)] animate-pulse">Active</span>
+                                    @elseif($user->isInGracePeriod())
+                                        <span class="px-4 py-1.5 bg-rose-500/20 text-rose-300 rounded-full text-xs font-black uppercase tracking-widest border border-rose-500/50">Canceling</span>
+                                    @else
+                                        <span class="px-4 py-1.5 bg-gray-500/20 text-gray-300 rounded-full text-xs font-black uppercase tracking-widest border border-gray-500/50">Free</span>
                                     @endif
                                 </div>
                                 <p class="text-amber-200/70 text-lg font-medium">
-                                    {{ $user->subscription_tier === 'Premium' ? 'Your premium legacy is secured and active.' : 'Basic features included. Upgrade to unlock full potential.' }}
+                                    @if($user->hasActiveSubscription())
+                                        Renews on {{ $user->subscription_ends_at ? $user->subscription_ends_at->format('M j, Y') : 'your next billing date' }}.
+                                    @elseif($user->isInGracePeriod())
+                                        Access ends in {{ now()->diffInDays($user->subscription_ends_at) }} days ({{ $user->subscription_ends_at->format('M j, Y') }}).
+                                    @else
+                                        Basic features included. Upgrade to unlock full potential.
+                                    @endif
                                 </p>
                             </div>
                             
-                            @if($user->subscription_tier !== 'Premium')
-                                <button class="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white rounded-2xl font-bold text-lg shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all hover:scale-105 active:scale-95 flex-shrink-0">
-                                    Upgrade Now
-                                </button>
-                            @endif
+                            <button wire:click="redirectToBilling" class="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white rounded-2xl font-bold text-lg shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all hover:scale-105 active:scale-95 flex-shrink-0">
+                                {{ $user->hasActiveSubscription() || $user->isInGracePeriod() ? 'Manage Billing' : 'Upgrade Now' }}
+                            </button>
                         </div>
 
                         <div class="relative z-10 bg-black/40 rounded-2xl p-8 border border-amber-500/20 shadow-inner">
                             <div class="flex justify-between text-sm mb-4">
                                 <span class="text-amber-200/70 font-bold uppercase tracking-widest">Conversations Usage</span>
-                                <span class="text-white font-black text-xl">{{ $usage }} / <span class="text-amber-400">{{ $planLimit === 999999 ? 'Unlimited' : $planLimit }}</span></span>
+                                <span class="text-white font-black text-xl">{{ $usage }} / <span class="text-amber-400">{{ $planLimit === null || $planLimit === 999999 ? 'Unlimited' : $planLimit }}</span></span>
                             </div>
                             <div class="w-full h-4 bg-black/60 rounded-full overflow-hidden shadow-inner p-0.5 border border-white/5">
-                                <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(245,158,11,0.8)]" style="width: {{ min(($usage / max($planLimit, 1)) * 100, 100) }}%"></div>
+                                <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(245,158,11,0.8)]" style="width: {{ $planLimit === null || $planLimit === 999999 ? '100' : min(($usage / max($planLimit, 1)) * 100, 100) }}%"></div>
                             </div>
                         </div>
                     </div>

@@ -191,6 +191,17 @@ class SettingsPage extends Component
         return redirect('/');
     }
 
+    public function redirectToBilling()
+    {
+        $user = Auth::user();
+        
+        if ($user->hasActiveSubscription()) {
+            return request()->user()->redirectToBillingPortal(route('settings', ['tab' => 'subscription']));
+        }
+        
+        return redirect()->route('pricing');
+    }
+
     public function render()
     {
         $user = Auth::user();

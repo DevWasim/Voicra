@@ -36,8 +36,8 @@ Route::post('/logout', function (\Illuminate\Http\Request $request) {
     return redirect('/');
 })->name('logout')->middleware('auth');
 
-Route::post('/stripe/webhook', \App\Http\Controllers\StripeWebhookController::class)
-    ->name('stripe.webhook');
+// Paddle webhook route is auto-registered by laravel/cashier-paddle
+// at POST /paddle/webhook with signature verification middleware
 
 Route::get('/voicra-admin/invitations/{invitation}/{token}', [\App\Http\Controllers\AdminInvitationController::class, 'show'])
     ->name('admin.invitation.accept');

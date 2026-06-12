@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * Plan — single source of truth for subscription plan configuration.
+ *
+ * Paddle price IDs, feature limits, trial length, and display configuration
+ * are ALL stored here. No Paddle price ID should ever appear hardcoded
+ * in a Blade template, Livewire component, or config file.
+ */
 class Plan extends Model
 {
     use HasFactory;
@@ -14,10 +21,14 @@ class Plan extends Model
         'name',
         'slug',
         'tagline',
+        'description',
         'monthly_price',
         'annual_price',
-        'payment_link_monthly',
-        'payment_link_annual',
+        'paddle_price_id_monthly',
+        'paddle_price_id_yearly',
+        'max_personas',
+        'max_voice_minutes',
+        'trial_days',
         'cta_label',
         'cta_sublabel',
         'testimonial_text',
@@ -34,6 +45,9 @@ class Plan extends Model
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'max_personas' => 'integer',
+        'max_voice_minutes' => 'integer',
+        'trial_days' => 'integer',
     ];
 
     public function features()
@@ -46,6 +60,33 @@ class Plan extends Model
         return $this->hasMany(PlanFeature::class)->where('is_active', true)->orderBy('sort_order');
     }
 
+    /**
+     * Users currently on this plan.
+     */
+    public function users()
+    {
+        return $this->hasMany(User::class, 'current_plan_id');
+    }
+
+    /**
+     * Find a Plan by its Paddle price ID (monthly or yearly).
+     * This is the canonical lookup used by webhook handlers.
+     */
+    public static function findByPaddlePriceId(?string $priceId): ?self
+    {
+        if (!$priceId) {
+            return null;
+        }
+
+        return static::where('paddle_price_id_monthly', $priceId)
+            ->orWhere('paddle_price_id_yearly', $priceId)
+            ->first();
+    }
+
+    /**
+     * Get active plans with features, cached for 1 hour.
+     * Cache is busted by PlanObserver on save/delete.
+     */
     public static function getCached()
     {
         return Cache::tags(['plans'])->remember('plans_with_features', 3600, fn() => 

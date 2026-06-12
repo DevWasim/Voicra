@@ -11,12 +11,11 @@ class DeleteUserAccountAction
 {
     public function execute(User $user): void
     {
-        if ($user->subscription_tier !== 'Free Memory' && $user->subscription_tier !== null) {
+        if ($user->hasActiveSubscription()) {
             try {
-                Http::withToken(config('services.paddle.api_key'))
-                    ->post(config('services.paddle.api_url') . '/subscriptions/cancel', [
-                        'customer_id' => $user->id,
-                    ]);
+                $user->subscriptions()->active()->each(function ($subscription) {
+                    $subscription->cancelNow();
+                });
             } catch (\Exception $e) {
                 Log::error('Failed to cancel Paddle subscription for user ' . $user->id . ': ' . $e->getMessage());
             }

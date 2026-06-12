@@ -10,7 +10,7 @@
         "althinect/filament-spatie-roles-permissions": "2.3.0",
         "filament/filament": "~3.3",
         "james-heinrich/getid3": "^1.9",
-        "laravel/cashier": "^16.5",
+        "laravel/cashier-paddle": "^2.0",
         "laravel/framework": "~12.0",
         "laravel/horizon": "^5.46",
         "laravel/reverb": "^1.10",

@@ -30,6 +30,15 @@ Schedule::command('cashier:run')
     ->appendOutputTo(storage_path('logs/cashier-run.log'))
     ->emailOutputOnFailure(config('mail.admin_email'));
 
+Schedule::command('voicra:enforce-subscription-expiry')
+    ->daily()
+    ->at('02:00')
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/subscription-expiry.log'))
+    ->emailOutputOnFailure(config('mail.admin_email'));
+
 Schedule::command('voicra:data-retention --force')
     ->monthly()
     ->at('03:00')

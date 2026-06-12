@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->validateCsrfTokens(except: [
             'voicra-admin/*',
+            'paddle/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

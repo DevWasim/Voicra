@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Observers\PersonaObserver;
 use App\Services\ConversationService;
 use App\Actions\DeleteUserAccountAction;
+use App\Listeners\PaddleEventListener;
 use App\Models\Plan;
 use App\Observers\PlanObserver;
 use App\Policies\AdminUserPolicy;
@@ -69,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
 
         Persona::observe(PersonaObserver::class);
         Plan::observe(PlanObserver::class);
+
+        // Register Paddle webhook event subscriber
+        \Illuminate\Support\Facades\Event::subscribe(PaddleEventListener::class);
         RateLimiter::for('voicra-admin-login', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
         });

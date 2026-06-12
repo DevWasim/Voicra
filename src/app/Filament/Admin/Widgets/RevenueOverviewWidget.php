@@ -31,22 +31,43 @@ class RevenueOverviewWidget extends StatsOverviewWidget
 
     private function sumSubscriptions(string $operator, $date): float
     {
-        if (! Schema::hasTable('subscriptions')) {
-            return 0.0;
-        }
-
-        return (float) DB::table('subscriptions')->where('created_at', $operator, $date)->sum('amount');
-    }
-
-    private function sumChurned(): float
-    {
-        if (! Schema::hasTable('subscriptions')) {
+        if (! Schema::hasTable('subscriptions') || ! Schema::hasTable('subscription_items')) {
             return 0.0;
         }
 
         return (float) DB::table('subscriptions')
-            ->where('stripe_status', 'cancelled')
-            ->where('updated_at', '>=', now()->startOfMonth())
-            ->sum('amount');
+            ->join('subscription_items', 'subscriptions.id', '=', 'subscription_items.subscription_id')
+            ->join('plans', function ($join) {
+                $join->on('plans.paddle_price_id_monthly', '=', 'subscription_items.price_id')
+                     ->orOn('plans.paddle_price_id_yearly', '=', 'subscription_items.price_id');
+            })
+            ->whereIn('subscriptions.status', ['active', 'trialing'])
+            ->where('subscriptions.created_at', $operator, $date)
+            ->selectRaw('SUM(CASE 
+                WHEN subscription_items.price_id = plans.paddle_price_id_yearly THEN plans.annual_price / 12
+                ELSE plans.monthly_price
+            END) as mrr')
+            ->value('mrr') ?? 0.0;
+    }
+
+    private function sumChurned(): float
+    {
+        if (! Schema::hasTable('subscriptions') || ! Schema::hasTable('subscription_items')) {
+            return 0.0;
+        }
+
+        return (float) DB::table('subscriptions')
+            ->join('subscription_items', 'subscriptions.id', '=', 'subscription_items.subscription_id')
+            ->join('plans', function ($join) {
+                $join->on('plans.paddle_price_id_monthly', '=', 'subscription_items.price_id')
+                     ->orOn('plans.paddle_price_id_yearly', '=', 'subscription_items.price_id');
+            })
+            ->where('subscriptions.status', 'canceled')
+            ->where('subscriptions.updated_at', '>=', now()->startOfMonth())
+            ->selectRaw('SUM(CASE 
+                WHEN subscription_items.price_id = plans.paddle_price_id_yearly THEN plans.annual_price / 12
+                ELSE plans.monthly_price
+            END) as mrr')
+            ->value('mrr') ?? 0.0;
     }
 }

@@ -37,4 +37,15 @@ return [
         'moderation_webhook' => env('SLACK_MODERATION_WEBHOOK'),
     ],
 
+    'paddle' => [
+        'seller_id' => env('PADDLE_SELLER_ID'),
+        'api_key' => env('PADDLE_API_KEY'),
+        'client_side_token' => env('PADDLE_CLIENT_SIDE_TOKEN'),
+        'webhook_secret' => env('PADDLE_WEBHOOK_SECRET'),
+        'sandbox' => (bool) env('PADDLE_SANDBOX', true),
+        'api_url' => env('PADDLE_SANDBOX', true)
+            ? 'https://sandbox-api.paddle.com'
+            : 'https://api.paddle.com',
+    ],
+
 ];

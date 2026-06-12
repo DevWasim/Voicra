@@ -2,46 +2,31 @@
 
 namespace App\Models;
 
-use Laravel\Cashier\Subscription as CashierSubscription;
+use Laravel\Paddle\Subscription as CashierSubscription;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
+/**
+ * Subscription model extending Paddle Cashier's Subscription.
+ *
+ * Paddle Cashier uses: paddle_id, status, price_id, trial_ends_at, paused_at, ends_at
+ * (vs Stripe's stripe_id, stripe_status, stripe_price)
+ */
 class Subscription extends CashierSubscription
 {
     use LogsActivity;
 
-    protected $fillable = [
-        'user_id',
-        'plan_id',
-        'plan_name',
-        'type',
-        'stripe_id',
-        'stripe_status',
-        'stripe_price',
-        'billing_cycle',
-        'current_period_start',
-        'current_period_end',
-        'amount',
-        'currency',
-        'auto_renew',
-        'quantity',
-        'trial_ends_at',
-        'ends_at',
-    ];
-
-    protected function casts(): array
-    {
-        return array_merge(parent::casts(), [
-            'current_period_start' => 'datetime',
-            'current_period_end' => 'datetime',
-            'amount' => 'decimal:2',
-            'auto_renew' => 'boolean',
-        ]);
-    }
-
     public function plan()
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * Resolve the Plan from this subscription's Paddle price ID.
+     */
+    public function resolvedPlan(): ?Plan
+    {
+        return Plan::findByPaddlePriceId($this->price_id);
     }
 
     public function getActivitylogOptions(): LogOptions

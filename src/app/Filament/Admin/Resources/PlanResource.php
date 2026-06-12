@@ -10,6 +10,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
@@ -29,43 +30,89 @@ class PlanResource extends Resource
     {
         return $form
             ->schema([
-                Grid::make(2)->schema([
-                    TextInput::make('name')
-                        ->required()
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(fn (string $operation, $state, Forms\Set $set) => $operation === 'create' ? $set('slug', Str::slug($state)) : null),
-                    TextInput::make('slug')
-                        ->required()
-                        ->unique(ignoreRecord: true),
-                    TextInput::make('tagline')->columnSpanFull(),
-                    TextInput::make('monthly_price')
-                        ->numeric()
-                        ->prefix('$')
-                        ->required(),
-                    TextInput::make('annual_price')
-                        ->numeric()
-                        ->prefix('$'),
-                    TextInput::make('payment_link_monthly')
-                        ->url(),
-                    TextInput::make('payment_link_annual')
-                        ->url(),
-                    TextInput::make('cta_label')
-                        ->required()
-                        ->default('Get started'),
-                    TextInput::make('cta_sublabel'),
-                    TextInput::make('badge_text'),
-                    TextInput::make('sort_order')
-                        ->numeric()
-                        ->default(0),
-                    Toggle::make('is_featured')
-                        ->default(false),
-                    Toggle::make('is_active')
-                        ->default(true),
-                    Textarea::make('testimonial_text')
-                        ->columnSpanFull(),
-                    TextInput::make('testimonial_avatar')
-                        ->columnSpanFull(),
-                ]),
+                Section::make('Plan Details')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('name')
+                            ->required()
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (string $operation, $state, Forms\Set $set) => $operation === 'create' ? $set('slug', Str::slug($state)) : null),
+                        TextInput::make('slug')
+                            ->required()
+                            ->unique(ignoreRecord: true),
+                        Textarea::make('tagline')
+                            ->columnSpanFull(),
+                        Textarea::make('description')
+                            ->columnSpanFull()
+                            ->helperText('Shown on the public pricing page'),
+                    ]),
+
+                Section::make('Pricing')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('monthly_price')
+                            ->numeric()
+                            ->prefix('$')
+                            ->required(),
+                        TextInput::make('annual_price')
+                            ->numeric()
+                            ->prefix('$'),
+                    ]),
+
+                Section::make('Paddle Billing')
+                    ->description('Paddle Price IDs from your Paddle dashboard. These are the ONLY place price IDs should be stored.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('paddle_price_id_monthly')
+                            ->label('Monthly Price ID')
+                            ->placeholder('pri_01h...')
+                            ->helperText('Paddle Price ID for monthly billing'),
+                        TextInput::make('paddle_price_id_yearly')
+                            ->label('Yearly Price ID')
+                            ->placeholder('pri_01h...')
+                            ->helperText('Paddle Price ID for yearly billing'),
+                        TextInput::make('trial_days')
+                            ->numeric()
+                            ->default(0)
+                            ->helperText('Number of trial days for this plan (0 = no trial)'),
+                    ]),
+
+                Section::make('Feature Limits')
+                    ->description('Set to empty/null for unlimited')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('max_personas')
+                            ->numeric()
+                            ->nullable()
+                            ->helperText('Max memorial personas. Empty = unlimited.'),
+                        TextInput::make('max_voice_minutes')
+                            ->numeric()
+                            ->nullable()
+                            ->helperText('Max voice minutes per month. Empty = unlimited.'),
+                    ]),
+
+                Section::make('Display Settings')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('cta_label')
+                            ->required()
+                            ->default('Get started'),
+                        TextInput::make('cta_sublabel'),
+                        TextInput::make('badge_text'),
+                        TextInput::make('sort_order')
+                            ->numeric()
+                            ->default(0),
+                        Toggle::make('is_featured')
+                            ->default(false),
+                        Toggle::make('is_active')
+                            ->default(true)
+                            ->helperText('Inactive plans are hidden from the pricing page'),
+                        Textarea::make('testimonial_text')
+                            ->columnSpanFull(),
+                        TextInput::make('testimonial_avatar')
+                            ->columnSpanFull(),
+                    ]),
+
                 Repeater::make('features')
                     ->relationship()
                     ->schema([
@@ -108,12 +155,31 @@ class PlanResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('slug')
+                    ->badge()
+                    ->color('gray'),
                 Tables\Columns\TextColumn::make('monthly_price')
                     ->money('usd')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('annual_price')
                     ->money('usd')
                     ->sortable(),
+                Tables\Columns\TextColumn::make('paddle_price_id_monthly')
+                    ->label('Paddle Monthly')
+                    ->limit(20)
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('paddle_price_id_yearly')
+                    ->label('Paddle Yearly')
+                    ->limit(20)
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('max_personas')
+                    ->label('Personas')
+                    ->default('∞'),
+                Tables\Columns\TextColumn::make('trial_days')
+                    ->label('Trial')
+                    ->suffix(' days'),
                 Tables\Columns\IconColumn::make('is_featured')
                     ->boolean(),
                 Tables\Columns\IconColumn::make('is_active')
@@ -127,7 +193,8 @@ class PlanResource extends Resource
             ->reorderable('sort_order')
             ->defaultSort('sort_order')
             ->filters([
-                //
+                Tables\Filters\TernaryFilter::make('is_active')
+                    ->label('Active'),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

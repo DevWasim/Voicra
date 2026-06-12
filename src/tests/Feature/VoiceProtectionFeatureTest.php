@@ -51,6 +51,7 @@ class VoiceProtectionFeatureTest extends TestCase
 
         AudioSample::create([
             'persona_id' => $persona->id,
+            'original_filename' => 'audio.mp3',
             'storage_path' => 'test/audio.mp3',
             'status' => 'transcribed',
             'duration_seconds' => 60,
@@ -94,6 +95,7 @@ class VoiceProtectionFeatureTest extends TestCase
 
         AudioSample::create([
             'persona_id' => $persona->id,
+            'original_filename' => 'my_audio.mp3',
             'storage_path' => 'test/my_audio.mp3',
             'status' => 'transcribed',
             'duration_seconds' => 60,
@@ -137,6 +139,7 @@ class VoiceProtectionFeatureTest extends TestCase
 
         AudioSample::create([
             'persona_id' => $persona->id,
+            'original_filename' => 'any_audio.mp3',
             'storage_path' => 'test/any_audio.mp3',
             'status' => 'transcribed',
             'duration_seconds' => 60,
@@ -175,6 +178,7 @@ class VoiceProtectionFeatureTest extends TestCase
 
         AudioSample::create([
             'persona_id' => $persona->id,
+            'original_filename' => 'poor_audio.mp3',
             'storage_path' => 'test/poor_audio.mp3',
             'status' => 'transcribed',
             'duration_seconds' => 5,

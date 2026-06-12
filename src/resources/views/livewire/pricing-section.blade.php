@@ -51,15 +51,15 @@
                 </div>
 
                 @php
-                    $paymentLink = $billingPeriod === 'annual' && $plan->payment_link_annual 
-                        ? $plan->payment_link_annual 
-                        : $plan->payment_link_monthly;
+                    $priceId = $billingPeriod === 'annual' && $plan->paddle_price_id_yearly 
+                        ? $plan->paddle_price_id_yearly 
+                        : $plan->paddle_price_id_monthly;
                 @endphp
 
-                <a href="{{ $paymentLink ?? '#' }}" 
+                <button wire:click="$dispatch('openBillingModal', { slug: '{{ $plan->slug }}', period: '{{ $billingPeriod }}' })" 
                    class="w-full block text-center py-3 px-4 rounded-xl font-semibold transition-colors {{ $plan->is_featured ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700' }}">
                     {{ $plan->cta_label }}
-                </a>
+                </button>
                 
                 @if($plan->cta_sublabel)
                     <p class="text-xs text-center text-gray-500 mt-3">{{ $plan->cta_sublabel }}</p>

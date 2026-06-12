@@ -26,77 +26,32 @@ class CheckSubscriptionLimit
             return $next($request);
         }
 
-        $planLimits = $this->getPlanLimits($user);
-
-        if ($this->isFreeTier($user)) {
-            if (!$this->checkConversationLimit($user, $planLimits)) {
+        if (!$user->isPremium() && !$user->free_access) {
+            $convLimit = $user->getFeatureLimit('max_conversations_per_month') ?? 30;
+            if ($user->conversations_this_month >= $convLimit) {
                 return response()->json([
                     'error' => 'conversation_limit_exceeded',
-                    'message' => $this->getLimitMessage($user),
+                    'message' => "You've reached your {$convLimit} monthly conversation limit. Upgrade to unlock more.",
                     'upgrade_url' => route('pricing'),
                     'current_count' => $user->conversations_this_month,
-                    'limit' => $planLimits['conversations'],
+                    'limit' => $convLimit,
                 ], 403);
             }
 
-            if ($request->is('api/audio-samples*') && $this->countAudioSamples($user) >= $planLimits['audio_samples']) {
-                return response()->json([
-                    'error' => 'audio_sample_limit_exceeded',
-                    'message' => 'Free plan allows only ' . $planLimits['audio_samples'] . ' audio sample(s)',
-                    'upgrade_url' => route('pricing'),
-                    'current_count' => $this->countAudioSamples($user),
-                    'limit' => $planLimits['audio_samples'],
-                ], 403);
-            }
-
-            if ($request->is('api/personas*') && $this->countPersonas($user) >= $planLimits['personas']) {
-                return response()->json([
-                    'error' => 'persona_limit_exceeded',
-                    'message' => 'Free plan allows only ' . $planLimits['personas'] . ' memorial persona(s)',
-                    'upgrade_url' => route('pricing'),
-                    'current_count' => $this->countPersonas($user),
-                    'limit' => $planLimits['personas'],
-                ], 403);
+            if ($request->is('api/personas*')) {
+                $personaLimit = $user->getFeatureLimit('max_personas') ?? 1;
+                if ($user->personas()->count() >= $personaLimit) {
+                    return response()->json([
+                        'error' => 'persona_limit_exceeded',
+                        'message' => "Free plan allows only {$personaLimit} memorial persona(s)",
+                        'upgrade_url' => route('pricing'),
+                        'current_count' => $user->personas()->count(),
+                        'limit' => $personaLimit,
+                    ], 403);
+                }
             }
         }
 
         return $next($request);
-    }
-
-    private function getPlanLimits(User $user): array
-    {
-        $freeLimits = config('voicra.pricing.free', []);
-
-        return [
-            'conversations' => $freeLimits['conversations_per_month'] ?? 30,
-            'audio_samples' => $freeLimits['audio_samples'] ?? 1,
-            'personas' => $freeLimits['personas'] ?? 1,
-        ];
-    }
-
-    private function isFreeTier(User $user): bool
-    {
-        return $user->subscription_tier === 'free' && !$user->free_access;
-    }
-
-    private function checkConversationLimit(User $user, array $limits): bool
-    {
-        return $user->conversations_this_month < $limits['conversations'];
-    }
-
-    private function countAudioSamples(User $user): int
-    {
-        return $user->audioSamples()->count();
-    }
-
-    private function countPersonas(User $user): int
-    {
-        return $user->personas()->count();
-    }
-
-    private function getLimitMessage(User $user): string
-    {
-        $limit = config('voicra.pricing.free.conversations_per_month', 30);
-        return "You've reached your {$limit} monthly conversation limit. Upgrade to Remembrance plan for unlimited conversations.";
     }
 }

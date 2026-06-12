@@ -92,10 +92,8 @@ return [
         'min_size_bytes' => env('VOICRA_AUDIO_UPLOAD_MIN_BYTES', 1024),
         'allowed_formats' => ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'webm'],
     ],
-    'stripe' => [
-        'key' => env('STRIPE_KEY'),
-        'secret' => env('STRIPE_SECRET'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    'paddle' => [
+        'grace_period_days' => env('VOICRA_PADDLE_GRACE_PERIOD_DAYS', 3),
     ],
 
     /*

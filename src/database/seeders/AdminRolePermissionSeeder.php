@@ -98,15 +98,31 @@ class AdminRolePermissionSeeder extends Seeder
     private function seedPlans(): void
     {
         $plans = [
-            ['slug' => 'free', 'display_name' => 'Free', 'monthly_price_usd' => 0, 'annual_price_usd' => 0, 'persona_limit' => 1, 'conversation_limit_per_month' => 30, 'audio_sample_limit' => 1],
-            ['slug' => 'remembrance', 'display_name' => 'Remembrance', 'monthly_price_usd' => 9.99, 'annual_price_usd' => 99, 'persona_limit' => 3, 'conversation_limit_per_month' => null, 'audio_sample_limit' => 10],
-            ['slug' => 'eternal', 'display_name' => 'Eternal', 'monthly_price_usd' => 24.99, 'annual_price_usd' => 249, 'persona_limit' => null, 'conversation_limit_per_month' => null, 'audio_sample_limit' => null],
+            [
+                'slug' => 'free', 
+                'name' => 'Free', 
+                'monthly_price' => 0, 
+                'annual_price' => 0,
+            ],
+            [
+                'slug' => 'remembrance', 
+                'name' => 'Remembrance', 
+                'monthly_price' => 9.99, 
+                'annual_price' => 99,
+            ],
+            [
+                'slug' => 'eternal', 
+                'name' => 'Eternal', 
+                'monthly_price' => 24.99, 
+                'annual_price' => 249,
+            ],
         ];
 
         foreach ($plans as $plan) {
-            Plan::updateOrCreate(['slug' => $plan['slug']], $plan + [
-                'max_voice_clone_duration_seconds' => 600,
-                'features' => [],
+            Plan::updateOrCreate(['slug' => $plan['slug']], [
+                'name' => $plan['name'],
+                'monthly_price' => $plan['monthly_price'],
+                'annual_price' => $plan['annual_price'],
                 'is_active' => true,
             ]);
         }

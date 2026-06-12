@@ -5,12 +5,13 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Cashier\Billable;
+use Laravel\Paddle\Billable;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
@@ -32,6 +33,9 @@ class User extends Authenticatable
         'timezone',
         'registration_ip',
         'subscription_tier',
+        'subscription_status',
+        'subscription_ends_at',
+        'current_plan_id',
         'notification_preferences',
         'status',
         'two_factor_enabled',
@@ -74,6 +78,7 @@ class User extends Authenticatable
             'notification_preferences' => 'array',
             'last_session_reset_at' => 'datetime',
             'subscription_expires_at' => 'datetime',
+            'subscription_ends_at' => 'datetime',
             'two_factor_enabled' => 'boolean',
             'conversations_this_month' => 'integer',
             'session_minutes_today' => 'integer',
@@ -109,6 +114,14 @@ class User extends Authenticatable
         return $this->hasMany(PlatformMessage::class);
     }
 
+    /**
+     * The Plan this user is currently subscribed to (set by webhook).
+     */
+    public function currentPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'current_plan_id');
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -118,6 +131,14 @@ class User extends Authenticatable
             ->useLogName('people');
     }
 
+    /**
+     * Check if the user has premium (paid) access.
+     *
+     * Priority:
+     * 1. Admin-granted free access override
+     * 2. Active Paddle subscription (webhook-confirmed subscription_tier)
+     * 3. Legacy plan column check
+     */
     public function isPremium(): bool
     {
         // Free access override (admin granted)
@@ -125,27 +146,81 @@ class User extends Authenticatable
             return true;
         }
 
-        // Plan column explicitly set to a paid tier
-        if ($this->plan && $this->plan !== 'memory') {
-            return true;
+        // Paddle/Cashier — webhook-confirmed subscription tier
+        if ($this->subscription_tier && !in_array($this->subscription_tier, ['memory', 'free'], true)) {
+            // Must also have active or trialing status
+            if (in_array($this->subscription_status, ['active', 'trialing', 'past_due'], true)) {
+                return true;
+            }
+            // Still within grace period after cancellation
+            if ($this->subscription_ends_at && $this->subscription_ends_at->isFuture()) {
+                return true;
+            }
         }
 
-        // Paddle/Cashier active subscription (subscription_tier set by webhook)
-        if ($this->subscription_tier && $this->subscription_tier !== 'memory' && $this->subscription_tier !== 'free') {
-            return true;
-        }
-
-        // Laravel Cashier — check for any active subscription
-        if (method_exists($this, 'subscribed') && $this->subscribed()) {
+        // Legacy plan column (for backward compatibility during migration)
+        if ($this->plan && !in_array($this->plan, ['memory', 'free'], true)) {
             return true;
         }
 
         return false;
     }
 
+    /**
+     * Check if user is on the free/memory plan (no paid subscription).
+     */
     public function isMemoryPlan(): bool
     {
         return !$this->isPremium();
+    }
+
+    /**
+     * Check if the user has an active subscription (any status that grants access).
+     */
+    public function hasActiveSubscription(): bool
+    {
+        return in_array($this->subscription_status, ['active', 'trialing'], true);
+    }
+
+    /**
+     * Check if the user is in a grace period (subscription ending but still has access).
+     */
+    public function isInGracePeriod(): bool
+    {
+        if (!$this->subscription_ends_at) {
+            return false;
+        }
+
+        return in_array($this->subscription_status, ['canceled', 'past_due', 'paused'], true)
+            && $this->subscription_ends_at->isFuture();
+    }
+
+    /**
+     * Get a feature limit from the user's current plan.
+     * Returns null for unlimited, 0 for no access, or the numeric limit.
+     */
+    public function getFeatureLimit(string $key): ?int
+    {
+        $plan = $this->currentPlan;
+
+        if (!$plan) {
+            // Default free tier limits
+            return match ($key) {
+                'max_personas' => 1,
+                'max_voice_minutes' => 0,
+                'max_conversations_per_month' => config('voicra.free_conversation_limit', 30),
+                default => 0,
+            };
+        }
+
+        return match ($key) {
+            'max_personas' => $plan->max_personas,
+            'max_voice_minutes' => $plan->max_voice_minutes,
+            default => $plan->features()
+                ->where('feature_key', $key)
+                ->where('is_active', true)
+                ->value('feature_value'),
+        };
     }
 
     public function hasConversationQuota(): bool
@@ -154,13 +229,22 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->monthly_conversation_count < 10;
+        $limit = $this->getFeatureLimit('max_conversations_per_month');
+        if ($limit === null) {
+            return true; // unlimited
+        }
+
+        return $this->monthly_conversation_count < $limit;
     }
 
     public function hasPersonaSlot(): bool
     {
         if ($this->isPremium()) {
-            return true;
+            $limit = $this->getFeatureLimit('max_personas');
+            if ($limit === null) {
+                return true; // unlimited
+            }
+            return $this->personas()->count() < $limit;
         }
 
         return $this->personas()->count() < 1;

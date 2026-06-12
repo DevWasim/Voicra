@@ -28,21 +28,19 @@ class SubscriptionResource extends Resource
             Forms\Components\Section::make('Subscription Override')
                 ->columns(2)
                 ->schema([
-                    Forms\Components\TextInput::make('plan_name')->maxLength(255),
-                    Forms\Components\Select::make('stripe_status')
+                    Forms\Components\TextInput::make('type')->maxLength(255),
+                    Forms\Components\Select::make('status')
                         ->options([
                             'active' => 'Active',
                             'past_due' => 'Past Due',
-                            'cancelled' => 'Cancelled',
+                            'canceled' => 'Canceled',
                             'trialing' => 'Trialing',
                             'paused' => 'Paused',
                         ])
                         ->required(),
-                    Forms\Components\DateTimePicker::make('current_period_start'),
-                    Forms\Components\DateTimePicker::make('current_period_end'),
-                    Forms\Components\TextInput::make('amount')->numeric()->prefix('$'),
-                    Forms\Components\TextInput::make('currency')->maxLength(3),
-                    Forms\Components\Toggle::make('auto_renew'),
+                    Forms\Components\DateTimePicker::make('trial_ends_at'),
+                    Forms\Components\DateTimePicker::make('ends_at'),
+                    Forms\Components\DateTimePicker::make('paused_at'),
                 ]),
         ]);
     }
@@ -50,39 +48,57 @@ class SubscriptionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('user', 'plan'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('billable'))
             ->columns([
-                Tables\Columns\TextColumn::make('plan_name')->label('Plan')->default(fn (Subscription $record) => $record->plan?->name)->sortable(),
-                Tables\Columns\TextColumn::make('user.name')
+                Tables\Columns\TextColumn::make('type')
+                    ->label('Plan Type')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('billable.name')
                     ->label('User')
-                    ->description(fn (Subscription $record) => $record->user?->email)
-                    ->url(fn (Subscription $record) => $record->user ? UserResource::getUrl('view', ['record' => $record->user]) : null),
-                Tables\Columns\TextColumn::make('stripe_id')->label('Stripe subscription')->copyable()->limit(18),
-                Tables\Columns\TextColumn::make('stripe_status')
+                    ->description(fn (Subscription $record) => $record->billable?->email)
+                    ->url(fn (Subscription $record) => $record->billable ? UserResource::getUrl('view', ['record' => $record->billable]) : null),
+                Tables\Columns\TextColumn::make('paddle_id')
+                    ->label('Paddle ID')
+                    ->copyable()
+                    ->limit(18),
+                Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (?string $state) => str($state ?? 'active')->replace('_', ' ')->title())
                     ->color(fn (?string $state) => match ($state) {
                         'active', 'trialing' => 'success',
                         'past_due' => 'warning',
-                        'cancelled' => 'danger',
+                        'canceled' => 'danger',
+                        'paused' => 'gray',
                         default => 'gray',
                     }),
-                Tables\Columns\TextColumn::make('current_period_start')->date(),
-                Tables\Columns\TextColumn::make('current_period_end')->date(),
-                Tables\Columns\TextColumn::make('amount')->money('USD')->sortable(),
-                Tables\Columns\TextColumn::make('currency')->formatStateUsing(fn (?string $state) => strtoupper($state ?? 'USD')),
-                Tables\Columns\IconColumn::make('auto_renew')->boolean(),
-                Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable(),
+                Tables\Columns\TextColumn::make('price_id')
+                    ->label('Price ID')
+                    ->copyable()
+                    ->limit(20)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('trial_ends_at')
+                    ->label('Trial Ends')
+                    ->date()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('ends_at')
+                    ->label('Ends At')
+                    ->date(),
+                Tables\Columns\TextColumn::make('paused_at')
+                    ->label('Paused')
+                    ->date()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable(),
             ])
             ->filters([
-                SelectFilter::make('stripe_status')->options([
+                SelectFilter::make('status')->options([
                     'active' => 'Active',
                     'past_due' => 'Past Due',
-                    'cancelled' => 'Cancelled',
+                    'canceled' => 'Canceled',
                     'trialing' => 'Trialing',
                     'paused' => 'Paused',
                 ]),
-                SelectFilter::make('plan_id')->relationship('plan', 'name')->label('Plan'),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
@@ -92,7 +108,7 @@ class SubscriptionResource extends Resource
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->action(fn (Subscription $record) => $record->update(['auto_renew' => false, 'ends_at' => $record->current_period_end]))
+                    ->action(fn (Subscription $record) => $record->update(['status' => 'canceled', 'ends_at' => now()]))
                     ->visible(fn () => auth('admin')->user()?->can('subscriptions.override')),
             ]);
     }
