@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="{{ __('landing.meta_description') }}">
+    <meta name="description" content="AI voice preservation. Upload 30 seconds of audio. Keep their voice alive across generations.">
     <meta name="theme-color" content="#0b0b1a">
-    <title>{{ __('landing.meta_title') }}</title>
+    <title>Voicra — Their voice lives on. Forever.</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,6 @@
             --amber-soft: #f0c896;
             --rose: #e9aab1;
             --teal: #7fc7c0;
-            --indigo: #6366f1;
             --ease: cubic-bezier(.16, 1, .3, 1);
             --radius: 22px;
         }
@@ -55,7 +54,7 @@
         a { color: inherit; text-decoration: none; }
         button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
         ul { list-style: none; }
-        img, svg { display: block; }
+        svg { display: block; }
 
         .skip-link {
             position: absolute; left: -9999px; top: 12px; z-index: 200;
@@ -64,28 +63,19 @@
         .skip-link:focus { left: 12px; }
 
         /* ---------- Ambient background ---------- */
-        .ambient {
-            position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-        }
+        .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
         .ambient::before {
             content: ''; position: absolute; inset: -20%;
             background:
-                radial-gradient(38% 45% at 18% 12%, rgba(99, 102, 241, 0.16), transparent 70%),
+                radial-gradient(38% 45% at 18% 12%, rgba(99, 102, 241, 0.15), transparent 70%),
                 radial-gradient(42% 50% at 85% 20%, rgba(224, 169, 111, 0.10), transparent 70%),
-                radial-gradient(50% 55% at 50% 105%, rgba(127, 199, 192, 0.08), transparent 70%);
+                radial-gradient(50% 55% at 50% 105%, rgba(127, 199, 192, 0.07), transparent 70%);
             animation: drift 26s ease-in-out infinite alternate;
         }
         @keyframes drift {
             from { transform: translate3d(-2%, -1%, 0) scale(1); }
             to   { transform: translate3d(2%, 2%, 0) scale(1.06); }
         }
-        .stars { position: absolute; inset: 0; }
-        .stars span {
-            position: absolute; width: 2px; height: 2px; border-radius: 50%;
-            background: rgba(245, 240, 232, 0.55);
-            animation: twinkle 5s ease-in-out infinite;
-        }
-        @keyframes twinkle { 0%, 100% { opacity: .12; } 50% { opacity: .8; } }
 
         main, header.nav, footer { position: relative; z-index: 1; }
 
@@ -101,15 +91,14 @@
         }
         .nav.scrolled { border-bottom-color: var(--line); background: rgba(11, 11, 26, 0.82); }
 
-        .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.12rem; letter-spacing: -.01em; }
-        .brand-mark {
-            display: flex; align-items: flex-end; gap: 2.5px; height: 22px;
-        }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.12rem; }
+        .brand-mark { display: flex; align-items: flex-end; gap: 2.5px; height: 22px; }
         .brand-mark i {
-            width: 3.5px; border-radius: 3px; background: linear-gradient(180deg, var(--amber-soft), var(--amber));
+            width: 3.5px; border-radius: 3px;
+            background: linear-gradient(180deg, var(--amber-soft), var(--amber));
             animation: eq 1.4s ease-in-out infinite;
         }
-        .brand-mark i:nth-child(1) { height: 40%; animation-delay: 0s; }
+        .brand-mark i:nth-child(1) { height: 40%; }
         .brand-mark i:nth-child(2) { height: 90%; animation-delay: .18s; }
         .brand-mark i:nth-child(3) { height: 60%; animation-delay: .36s; }
         .brand-mark i:nth-child(4) { height: 100%; animation-delay: .1s; }
@@ -119,11 +108,7 @@
         .nav-links { display: flex; align-items: center; gap: 28px; font-size: .92rem; color: var(--muted); }
         .nav-links a { transition: color .25s; }
         .nav-links a:hover { color: var(--text); }
-
-        .nav-actions { display: flex; align-items: center; gap: 14px; font-size: .92rem; }
-        .lang-switch { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
-        .lang-switch a { padding: 3px 10px; border-radius: 99px; color: var(--dim); font-size: .8rem; font-weight: 600; }
-        .lang-switch a.active { background: var(--glass-strong); color: var(--text); }
+        .nav-actions { display: flex; align-items: center; gap: 12px; font-size: .92rem; }
 
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -141,27 +126,38 @@
         .btn-ghost:hover { background: var(--glass-strong); transform: translateY(-2px); }
         .btn-sm { padding: 9px 20px; font-size: .88rem; }
 
-        .menu-toggle { display: none; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 12px; }
-
         /* ---------- Hero ---------- */
         .hero {
+            position: relative;
             min-height: 100svh;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            text-align: center; padding: 130px var(--pad) 60px; gap: 30px;
+            text-align: center; padding: 140px var(--pad) 90px; gap: 28px;
+            overflow: hidden;
         }
+        #hero-canvas {
+            position: absolute; inset: 0; z-index: 0; pointer-events: none;
+            opacity: 0; transition: opacity 1.6s ease;
+        }
+        #hero-canvas.on { opacity: 1; }
+        .hero::after {
+            content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 180px; z-index: 0;
+            background: linear-gradient(180deg, transparent, var(--bg));
+            pointer-events: none;
+        }
+        .hero > * { position: relative; z-index: 1; }
+
         .eyebrow {
             display: inline-flex; align-items: center; gap: 8px;
             font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
             color: var(--amber-soft);
             border: 1px solid rgba(224, 169, 111, 0.3); border-radius: 99px; padding: 7px 16px;
             background: rgba(224, 169, 111, 0.06);
+            backdrop-filter: blur(6px);
         }
-        .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: twinkle 2.4s infinite; }
+        .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: pulse 2.4s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 
-        .hero h1 {
-            font-size: clamp(2.5rem, 6.4vw, 4.8rem);
-            line-height: 1.08; max-width: 16ch; font-weight: 400;
-        }
+        .hero h1 { font-size: clamp(2.5rem, 6.4vw, 4.9rem); line-height: 1.08; max-width: 16ch; font-weight: 400; }
         .hero h1 em {
             font-style: italic;
             background: linear-gradient(95deg, var(--amber-soft), var(--rose));
@@ -169,65 +165,29 @@
         }
         .hero-lead { color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.2rem); max-width: 44ch; font-weight: 300; }
 
-        .hero-cta { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center; }
-        .btn-hero { padding: 17px 38px; font-size: 1.05rem; }
-        .cta-hint { width: 100%; font-size: .8rem; color: var(--dim); }
+        .hero-cta { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        .btn-hero { padding: 17px 40px; font-size: 1.05rem; }
+        .cta-hint { font-size: .8rem; color: var(--dim); }
 
-        /* Voice orb */
-        .orb-wrap { position: relative; margin-top: 14px; width: min(330px, 72vw); aspect-ratio: 1; display: grid; place-items: center; }
-        .orb-ring {
-            position: absolute; inset: 0; border-radius: 50%;
-            border: 1px solid rgba(224, 169, 111, 0.22);
-            animation: ripple 4.5s var(--ease) infinite;
+        .listen-chip {
+            display: inline-flex; align-items: center; gap: 9px; margin-top: 6px;
+            font-size: .84rem; color: var(--muted);
+            background: rgba(11, 11, 26, 0.6); border: 1px solid var(--line);
+            padding: 9px 18px; border-radius: 99px; backdrop-filter: blur(10px);
         }
-        .orb-ring:nth-child(2) { animation-delay: 1.5s; }
-        .orb-ring:nth-child(3) { animation-delay: 3s; }
-        @keyframes ripple {
-            0% { transform: scale(.55); opacity: 0; }
-            35% { opacity: .9; }
-            100% { transform: scale(1.12); opacity: 0; }
-        }
-        .orb {
-            position: relative; width: 58%; aspect-ratio: 1; border-radius: 50%;
-            display: grid; place-items: center;
-            background:
-                radial-gradient(circle at 32% 28%, rgba(240, 200, 150, 0.32), transparent 55%),
-                radial-gradient(circle at 70% 75%, rgba(99, 102, 241, 0.28), transparent 60%),
-                linear-gradient(160deg, #1d1d3e, #14142b);
-            border: 1px solid var(--line-strong);
-            box-shadow:
-                0 0 70px rgba(224, 169, 111, 0.18),
-                inset 0 0 50px rgba(99, 102, 241, 0.12);
-            animation: breathe 5.5s ease-in-out infinite;
-        }
-        @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
-        .orb-bars { display: flex; align-items: center; gap: 5px; height: 46px; }
-        .orb-bars i {
-            width: 5px; border-radius: 4px;
-            background: linear-gradient(180deg, var(--amber-soft), var(--amber));
-            animation: eq 1.1s ease-in-out infinite;
-        }
-        .orb-bars i:nth-child(1) { height: 35%; animation-delay: .05s; }
-        .orb-bars i:nth-child(2) { height: 70%; animation-delay: .22s; }
-        .orb-bars i:nth-child(3) { height: 100%; animation-delay: .4s; }
-        .orb-bars i:nth-child(4) { height: 60%; animation-delay: .12s; }
-        .orb-bars i:nth-child(5) { height: 85%; animation-delay: .3s; }
-        .orb-bars i:nth-child(6) { height: 45%; animation-delay: .48s; }
-        .orb-bars i:nth-child(7) { height: 75%; animation-delay: .18s; }
-        .orb-label {
-            position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%);
-            display: flex; align-items: center; gap: 8px; white-space: nowrap;
-            font-size: .82rem; color: var(--muted);
-            background: rgba(11, 11, 26, 0.7); border: 1px solid var(--line);
-            padding: 7px 16px; border-radius: 99px; backdrop-filter: blur(8px);
-        }
-        .orb-label b { color: var(--text); font-weight: 600; }
-        .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: twinkle 1.6s infinite; }
+        .listen-chip b { color: var(--text); font-weight: 600; }
+        .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: pulse 1.6s infinite; }
+        .chip-bars { display: flex; align-items: center; gap: 2px; height: 14px; }
+        .chip-bars i { width: 2.5px; border-radius: 2px; background: var(--amber-soft); animation: eq 1.1s ease-in-out infinite; }
+        .chip-bars i:nth-child(1) { height: 45%; }
+        .chip-bars i:nth-child(2) { height: 100%; animation-delay: .15s; }
+        .chip-bars i:nth-child(3) { height: 65%; animation-delay: .3s; }
+        .chip-bars i:nth-child(4) { height: 85%; animation-delay: .08s; }
 
         .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
         .meta-chip {
             display: flex; align-items: baseline; gap: 7px;
-            border: 1px solid var(--line); background: var(--glass);
+            border: 1px solid var(--line); background: rgba(11, 11, 26, 0.45);
             border-radius: 99px; padding: 9px 18px; font-size: .84rem; color: var(--muted);
             backdrop-filter: blur(8px);
         }
@@ -239,7 +199,6 @@
         .sec-head h2 { font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 400; line-height: 1.15; max-width: 22ch; }
         .sec-head p { color: var(--muted); font-weight: 300; max-width: 48ch; }
 
-        /* Reveal animation */
         .reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
         .reveal.in { opacity: 1; transform: none; }
 
@@ -253,16 +212,13 @@
         .trust-inner span { display: flex; align-items: center; gap: 9px; }
         .trust-inner svg { color: var(--amber); flex: none; }
 
-        /* How it works — timeline */
+        /* How it works */
         .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; position: relative; }
         .steps::before {
             content: ''; position: absolute; top: 33px; left: 6%; right: 6%; height: 1px;
             background: linear-gradient(90deg, transparent, var(--line-strong) 18%, var(--line-strong) 82%, transparent);
         }
-        .step {
-            display: grid; gap: 14px; justify-items: center; text-align: center; padding: 0 8px;
-            position: relative;
-        }
+        .step { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 0 8px; position: relative; }
         .step-num {
             width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center;
             font-family: 'Fraunces', serif; font-size: 1.35rem; color: var(--amber-soft);
@@ -275,14 +231,14 @@
         .step p { font-size: .88rem; color: var(--muted); font-weight: 300; max-width: 26ch; }
         .step-meta { font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); }
 
-        /* Features — bento */
+        /* Features bento */
         .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
         .card {
             grid-column: span 2;
             background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
             padding: 30px 28px; display: grid; gap: 12px; align-content: start;
             backdrop-filter: blur(10px);
-            transition: transform .45s var(--ease), border-color .45s, background .45s;
+            transition: transform .45s var(--ease), border-color .45s;
             position: relative; overflow: hidden;
         }
         .card::after {
@@ -325,9 +281,8 @@
         .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
         .plan {
             border: 1px solid var(--line); border-radius: var(--radius); background: var(--glass);
-            padding: 34px 30px; display: grid; gap: 14px; align-content: start; text-align: left;
-            transition: transform .45s var(--ease), border-color .45s;
-            position: relative;
+            padding: 34px 30px; display: grid; gap: 14px; align-content: start;
+            transition: transform .45s var(--ease), border-color .45s; position: relative;
         }
         .plan:hover { transform: translateY(-5px); }
         .plan.hot {
@@ -355,7 +310,6 @@
         }
         .final p { color: var(--muted); font-weight: 300; }
 
-        /* Footer */
         footer {
             border-top: 1px solid var(--line);
             padding: 40px var(--pad);
@@ -365,7 +319,6 @@
         .foot-links { display: flex; flex-wrap: wrap; gap: 22px; }
         .foot-links a:hover { color: var(--text); }
 
-        /* ---------- Responsive ---------- */
         @media (max-width: 960px) {
             .nav-links { display: none; }
             .steps { grid-template-columns: repeat(2, 1fr); gap: 36px 14px; }
@@ -378,7 +331,6 @@
         @media (max-width: 620px) {
             .steps { grid-template-columns: 1fr; }
             .bento { grid-template-columns: 1fr; }
-            .nav-actions .btn { display: none; }
             footer { justify-content: center; text-align: center; }
         }
 
@@ -390,15 +342,14 @@
                 transition-duration: .01ms !important;
             }
             .reveal { opacity: 1; transform: none; }
+            #hero-canvas { display: none; }
         }
     </style>
 </head>
 <body>
-    <a href="#main" class="skip-link">{{ __('landing.nav_skip') }}</a>
+    <a href="#main" class="skip-link">Skip to main content</a>
 
-    <div class="ambient" aria-hidden="true">
-        <div class="stars" id="stars"></div>
-    </div>
+    <div class="ambient" aria-hidden="true"></div>
 
     <header class="nav" id="nav">
         <a href="{{ route('home') }}" class="brand" aria-label="Voicra">
@@ -407,22 +358,18 @@
         </a>
 
         <nav class="nav-links" aria-label="Primary">
-            <a href="#features">{{ __('landing.nav_features') }}</a>
-            <a href="#how">{{ __('landing.nav_how') }}</a>
-            <a href="{{ route('pricing') }}">{{ __('landing.nav_pricing') }}</a>
-            <a href="{{ route('ethics') }}">{{ __('landing.nav_ethics') }}</a>
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="{{ route('pricing') }}">Pricing</a>
+            <a href="{{ route('ethics') }}">Ethics</a>
         </nav>
 
         <div class="nav-actions">
-            <div class="lang-switch" aria-label="{{ __('landing.lang_label') }}">
-                <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'active' : '' }}">EN</a>
-                <a href="{{ route('locale.switch', 'uz') }}" class="{{ app()->getLocale() === 'uz' ? 'active' : '' }}">UZ</a>
-            </div>
             @auth
-                <a href="{{ route('dashboard') }}" class="btn btn-primary btn-sm">{{ __('landing.nav_dashboard') }}</a>
+                <a href="{{ route('dashboard') }}" class="btn btn-primary btn-sm">Open dashboard</a>
             @else
-                <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">{{ __('landing.nav_login') }}</a>
-                <a href="{{ route('register') }}" class="btn btn-primary btn-sm">{{ __('landing.nav_get_started') }}</a>
+                <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">Sign in</a>
+                <a href="{{ route('register') }}" class="btn btn-primary btn-sm">Begin — it's free</a>
             @endauth
         </div>
     </header>
@@ -430,38 +377,29 @@
     <main id="main">
         {{-- HERO --}}
         <section class="hero" style="max-width:none;">
-            <span class="eyebrow">{{ __('landing.hero_eyebrow') }}</span>
+            <canvas id="hero-canvas" aria-hidden="true"></canvas>
 
-            <h1 class="serif">
-                {{ __('landing.hero_title_1') }}
-                <em>{{ __('landing.hero_title_em') }}</em>
-                {{ __('landing.hero_title_2') }}
-            </h1>
+            <span class="eyebrow">A memorial, not a chatbot</span>
 
-            <p class="hero-lead">{{ __('landing.hero_lead') }}</p>
+            <h1 class="serif">They are gone — but <em>their voice can still</em> speak to you.</h1>
+
+            <p class="hero-lead">Upload 30 seconds of audio. We rebuild their voice, their words, their warmth.</p>
 
             <div class="hero-cta">
-                <a href="{{ route('register') }}" class="btn btn-primary btn-hero">{{ __('landing.hero_cta_primary') }}</a>
-                <span class="cta-hint">{{ __('landing.hero_cta_hint') }}</span>
+                <a href="{{ route('register') }}" class="btn btn-primary btn-hero">Create a free memorial</a>
+                <span class="cta-hint">No card. No upload needed to explore.</span>
             </div>
 
-            <div class="orb-wrap" id="orb" aria-hidden="true">
-                <span class="orb-ring"></span>
-                <span class="orb-ring"></span>
-                <span class="orb-ring"></span>
-                <div class="orb">
-                    <div class="orb-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-                <span class="orb-label">
-                    <span class="live-dot"></span>
-                    <b>{{ __('landing.hero_chat_name') }}</b> · {{ __('landing.hero_chat_listening') }}
-                </span>
-            </div>
+            <span class="listen-chip">
+                <span class="live-dot" aria-hidden="true"></span>
+                <b>Dad</b> · Listening
+                <span class="chip-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </span>
 
             <div class="hero-meta">
-                <span class="meta-chip"><strong>{{ __('landing.hero_meta_1_strong') }}</strong> {{ __('landing.hero_meta_1') }}</span>
-                <span class="meta-chip"><strong>{{ __('landing.hero_meta_2_strong') }}</strong> {{ __('landing.hero_meta_2') }}</span>
-                <span class="meta-chip"><strong>{{ __('landing.hero_meta_3_strong') }}</strong> {{ __('landing.hero_meta_3') }}</span>
+                <span class="meta-chip"><strong>30 sec</strong> of audio is enough</span>
+                <span class="meta-chip"><strong>5 min</strong> to your first conversation</span>
+                <span class="meta-chip"><strong>0 ads</strong> ever. No exceptions.</span>
             </div>
         </section>
 
@@ -470,15 +408,15 @@
             <div class="trust-inner">
                 <span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                    {{ __('landing.trust_item_1') }}
+                    Designed with grief specialists
                 </span>
                 <span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    {{ __('landing.trust_item_2') }}
+                    Private by design — never sold
                 </span>
                 <span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    {{ __('landing.trust_item_3') }}
+                    Honors the people you love
                 </span>
             </div>
         </section>
@@ -486,35 +424,35 @@
         {{-- HOW IT WORKS --}}
         <section id="how">
             <div class="sec-head reveal">
-                <span class="eyebrow">{{ __('landing.how_eyebrow') }}</span>
-                <h2 class="serif">{{ __('landing.how_title') }}</h2>
-                <p>{{ __('landing.how_sub') }}</p>
+                <span class="eyebrow">How it works</span>
+                <h2 class="serif">Four steps. A lifetime of memory.</h2>
+                <p>No technical skill needed. Bring a recording.</p>
             </div>
 
             <div class="steps">
                 <div class="step reveal">
                     <span class="step-num">1</span>
-                    <h3>{{ __('landing.step_1_title') }}</h3>
-                    <p>{{ __('landing.step_1_desc') }}</p>
-                    <span class="step-meta">{{ __('landing.step_1_meta') }}</span>
+                    <h3>Name the persona</h3>
+                    <p>Add their name, photo, and your relationship.</p>
+                    <span class="step-meta">≈ 2 minutes</span>
                 </div>
                 <div class="step reveal" style="transition-delay:.1s">
                     <span class="step-num">2</span>
-                    <h3>{{ __('landing.step_2_title') }}</h3>
-                    <p>{{ __('landing.step_2_desc') }}</p>
-                    <span class="step-meta">{{ __('landing.step_2_meta') }}</span>
+                    <h3>Share their voice</h3>
+                    <p>Upload 30 seconds of audio. Voicemail, video, WhatsApp — anything.</p>
+                    <span class="step-meta">30 seconds is enough</span>
                 </div>
                 <div class="step reveal" style="transition-delay:.2s">
                     <span class="step-num">3</span>
-                    <h3>{{ __('landing.step_3_title') }}</h3>
-                    <p>{{ __('landing.step_3_desc') }}</p>
-                    <span class="step-meta">{{ __('landing.step_3_meta') }}</span>
+                    <h3>Share their words</h3>
+                    <p>Letters, chats, stories. Encrypted and woven in.</p>
+                    <span class="step-meta">Encrypted on upload</span>
                 </div>
                 <div class="step reveal" style="transition-delay:.3s">
                     <span class="step-num">4</span>
-                    <h3>{{ __('landing.step_4_title') }}</h3>
-                    <p>{{ __('landing.step_4_desc') }}</p>
-                    <span class="step-meta">{{ __('landing.step_4_meta') }}</span>
+                    <h3>Begin the conversation</h3>
+                    <p>Write or speak. Every reply draws from real moments.</p>
+                    <span class="step-meta">Ready in 5 minutes</span>
                 </div>
             </div>
         </section>
@@ -522,9 +460,9 @@
         {{-- FEATURES --}}
         <section id="features">
             <div class="sec-head reveal">
-                <span class="eyebrow">{{ __('landing.features_eyebrow') }}</span>
-                <h2 class="serif">{{ __('landing.features_title') }}</h2>
-                <p>{{ __('landing.features_sub') }}</p>
+                <span class="eyebrow">What you get back</span>
+                <h2 class="serif">Everything that keeps them close.</h2>
+                <p>Not a chatbot. Their voice, their words, their rhythm — preserved.</p>
             </div>
 
             <div class="bento">
@@ -532,41 +470,41 @@
                     <span class="card-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
                     </span>
-                    <h3>{{ __('landing.feature_2_title') }}</h3>
-                    <p>{{ __('landing.feature_2_desc') }}</p>
-                    <span class="card-tag">{{ __('landing.feature_2_tag') }}</span>
+                    <h3>Their voice, restored</h3>
+                    <p>Thirty seconds of audio is enough.</p>
+                    <span class="card-tag">From a single recording</span>
                 </div>
                 <div class="card wide reveal" style="transition-delay:.08s">
                     <span class="card-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                     </span>
-                    <h3>{{ __('landing.feature_1_title') }}</h3>
-                    <p>{{ __('landing.feature_1_desc') }}</p>
-                    <span class="card-tag">{{ __('landing.feature_1_tag') }}</span>
+                    <h3>Their words, alive</h3>
+                    <p>Every reply uses their actual words.</p>
+                    <span class="card-tag">Grounded in real memories</span>
                 </div>
                 <div class="card reveal">
                     <span class="card-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                     </span>
-                    <h3>{{ __('landing.feature_3_title') }}</h3>
-                    <p>{{ __('landing.feature_3_desc') }}</p>
-                    <span class="card-tag">{{ __('landing.feature_3_tag') }}</span>
+                    <h3>Their rhythm, kept</h3>
+                    <p>Exact speech patterns, preserved.</p>
+                    <span class="card-tag">Their voice, their pace</span>
                 </div>
                 <div class="card reveal" style="transition-delay:.08s">
                     <span class="card-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     </span>
-                    <h3>{{ __('landing.feature_4_title') }}</h3>
-                    <p>{{ __('landing.feature_4_desc') }}</p>
-                    <span class="card-tag">{{ __('landing.feature_4_tag') }}</span>
+                    <h3>Encrypted, always</h3>
+                    <p>Private, and yours alone.</p>
+                    <span class="card-tag">Yours, only yours</span>
                 </div>
                 <div class="card reveal" style="transition-delay:.16s">
                     <span class="card-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
                     </span>
-                    <h3>{{ __('landing.feature_6_title') }}</h3>
-                    <p>{{ __('landing.feature_6_desc') }}</p>
-                    <span class="card-tag">{{ __('landing.feature_6_tag') }}</span>
+                    <h3>Consent, required</h3>
+                    <p>Built on privacy and respect.</p>
+                    <span class="card-tag">Ethics first</span>
                 </div>
             </div>
         </section>
@@ -574,59 +512,56 @@
         {{-- ETHICS --}}
         <section>
             <div class="ethics-band reveal">
-                <h2 class="serif">{{ __('landing.ethics_title') }}</h2>
-                <p>{{ __('landing.ethics_desc') }}</p>
+                <h2 class="serif">Consent. Respect. Healing.</h2>
+                <p>Voicra is for remembrance, not deception. Every persona requires consent verification and relationship attestation.</p>
                 <div class="pill-row">
-                    @foreach ([1, 2, 4, 5] as $i)
+                    @foreach (['Consent required', 'Clinical guidance welcomed', 'Data encrypted at rest', 'Delete anytime'] as $pill)
                         <span class="pill">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            {{ __('landing.ethics_p_' . $i) }}
+                            {{ $pill }}
                         </span>
                     @endforeach
                 </div>
-                <a href="{{ route('ethics') }}" class="btn btn-ghost">{{ __('landing.cta_secondary') }}</a>
+                <a href="{{ route('ethics') }}" class="btn btn-ghost">Read our ethics first</a>
             </div>
         </section>
 
         {{-- PRICING TEASER --}}
         <section id="pricing">
             <div class="sec-head reveal">
-                <span class="eyebrow">{{ __('landing.pricing_eyebrow') }}</span>
-                <h2 class="serif">{{ __('landing.pricing_title') }}</h2>
-                <p>{{ __('landing.pricing_sub') }}</p>
+                <span class="eyebrow">Pricing</span>
+                <h2 class="serif">Choose what fits your family.</h2>
+                <p>Start free. Upgrade when you're ready.</p>
             </div>
 
             <div class="plans">
                 <div class="plan reveal">
-                    <h3>{{ __('landing.plan_memory_name') }}</h3>
-                    <span class="plan-price">{{ __('landing.plan_memory_price') }}</span>
-                    <p>{{ __('landing.plan_memory_desc') }}</p>
-                    <a href="{{ route('register') }}" class="btn btn-ghost">{{ __('landing.plan_memory_cta') }}</a>
+                    <h3>Memory</h3>
+                    <span class="plan-price">$0</span>
+                    <p>Begin here. Take your time.</p>
+                    <a href="{{ route('register') }}" class="btn btn-ghost">Begin for free</a>
                 </div>
                 <div class="plan hot reveal" style="transition-delay:.1s">
-                    <span class="plan-tag">{{ __('landing.plan_voice_tag') }}</span>
-                    <h3>{{ __('landing.plan_voice_name') }}</h3>
-                    <span class="plan-price">{{ __('landing.plan_voice_price_annual') }}<small>{{ __('landing.per_month') }}</small></span>
-                    <p>{{ __('landing.plan_voice_desc') }}</p>
-                    <a href="{{ route('pricing') }}" class="btn btn-primary">{{ __('landing.plan_voice_cta') }}</a>
+                    <span class="plan-tag">MOST CHOSEN</span>
+                    <h3>Voice</h3>
+                    <span class="plan-price">$9<small>/month</small></span>
+                    <p>Hear them again.</p>
+                    <a href="{{ route('pricing') }}" class="btn btn-primary">Hear them again →</a>
                 </div>
                 <div class="plan reveal" style="transition-delay:.2s">
-                    <h3>{{ __('landing.plan_legacy_name') }}</h3>
-                    <span class="plan-price">{{ __('landing.plan_legacy_price_annual') }}<small>{{ __('landing.per_month') }}</small></span>
-                    <p>{{ __('landing.plan_legacy_desc') }}</p>
-                    <a href="{{ route('pricing') }}" class="btn btn-ghost">{{ __('landing.plan_legacy_cta') }}</a>
+                    <h3>Legacy</h3>
+                    <span class="plan-price">$25<small>/month</small></span>
+                    <p>For the whole family, forever.</p>
+                    <a href="{{ route('pricing') }}" class="btn btn-ghost">Preserve for generations</a>
                 </div>
             </div>
         </section>
 
         {{-- FINAL CTA --}}
         <section class="final reveal">
-            <h2 class="serif">
-                {{ __('landing.cta_title_1') }} <em>{{ __('landing.cta_title_em') }}</em><br>
-                {{ __('landing.cta_title_2') }}
-            </h2>
-            <p>{{ __('landing.cta_desc') }}</p>
-            <a href="{{ route('register') }}" class="btn btn-primary btn-hero">{{ __('landing.cta_primary') }}</a>
+            <h2 class="serif">Their voice lives on in your <em>memory.</em><br>Let it speak again.</h2>
+            <p>Free forever. No credit card. First hello in five minutes.</p>
+            <a href="{{ route('register') }}" class="btn btn-primary btn-hero">Begin a memorial</a>
         </section>
     </main>
 
@@ -636,36 +571,21 @@
             Voicra
         </a>
         <nav class="foot-links" aria-label="Footer">
-            <a href="#features">{{ __('landing.foot_features') }}</a>
-            <a href="#how">{{ __('landing.foot_how') }}</a>
-            <a href="{{ route('pricing') }}">{{ __('landing.foot_pricing') }}</a>
-            <a href="{{ route('ethics') }}">{{ __('landing.foot_ethics') }}</a>
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="{{ route('pricing') }}">Pricing</a>
+            <a href="{{ route('ethics') }}">Ethics &amp; safety</a>
         </nav>
-        <span>{{ __('landing.foot_copyright', ['year' => date('Y')]) }}</span>
+        <span>© {{ date('Y') }} Voicra. Made by humans, on Earth.</span>
     </footer>
 
     <script>
         (function () {
             var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-            // Starfield
-            var stars = document.getElementById('stars');
-            if (stars && !reduced) {
-                for (var i = 0; i < 70; i++) {
-                    var s = document.createElement('span');
-                    s.style.left = Math.random() * 100 + '%';
-                    s.style.top = Math.random() * 100 + '%';
-                    s.style.animationDelay = (Math.random() * 5) + 's';
-                    s.style.animationDuration = (3 + Math.random() * 5) + 's';
-                    stars.appendChild(s);
-                }
-            }
-
             // Nav scroll state
             var nav = document.getElementById('nav');
-            var onScroll = function () {
-                nav.classList.toggle('scrolled', window.scrollY > 24);
-            };
+            var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 24); };
             window.addEventListener('scroll', onScroll, { passive: true });
             onScroll();
 
@@ -673,10 +593,7 @@
             if ('IntersectionObserver' in window && !reduced) {
                 var io = new IntersectionObserver(function (entries) {
                     entries.forEach(function (e) {
-                        if (e.isIntersecting) {
-                            e.target.classList.add('in');
-                            io.unobserve(e.target);
-                        }
+                        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
                     });
                 }, { threshold: 0.12 });
                 document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
@@ -693,18 +610,132 @@
                         card.style.setProperty('--my', (e.clientY - r.top) + 'px');
                     });
                 });
-
-                // Gentle orb parallax
-                var orb = document.getElementById('orb');
-                if (orb && matchMedia('(pointer:fine)').matches) {
-                    window.addEventListener('pointermove', function (e) {
-                        var x = (e.clientX / window.innerWidth - 0.5) * 14;
-                        var y = (e.clientY / window.innerHeight - 0.5) * 14;
-                        orb.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-                    }, { passive: true });
-                }
             }
         })();
+    </script>
+
+    {{-- Three.js voice-wave hero: lazy-loaded after idle, never blocks page load --}}
+    <script type="module">
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const canvas = document.getElementById('hero-canvas');
+        const saveData = navigator.connection && navigator.connection.saveData;
+
+        if (canvas && !reduced && !saveData) {
+            const boot = async () => {
+                let THREE;
+                try {
+                    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+                } catch (e) { return; } // CDN unavailable: silent fallback to CSS-only hero
+
+                const hero = canvas.parentElement;
+
+                // --- Scene: an undulating particle field, like a voice waveform at rest ---
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(65, 1, 1, 6000);
+                camera.position.set(0, 320, 950);
+                camera.lookAt(0, 40, 0);
+
+                const isMobile = matchMedia('(max-width: 760px)').matches;
+                const AX = isMobile ? 56 : 90;   // fewer particles on small screens
+                const AY = isMobile ? 24 : 36;
+                const SEP = 110;
+                const COUNT = AX * AY;
+
+                const positions = new Float32Array(COUNT * 3);
+                const colors = new Float32Array(COUNT * 3);
+                const cAmber = new THREE.Color(0xe0a96f);
+                const cIndigo = new THREE.Color(0x6366f1);
+
+                let i = 0;
+                for (let ix = 0; ix < AX; ix++) {
+                    for (let iy = 0; iy < AY; iy++) {
+                        positions[i * 3]     = ix * SEP - (AX * SEP) / 2;
+                        positions[i * 3 + 1] = 0;
+                        positions[i * 3 + 2] = iy * SEP - (AY * SEP) / 2;
+                        const c = cAmber.clone().lerp(cIndigo, iy / AY);
+                        colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+                        i++;
+                    }
+                }
+
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+                const mat = new THREE.PointsMaterial({
+                    size: isMobile ? 5 : 4,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.55,
+                    sizeAttenuation: true,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                });
+
+                scene.add(new THREE.Points(geo, mat));
+                scene.fog = new THREE.Fog(0x0b0b1a, 700, 2600);
+
+                const renderer = new THREE.WebGLRenderer({
+                    canvas, alpha: true, antialias: false, powerPreference: 'low-power'
+                });
+                renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); // perf cap
+
+                const size = () => {
+                    const w = hero.clientWidth, h = hero.clientHeight;
+                    renderer.setSize(w, h, false);
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                };
+                size();
+                addEventListener('resize', size, { passive: true });
+
+                // Gentle pointer parallax (desktop only)
+                let tx = 0;
+                if (matchMedia('(pointer:fine)').matches) {
+                    addEventListener('pointermove', e => {
+                        tx = (e.clientX / innerWidth - 0.5) * 120;
+                    }, { passive: true });
+                }
+
+                // --- Render only when the hero is visible and the tab is active ---
+                let visible = true, raf = 0, t = 0;
+                const clock = new THREE.Clock();
+                const pos = geo.attributes.position;
+
+                const loop = () => {
+                    raf = requestAnimationFrame(loop);
+                    t += clock.getDelta() * 1.6;
+                    let i = 0;
+                    for (let ix = 0; ix < AX; ix++) {
+                        for (let iy = 0; iy < AY; iy++) {
+                            pos.array[i * 3 + 1] =
+                                Math.sin((ix + t) * 0.32) * 42 +
+                                Math.sin((iy + t) * 0.48) * 42;
+                            i++;
+                        }
+                    }
+                    pos.needsUpdate = true;
+                    camera.position.x += (tx - camera.position.x) * 0.03;
+                    camera.lookAt(0, 40, 0);
+                    renderer.render(scene, camera);
+                };
+
+                const play = () => { if (!raf && visible && !document.hidden) { clock.start(); loop(); } };
+                const stop = () => { cancelAnimationFrame(raf); raf = 0; clock.stop(); };
+
+                new IntersectionObserver(es => {
+                    visible = es[0].isIntersecting;
+                    visible ? play() : stop();
+                }).observe(hero);
+
+                document.addEventListener('visibilitychange', () => document.hidden ? stop() : play());
+
+                play();
+                canvas.classList.add('on'); // fade in
+            };
+
+            'requestIdleCallback' in window ? requestIdleCallback(boot, { timeout: 2500 }) : setTimeout(boot, 300);
+        }
     </script>
 </body>
 </html>
