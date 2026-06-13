@@ -89,11 +89,9 @@ class Plan extends Model
      */
     public static function getCached()
     {
-        return Cache::tags(['plans'])->remember('plans_with_features', 3600, fn() => 
-            static::with('activeFeatures')
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->get()
-        );
+        return static::with('activeFeatures')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
     }
 }

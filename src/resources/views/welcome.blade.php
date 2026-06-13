@@ -298,7 +298,12 @@
         .plan h3 { font-size: 1.1rem; font-weight: 600; }
         .plan-price { font-family: 'Fraunces', serif; font-size: 2.6rem; line-height: 1; }
         .plan-price small { font-family: 'Inter', sans-serif; font-size: .82rem; color: var(--dim); }
-        .plan p { font-size: .9rem; color: var(--muted); font-weight: 300; }
+        .plan p.tagline { font-size: .9rem; color: var(--muted); font-weight: 300; min-height: 40px; }
+        .plan ul { list-style: none; padding: 0; margin: 18px 0 0 0; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; }
+        .plan li { font-size: .86rem; color: var(--muted); display: flex; align-items: start; gap: 8px; }
+        .plan li svg { width: 14px; height: 14px; margin-top: 3px; color: var(--teal); flex-shrink: 0; }
+        .plan li.highlighted { color: var(--text); }
+        .plan li.highlighted svg { color: var(--amber); }
 
         /* Final CTA */
         .final { text-align: center; display: grid; gap: 26px; justify-items: center; }
@@ -534,26 +539,68 @@
                 <p>Start free. Upgrade when you're ready.</p>
             </div>
 
+            {{-- Monthly/Annual toggle --}}
+            <div style="display:flex;justify-content:center;margin-bottom:28px;" id="home-billing-toggle">
+                <div style="display:inline-flex;align-items:center;gap:0;background:rgba(255,255,255,0.04);border:1px solid var(--line);border-radius:999px;padding:4px;">
+                    <button class="home-billing-btn active" data-period="monthly" onclick="setHomeBillingPeriod('monthly')" style="padding:9px 22px;border-radius:999px;font-size:.86rem;font-weight:600;cursor:pointer;transition:all .3s;color:var(--muted);background:transparent;border:none;font-family:inherit;white-space:nowrap;">Monthly</button>
+                    <button class="home-billing-btn" data-period="annual" onclick="setHomeBillingPeriod('annual')" style="padding:9px 22px;border-radius:999px;font-size:.86rem;font-weight:600;cursor:pointer;transition:all .3s;color:var(--muted);background:transparent;border:none;font-family:inherit;white-space:nowrap;">Yearly <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700;background:rgba(127,199,192,0.15);color:var(--teal);border:1px solid rgba(127,199,192,0.25);margin-left:6px;vertical-align:middle;">Save ~20%</span></button>
+                </div>
+            </div>
+
             <div class="plans">
-                <div class="plan reveal">
-                    <h3>Memory</h3>
-                    <span class="plan-price">$0</span>
-                    <p>Begin here. Take your time.</p>
-                    <a href="{{ route('register') }}" class="btn btn-ghost">Begin for free</a>
+
+                @foreach ($plans as $plan)
+                <div class="plan {{ $plan->is_featured ? 'hot' : '' }} reveal" @if(!$loop->first) style="transition-delay:{{ $loop->index * 0.1 }}s" @endif>
+                    @if ($plan->badge_text)
+                        <span class="plan-tag">{{ strtoupper($plan->badge_text) }}</span>
+                    @endif
+                    <h3>{{ $plan->name }}</h3>
+                    <p class="tagline">{{ $plan->tagline ?? '' }}</p>
+
+                    <div style="min-height: 70px;">
+                        {{-- Monthly --}}
+                        <div class="home-price-monthly" data-home-monthly>
+                            <span class="plan-price">${{ number_format($plan->monthly_price, 0) }}@if($plan->monthly_price > 0)<small>/month</small>@endif</span>
+                            <div style="font-size: .75rem; color: transparent;">&nbsp;</div>
+                        </div>
+                        {{-- Annual --}}
+                        <div class="home-price-annual" data-home-annual style="display:none;">
+                            <span class="plan-price">${{ $plan->annual_price ? number_format($plan->annual_price / 12, 0) : '0' }}@if($plan->annual_price > 0)<small>/month</small>@endif</span>
+                            <div style="font-size: .75rem; color: var(--dim); margin-top: 4px;">
+                                @if($plan->annual_price > 0)
+                                    Billed ${{ number_format($plan->annual_price, 0) }} per year
+                                @else
+                                    &nbsp;
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul>
+                        @foreach ($plan->activeFeatures as $feature)
+                            <li class="{{ $feature->is_highlighted ? 'highlighted' : '' }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>
+                                    {{ $feature->label }}
+                                    @if($feature->highlight_note)
+                                        <span style="font-size: 0.78rem; opacity: 0.7;">({{ $feature->highlight_note }})</span>
+                                    @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div style="margin-top: auto; padding-top: 24px;">
+                        @if($plan->slug === 'free')
+                            <a href="{{ route('register') }}" class="btn btn-ghost" style="width: 100%;">{{ $plan->cta_label ?? 'Begin for free' }}</a>
+                        @elseif($plan->is_featured)
+                            <a href="{{ route('pricing') }}" class="btn btn-primary" style="width: 100%;">{{ $plan->cta_label ?? 'Get started' }} →</a>
+                        @else
+                            <a href="{{ route('pricing') }}" class="btn btn-ghost" style="width: 100%;">{{ $plan->cta_label ?? 'Get started' }}</a>
+                        @endif
+                    </div>
                 </div>
-                <div class="plan hot reveal" style="transition-delay:.1s">
-                    <span class="plan-tag">MOST CHOSEN</span>
-                    <h3>Voice</h3>
-                    <span class="plan-price">$9<small>/month</small></span>
-                    <p>Hear them again.</p>
-                    <a href="{{ route('pricing') }}" class="btn btn-primary">Hear them again →</a>
-                </div>
-                <div class="plan reveal" style="transition-delay:.2s">
-                    <h3>Legacy</h3>
-                    <span class="plan-price">$25<small>/month</small></span>
-                    <p>For the whole family, forever.</p>
-                    <a href="{{ route('pricing') }}" class="btn btn-ghost">Preserve for generations</a>
-                </div>
+                @endforeach
             </div>
         </section>
 
@@ -610,6 +657,45 @@
                         card.style.setProperty('--my', (e.clientY - r.top) + 'px');
                     });
                 });
+            }
+        })();
+
+        // Home page billing toggle
+        function setHomeBillingPeriod(period) {
+            var btns = document.querySelectorAll('.home-billing-btn');
+            btns.forEach(function(b) {
+                if (b.getAttribute('data-period') === period) {
+                    b.classList.add('active');
+                    b.style.background = 'linear-gradient(135deg, #e0a96f, #b07e59)';
+                    b.style.color = '#1a1a2e';
+                    b.style.boxShadow = '0 4px 16px rgba(214,164,114,0.3)';
+                } else {
+                    b.classList.remove('active');
+                    b.style.background = 'transparent';
+                    b.style.color = '#a4abc0';
+                    b.style.boxShadow = 'none';
+                }
+            });
+
+            var monthlyEls = document.querySelectorAll('[data-home-monthly]');
+            var annualEls = document.querySelectorAll('[data-home-annual]');
+
+            if (period === 'annual') {
+                monthlyEls.forEach(function(el) { el.style.display = 'none'; });
+                annualEls.forEach(function(el) { el.style.display = ''; });
+            } else {
+                monthlyEls.forEach(function(el) { el.style.display = ''; });
+                annualEls.forEach(function(el) { el.style.display = 'none'; });
+            }
+        }
+
+        // Initialize active state on the monthly button
+        (function() {
+            var activeBtn = document.querySelector('.home-billing-btn.active');
+            if (activeBtn) {
+                activeBtn.style.background = 'linear-gradient(135deg, #e0a96f, #b07e59)';
+                activeBtn.style.color = '#1a1a2e';
+                activeBtn.style.boxShadow = '0 4px 16px rgba(214,164,114,0.3)';
             }
         })();
     </script>

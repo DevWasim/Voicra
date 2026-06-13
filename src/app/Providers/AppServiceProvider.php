@@ -15,7 +15,9 @@ use App\Services\ConversationService;
 use App\Actions\DeleteUserAccountAction;
 use App\Listeners\PaddleEventListener;
 use App\Models\Plan;
+use App\Models\PlanFeature;
 use App\Observers\PlanObserver;
+use App\Observers\PlanFeatureObserver;
 use App\Policies\AdminUserPolicy;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\FlaggedConversationPolicy;
@@ -70,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
 
         Persona::observe(PersonaObserver::class);
         Plan::observe(PlanObserver::class);
+        PlanFeature::observe(PlanFeatureObserver::class);
 
         // Register Paddle webhook event subscriber
         \Illuminate\Support\Facades\Event::subscribe(PaddleEventListener::class);

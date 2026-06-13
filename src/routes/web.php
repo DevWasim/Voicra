@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public pages
-Route::view('/', 'welcome')->name('home');
-Route::view('/pricing', 'pricing')->name('pricing');
+Route::get('/', [\App\Http\Controllers\PricingController::class, 'welcome'])->name('home');
+Route::get('/pricing', [\App\Http\Controllers\PricingController::class, 'index'])->name('pricing');
 Route::view('/ethics', 'ethics')->name('ethics');
 
 // Language switcher
