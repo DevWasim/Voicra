@@ -149,6 +149,32 @@ class VoiceCloneService
     }
 
     /**
+     * Derive a coarse emotional context from response text via keyword scan.
+     * Returns one of: grief, joy, humor, nostalgia, calm.
+     */
+    public function detectEmotionalContext(string $text): string
+    {
+        $t = mb_strtolower($text);
+
+        $map = [
+            'grief' => ['miss you', 'i miss', 'gone', 'goodbye', 'sorry', 'tears', 'cry', 'hurts', 'grief', 'loss'],
+            'humor' => ['haha', 'lol', 'funny', 'joke', 'silly', 'heh'],
+            'joy' => ['so happy', 'love you', 'proud', 'wonderful', 'beautiful', 'glad', 'joy'],
+            'nostalgia' => ['remember when', 'back then', 'you know', 'used to', 'those days', 'we always'],
+        ];
+
+        foreach ($map as $context => $needles) {
+            foreach ($needles as $needle) {
+                if (str_contains($t, $needle)) {
+                    return $context;
+                }
+            }
+        }
+
+        return 'calm';
+    }
+
+    /**
      * Build dynamic voice settings from the emotional context of a response.
      *
      * Warm/emotional moments (grief, joy, humor, nostalgia) get lower stability so

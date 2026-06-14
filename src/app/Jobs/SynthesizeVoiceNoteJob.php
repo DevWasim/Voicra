@@ -112,13 +112,10 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
                     'stream' => true,
                 ])->post("https://api.elevenlabs.io/v1/text-to-speech/{$this->voiceId}/stream", [
                     'text' => $this->responseText,
-                    'model_id' => config('voicra.elevenlabs.model', 'eleven_flash_v2_5'),
-                    'voice_settings' => [
-                        'stability' => 0.65,
-                        'similarity_boost' => 0.90,
-                        'style' => 0.25,
-                        'use_speaker_boost' => true,
-                    ],
+                    'model_id' => config('voicra.voice_pipeline.tts_model', 'eleven_turbo_v2_5'),
+                    'voice_settings' => app(\App\Services\VoiceCloneService::class)->buildVoiceSettings(
+                        app(\App\Services\VoiceCloneService::class)->detectEmotionalContext($this->responseText)
+                    ),
                     'output_format' => 'mp3_44100_128',
                 ]);
 
