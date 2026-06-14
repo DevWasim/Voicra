@@ -149,29 +149,49 @@ class VoiceCloneService
     }
 
     /**
+     * Build dynamic voice settings from the emotional context of a response.
+     *
+     * Warm/emotional moments (grief, joy, humor, nostalgia) get lower stability so
+     * the delivery breathes; calm/neutral moments get higher stability for steadiness.
+     */
+    public function buildVoiceSettings(string $emotionalContext): array
+    {
+        $warm = ['grief', 'sad', 'joy', 'humor', 'nostalgia', 'love', 'emotional'];
+        $cfg = config('voicra.voice_pipeline.voice_settings');
+
+        $isWarm = in_array(strtolower($emotionalContext), $warm, true);
+
+        return [
+            'stability' => $isWarm
+                ? (float) ($cfg['stability_warm'] ?? 0.45)
+                : (float) ($cfg['stability_calm'] ?? 0.65),
+            'similarity_boost' => (float) ($cfg['similarity_boost'] ?? 0.85),
+            'style' => (float) ($cfg['style'] ?? 0.55),
+            'use_speaker_boost' => (bool) ($cfg['use_speaker_boost'] ?? true),
+        ];
+    }
+
+    /**
      * Synthesize text to speech using a cloned voice.
      *
      * @param  string $voiceId
      * @param  string $text
+     * @param  string $emotionalContext  Drives dynamic voice_settings.
      * @return string Raw audio bytes (MP3)
      *
      * @throws \RuntimeException
      */
-    public function synthesize(string $voiceId, string $text): string
+    public function synthesize(string $voiceId, string $text, string $emotionalContext = 'calm'): string
     {
-        $response = Http::withHeaders([
+        $response = $this->withBackoff(fn () => Http::withHeaders([
             'xi-api-key' => $this->apiKey,
             'Content-Type' => 'application/json',
             'Accept' => 'audio/mpeg',
         ])->timeout(60)->post("{$this->baseUrl}/text-to-speech/{$voiceId}/stream", [
             'text' => $text,
-            'model_id' => config('voicra.elevenlabs.model', 'eleven_flash_v2_5'),
-            'voice_settings' => [
-                'stability' => (float) config('voicra.elevenlabs.stability', 0.65),
-                'similarity_boost' => (float) config('voicra.elevenlabs.similarity_boost', 0.85),
-                'style' => (float) config('voicra.elevenlabs.style', 0.3),
-            ],
-        ]);
+            'model_id' => config('voicra.voice_pipeline.tts_model', 'eleven_turbo_v2_5'),
+            'voice_settings' => $this->buildVoiceSettings($emotionalContext),
+        ]));
 
         if ($response->failed()) {
             Log::error('VoiceCloneService: TTS synthesis failed', [
@@ -182,6 +202,78 @@ class VoiceCloneService
         }
 
         return $response->body();
+    }
+
+    /**
+     * Add an additional sample to an existing voice (in-place enhancement).
+     * Does not change the voice_id, so live chat sessions are unaffected.
+     */
+    public function addSample(string $voiceId, string $absoluteFilePath): bool
+    {
+        if (! is_file($absoluteFilePath)) {
+            throw new \RuntimeException("Sample file not found: {$absoluteFilePath}");
+        }
+
+        $response = $this->withBackoff(fn () => Http::withHeaders([
+            'xi-api-key' => $this->apiKey,
+        ])->timeout(120)->asMultipart()->post("{$this->baseUrl}/voices/{$voiceId}/samples", [
+            [
+                'name' => 'files',
+                'contents' => fopen($absoluteFilePath, 'r'),
+                'filename' => basename($absoluteFilePath),
+            ],
+        ]));
+
+        if ($response->failed()) {
+            Log::error('VoiceCloneService: addSample failed', [
+                'voice_id' => $voiceId,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Execute an ElevenLabs HTTP closure with exponential backoff.
+     * Retries on thrown transport errors and on 5xx/429 responses.
+     */
+    private function withBackoff(callable $request)
+    {
+        $delays = config('voicra.voice_pipeline.retry_backoff_ms', [500, 1000, 2000]);
+        $attempts = count($delays) + 1;
+        $lastException = null;
+
+        for ($i = 0; $i < $attempts; $i++) {
+            try {
+                $response = $request();
+
+                if ($response->failed() && $i < $attempts - 1) {
+                    $status = $response->status();
+                    if ($status === 429 || $status >= 500) {
+                        usleep(($delays[$i] ?? 2000) * 1000);
+                        continue;
+                    }
+                }
+
+                return $response;
+            } catch (\Throwable $e) {
+                $lastException = $e;
+                if ($i < $attempts - 1) {
+                    usleep(($delays[$i] ?? 2000) * 1000);
+                    continue;
+                }
+                throw $e;
+            }
+        }
+
+        if ($lastException) {
+            throw $lastException;
+        }
+
+        return $request();
     }
 
     private function validateAudioFiles(Persona $persona, array $audioFilePaths): void
