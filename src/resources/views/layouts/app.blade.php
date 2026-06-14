@@ -31,6 +31,7 @@
     <div style="max-width:1200px;margin:0 auto;padding:40px 24px;">
         {{ $slot }}
     </div>
+    <livewire:billing-modal />
     @livewireScripts
 </body>
 </html>

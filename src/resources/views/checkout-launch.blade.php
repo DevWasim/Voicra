@@ -1,4 +1,4 @@
-<x-app-layout :title="'Opening checkout — Voicra'">
+<x-layouts.app :title="'Opening checkout — Voicra'">
     <div style="position: fixed; inset: 0; display: flex; flex-direction: column;
                 align-items: center; justify-content: center; gap: 18px;
                 background: #0D0D1A; color: #f0f4ff; text-align: center; padding: 24px;">
@@ -58,4 +58,4 @@
             Paddle.Checkout.open(checkoutConfig);
         };
     </script>
-</x-app-layout>
+</x-layouts.app>
