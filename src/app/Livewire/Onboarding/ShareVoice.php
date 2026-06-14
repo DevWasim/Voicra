@@ -5,10 +5,13 @@ namespace App\Livewire\Onboarding;
 use App\Jobs\TranscribeAudioJob;
 use App\Models\AudioSample;
 use App\Models\Persona;
+use App\Services\AudioSplitterService;
 use App\Services\SubscriptionQuotaService;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Step 2: Share Their Voice — drag-drop audio upload with Whisper preview.
@@ -69,6 +72,11 @@ class ShareVoice extends Component
         ]);
 
         foreach ($this->audioFiles as $file) {
+            // Best-effort phased split BEFORE the temp upload is discarded. If the
+            // sample is over the threshold we keep a local Part1/Part2 working dir
+            // and remember it so the build step can run background enhancement.
+            $this->maybeSplit($file->getRealPath());
+
             $path = $file->store("personas/{$this->persona->id}/audio", 's3');
 
             $sample = AudioSample::create([
@@ -84,6 +92,31 @@ class ShareVoice extends Component
         $this->audioFiles = [];
         $this->isProcessing = true;
         $this->loadSamples();
+    }
+
+    /**
+     * Run a best-effort ffmpeg split. Never throws into the upload flow: on any
+     * failure (or when ffmpeg is unavailable) we simply skip enhancement.
+     */
+    private function maybeSplit(?string $localPath): void
+    {
+        if (! $localPath || ! is_file($localPath)) {
+            return;
+        }
+
+        try {
+            $result = app(AudioSplitterService::class)->splitForPersona($this->persona->id, $localPath);
+
+            if (($result['split'] ?? false) && ! empty($result['workdir'])) {
+                // Picked up by BuildingMemorial when CloneVoiceJob is dispatched.
+                cache()->put("voicra:split-workdir:{$this->persona->id}", $result['workdir'], now()->addDay());
+            }
+        } catch (\Throwable $e) {
+            Log::channel('voice_pipeline')->warning('ShareVoice: split skipped', [
+                'persona_id' => $this->persona->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     public function next(): void
