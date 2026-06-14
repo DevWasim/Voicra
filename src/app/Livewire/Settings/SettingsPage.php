@@ -194,12 +194,21 @@ class SettingsPage extends Component
     public function redirectToBilling()
     {
         $user = Auth::user();
-        
+
         if ($user->hasActiveSubscription()) {
-            return request()->user()->redirectToBillingPortal(route('settings', ['tab' => 'subscription']));
+            return request()->user()->redirectToBillingPortal(route('settings.index', ['tab' => 'subscription']));
         }
-        
+
         return redirect()->route('pricing');
+    }
+
+    /**
+     * Open the in-dashboard Paddle checkout modal for an upgrade.
+     * Defaults to the featured Remembrance plan, monthly.
+     */
+    public function openUpgrade(string $slug = 'remembrance', string $period = 'monthly')
+    {
+        $this->dispatch('openBillingModal', slug: $slug, period: $period);
     }
 
     public function render()
