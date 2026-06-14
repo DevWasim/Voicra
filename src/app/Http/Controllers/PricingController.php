@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Plan;
 use Database\Seeders\PlanSeeder;
-use Illuminate\Support\Facades\Artisan;
 
 class PricingController extends Controller
 {
@@ -35,16 +34,9 @@ class PricingController extends Controller
 
         if ($plans->isEmpty()) {
             try {
-                (new PlanSeeder())->setContainer(app())->setCommand(
-                    new \Illuminate\Console\Command()
-                )->run();
+                PlanSeeder::provision();
             } catch (\Throwable $e) {
-                // Fall back to the artisan command (handles command/IO wiring).
-                try {
-                    Artisan::call('db:seed', ['--class' => PlanSeeder::class, '--force' => true]);
-                } catch (\Throwable $inner) {
-                    report($inner);
-                }
+                report($e);
             }
 
             $plans = Plan::getCached();

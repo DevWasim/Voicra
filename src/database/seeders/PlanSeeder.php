@@ -10,6 +10,21 @@ class PlanSeeder extends Seeder
 {
     public function run(): void
     {
+        $created = self::provision();
+
+        if (isset($this->command)) {
+            $this->command->info("Provisioned {$created} plan(s).");
+        }
+    }
+
+    /**
+     * Idempotently create/update the default plans and their features.
+     * Console-free so it can be called from a controller, command, or seeder.
+     *
+     * @return int Number of plans provisioned.
+     */
+    public static function provision(): int
+    {
         $plans = [
             [
                 'slug' => 'free',
@@ -104,23 +119,18 @@ class PlanSeeder extends Seeder
             $features = $planData['features'];
             unset($planData['features']);
 
-            $existing = Plan::where('slug', $planData['slug'])->first();
-
-            if ($existing) {
-                $existing->update($planData);
-                $plan = $existing;
-                $this->command->info("Updated plan: {$planData['slug']}");
-            } else {
-                $plan = Plan::create($planData);
-                $this->command->info("Created plan: {$planData['slug']}");
-            }
+            $plan = Plan::updateOrCreate(
+                ['slug' => $planData['slug']],
+                $planData
+            );
 
             // Sync features: delete old and recreate
             $plan->features()->delete();
             foreach ($features as $featureData) {
                 $plan->features()->create(array_merge($featureData, ['is_active' => true]));
             }
-            $this->command->info("  → Synced " . count($features) . " features for {$planData['slug']}");
         }
+
+        return count($plans);
     }
 }
