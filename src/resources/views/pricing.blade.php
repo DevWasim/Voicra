@@ -142,9 +142,18 @@
                         @endforeach
                     </ul>
 
-                    <a href="{{ route('register') }}" class="btn {{ $plan->is_featured ? 'btn-primary' : 'btn-ghost' }}" style="width:100%;">
-                        {{ $plan->cta_label ?? 'Get started' }}
-                    </a>
+                    @if($plan->paddle_price_id_monthly && !in_array($plan->slug, ['free', 'memory'], true))
+                        <button type="button"
+                                onclick="startCheckout('{{ $plan->slug }}', currentPeriod)"
+                                class="btn {{ $plan->is_featured ? 'btn-primary' : 'btn-ghost' }}" style="width:100%;">
+                            {{ $plan->cta_label ?? 'Get started' }}
+                        </button>
+                    @else
+                        <a href="{{ auth()->check() ? route('dashboard') : route('register') }}"
+                           class="btn {{ $plan->is_featured ? 'btn-primary' : 'btn-ghost' }}" style="width:100%;">
+                            {{ $plan->cta_label ?? 'Get started' }}
+                        </a>
+                    @endif
                     @if($plan->cta_sublabel)
                         <p class="cta-sublabel">{{ $plan->cta_sublabel }}</p>
                     @endif
@@ -155,7 +164,18 @@
     </section>
 
     <script>
+        // Tracks the billing period selected via the toggle. Read by startCheckout().
+        var currentPeriod = 'monthly';
+
+        // Navigate to the checkout-intent route, which stores the plan choice in
+        // the session and routes the visitor through register/login if needed.
+        function startCheckout(slug, period) {
+            window.location.href = '/checkout/intent/' + slug + '/' + period;
+        }
+
         function setBillingPeriod(period) {
+            currentPeriod = period;
+
             var btns = document.querySelectorAll('.billing-toggle-btn');
             btns.forEach(function(b) {
                 b.classList.toggle('active', b.getAttribute('data-period') === period);

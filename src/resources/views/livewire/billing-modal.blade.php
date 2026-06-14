@@ -82,7 +82,7 @@
                                 this.close();
                             }
                             if (event.name === 'checkout.completed') {
-                                window.location.href = '{{ route('settings', ['tab' => 'subscription']) }}';
+                                window.location.href = '{{ route('settings.index') }}';
                             }
                         }
                     });

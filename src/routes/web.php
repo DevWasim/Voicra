@@ -13,6 +13,9 @@ Route::get('/', [\App\Http\Controllers\PricingController::class, 'welcome'])->na
 Route::get('/pricing', [\App\Http\Controllers\PricingController::class, 'index'])->name('pricing');
 Route::view('/ethics', 'ethics')->name('ethics');
 
+// Public checkout-intent: captures which plan/period a visitor wants before auth.
+Route::get('/checkout/intent/{planSlug}/{period}', [\App\Http\Controllers\CheckoutIntentController::class, 'show'])->name('checkout.intent');
+
 // Language switcher
 Route::get('/locale/{locale}', function (string $locale, \Illuminate\Http\Request $request) {
     $supported = ['en', 'uz'];
@@ -66,6 +69,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     
     // Settings
     Route::get('/settings', \App\Livewire\Settings\SettingsPage::class)->name('settings.index');
+
+    // Billing checkout launch — reads stored checkout intent and fires Paddle overlay.
+    Route::get('/billing/checkout', [\App\Http\Controllers\CheckoutIntentController::class, 'launch'])->name('billing.checkout');
 
     // Audio proxy — streams audio from Minio through Laravel (browser can't reach minio:9000)
     Route::get('/audio-stream/{messageId}', [\App\Http\Controllers\ConversationController::class, 'audioStream'])->name('audio.stream');
