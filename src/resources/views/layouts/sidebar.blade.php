@@ -48,6 +48,17 @@
             <span class="relative z-10">Conversations</span>
         </a>
 
+        @unless(auth()->user()?->isPremium())
+        <button type="button"
+                onclick="Livewire.dispatch('openBillingModal', { slug: 'remembrance', period: 'monthly' })"
+                class="flex items-center gap-4 px-4 py-3.5 rounded-2xl text-sm font-semibold transition-all relative overflow-hidden group text-[#0D0D1A] bg-gradient-to-r from-[#F59E0B] to-[#D97706] shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] mt-2">
+            <svg class="w-5 h-5 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+            </svg>
+            <span class="relative z-10">Upgrade Plan</span>
+        </button>
+        @endunless
+
         <div class="my-4 border-t border-[#1E1E3A]/50 mx-4"></div>
 
         <a href="{{ route('settings.index') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-2xl text-sm font-medium transition-all relative overflow-hidden group {{ request()->routeIs('settings.*') ? 'text-white' : 'text-[#8899BB] hover:text-white hover:bg-white/5' }}">
@@ -67,7 +78,9 @@
             </div>
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-bold text-white truncate">{{ auth()->user()->name ?? 'User' }}</p>
-                <p class="text-[10px] uppercase tracking-wider text-[#F59E0B] font-semibold">Premium Member</p>
+                <p class="text-[10px] uppercase tracking-wider text-[#F59E0B] font-semibold">
+                    {{ auth()->user()?->isPremium() ? (ucfirst(auth()->user()->subscription_tier ?? 'Premium') . ' Member') : 'Free Plan' }}
+                </p>
             </div>
             <svg class="w-5 h-5 text-[#8899BB] group-hover:text-[#F59E0B] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z"/>
