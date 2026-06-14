@@ -11,15 +11,16 @@ class LogPremiumStatus
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->is('onboarding/create') || $request->is('livewire/update')) {
+        // Diagnostic only. Avoid logging PII (e.g. user name) on every
+        // livewire/update request in production; gate behind APP_DEBUG.
+        if (config('app.debug') && ($request->is('onboarding/create') || $request->is('livewire/update'))) {
             if (Auth::check()) {
-                Log::info('User accessing page', [
+                Log::debug('User accessing page', [
                     'id' => Auth::id(),
-                    'name' => Auth::user()->name,
                     'isPremium' => Auth::user()->isPremium(),
                     'plan' => Auth::user()->plan,
                     'subscription_tier' => Auth::user()->subscription_tier,
-                    'is_future' => Auth::user()->free_access_expires_at ? Auth::user()->free_access_expires_at->isFuture() : null
+                    'is_future' => Auth::user()->free_access_expires_at ? Auth::user()->free_access_expires_at->isFuture() : null,
                 ]);
             }
         }
