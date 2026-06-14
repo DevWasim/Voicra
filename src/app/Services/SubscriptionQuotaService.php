@@ -16,54 +16,32 @@ use Illuminate\Support\Facades\Log;
  */
 class SubscriptionQuotaService
 {
-    private array $planLimits;
-
-    public function __construct()
-    {
-        $this->planLimits = [
-            'free' => [
-                'conversations_per_month' => config('voicra.pricing.free.conversations_per_month', 30),
-                'audio_samples' => config('voicra.pricing.free.audio_samples', 1),
-                'personas' => config('voicra.pricing.free.personas', 1),
-                'voice_responses' => false,
-            ],
-            'remembrance' => [
-                'conversations_per_month' => null,
-                'audio_samples' => 10,
-                'personas' => 3,
-                'voice_responses' => true,
-            ],
-            'eternal' => [
-                'conversations_per_month' => null,
-                'audio_samples' => null,
-                'personas' => null,
-                'voice_responses' => true,
-            ],
-        ];
-    }
-
+    /**
+     * Limits are read from the user's assigned Plan / PlanFeature rows
+     * (via User::getFeatureLimit), so they always match the plans defined
+     * in the database and the admin panel. A null limit means unlimited.
+     */
     public function canStartConversation(User $user): array
     {
-        $tier = $user->subscription_tier ?? 'free';
-        $limits = $this->planLimits[$tier] ?? $this->planLimits['free'];
+        $limit = $user->getFeatureLimit('max_conversations_per_month');
 
-        if ($limits['conversations_per_month'] === null) {
+        if ($limit === null) {
             return ['allowed' => true, 'reason' => null];
         }
 
-        if ($user->conversations_this_month >= $limits['conversations_per_month']) {
+        if ($user->conversations_this_month >= $limit) {
             Log::info('SubscriptionQuotaService: Conversation blocked', [
                 'user_id' => $user->id,
-                'tier' => $tier,
+                'tier' => $user->subscription_tier,
                 'current' => $user->conversations_this_month,
-                'limit' => $limits['conversations_per_month'],
+                'limit' => $limit,
             ]);
 
             return [
                 'allowed' => false,
                 'reason' => 'monthly_limit_exceeded',
                 'current' => $user->conversations_this_month,
-                'limit' => $limits['conversations_per_month'],
+                'limit' => $limit,
                 'upgrade_url' => route('pricing'),
             ];
         }
@@ -73,21 +51,31 @@ class SubscriptionQuotaService
 
     public function canUploadAudioSample(User $user): array
     {
-        $tier = $user->subscription_tier ?? 'free';
-        $limits = $this->planLimits[$tier] ?? $this->planLimits['free'];
+        // Voice cloning gate first: free plans cannot clone voices at all.
+        if (!$user->canCloneVoice()) {
+            return [
+                'allowed' => false,
+                'reason' => 'voice_cloning_not_available',
+                'current' => 0,
+                'limit' => 0,
+                'upgrade_url' => route('pricing'),
+            ];
+        }
 
-        if ($limits['audio_samples'] === null) {
+        $limit = $user->getFeatureLimit('max_audio_samples');
+
+        if ($limit === null) {
             return ['allowed' => true, 'reason' => null];
         }
 
         $currentCount = $user->audioSamples()->count();
 
-        if ($currentCount >= $limits['audio_samples']) {
+        if ($currentCount >= $limit) {
             return [
                 'allowed' => false,
                 'reason' => 'audio_limit_exceeded',
                 'current' => $currentCount,
-                'limit' => $limits['audio_samples'],
+                'limit' => $limit,
                 'upgrade_url' => route('pricing'),
             ];
         }
@@ -97,21 +85,20 @@ class SubscriptionQuotaService
 
     public function canCreatePersona(User $user): array
     {
-        $tier = $user->subscription_tier ?? 'free';
-        $limits = $this->planLimits[$tier] ?? $this->planLimits['free'];
+        $limit = $user->getFeatureLimit('max_personas');
 
-        if ($limits['personas'] === null) {
+        if ($limit === null) {
             return ['allowed' => true, 'reason' => null];
         }
 
         $currentCount = $user->personas()->count();
 
-        if ($currentCount >= $limits['personas']) {
+        if ($currentCount >= $limit) {
             return [
                 'allowed' => false,
                 'reason' => 'persona_limit_exceeded',
                 'current' => $currentCount,
-                'limit' => $limits['personas'],
+                'limit' => $limit,
                 'upgrade_url' => route('pricing'),
             ];
         }
@@ -121,22 +108,18 @@ class SubscriptionQuotaService
 
     public function canUseVoiceResponses(User $user): bool
     {
-        $tier = $user->subscription_tier ?? 'free';
-        $limits = $this->planLimits[$tier] ?? $this->planLimits['free'];
-
-        return $limits['voice_responses'];
+        return $user->canCloneVoice();
     }
 
     public function getRemainingConversations(User $user): ?int
     {
-        $tier = $user->subscription_tier ?? 'free';
-        $limits = $this->planLimits[$tier] ?? $this->planLimits['free'];
+        $limit = $user->getFeatureLimit('max_conversations_per_month');
 
-        if ($limits['conversations_per_month'] === null) {
+        if ($limit === null) {
             return null;
         }
 
-        return max(0, $limits['conversations_per_month'] - $user->conversations_this_month);
+        return max(0, $limit - $user->conversations_this_month);
     }
 
     public function resetMonthlyCounters(User $user): void
