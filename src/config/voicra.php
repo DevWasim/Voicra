@@ -87,6 +87,29 @@ return [
         'min_total_duration_seconds' => env('VOICRA_VOICE_CLONE_MIN_DURATION', 30),
         'min_whisper_confidence' => env('VOICRA_VOICE_CLONE_MIN_CONFIDENCE', 0.60),
     ],
+    'voice_pipeline' => [
+        // Part 1 length used for fast Instant Voice Cloning.
+        'split_threshold_seconds' => env('VOICRA_VOICE_SPLIT_THRESHOLD', 30),
+        'fast_part_seconds' => env('VOICRA_VOICE_FAST_PART_SECONDS', 30),
+        // Local working directory (relative to storage/app) for ffmpeg splits.
+        'split_disk' => env('VOICRA_VOICE_SPLIT_DISK', 'local'),
+        'split_dir' => 'voice-splits',
+        'ffmpeg_binary' => env('FFMPEG_BINARY', 'ffmpeg'),
+        'ffprobe_binary' => env('FFPROBE_BINARY', 'ffprobe'),
+        'process_timeout' => env('VOICRA_VOICE_PROCESS_TIMEOUT', 120),
+        // Exponential backoff (milliseconds) for ElevenLabs calls.
+        'retry_backoff_ms' => [500, 1000, 2000],
+        // Dynamic voice settings keyed by emotional context.
+        'voice_settings' => [
+            'similarity_boost' => 0.85,
+            'style' => 0.55,
+            'use_speaker_boost' => true,
+            'stability_warm' => 0.45,
+            'stability_calm' => 0.65,
+        ],
+        'tts_model' => env('VOICRA_TTS_MODEL', 'eleven_turbo_v2_5'),
+    ],
+
     'audio_upload' => [
         'max_size_mb' => env('VOICRA_AUDIO_UPLOAD_MAX_MB', 50),
         'min_size_bytes' => env('VOICRA_AUDIO_UPLOAD_MIN_BYTES', 1024),
