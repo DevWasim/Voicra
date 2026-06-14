@@ -131,6 +131,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'voice_pipeline' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/voice-pipeline.log'),
+            'level' => env('VOICE_PIPELINE_LOG_LEVEL', 'debug'),
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],

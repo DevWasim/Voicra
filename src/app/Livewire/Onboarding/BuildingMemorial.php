@@ -26,7 +26,10 @@ class BuildingMemorial extends Component
             $this->persona->update(['status' => 'processing']);
 
             if ($this->persona->audioSamples()->where('status', 'transcribed')->exists()) {
-                CloneVoiceJob::dispatch($this->persona);
+                // If ShareVoice produced an over-threshold split, hand the working
+                // directory to CloneVoiceJob so background enhancement can follow.
+                $workdir = cache()->pull("voicra:split-workdir:{$this->persona->id}");
+                CloneVoiceJob::dispatch($this->persona, $workdir);
             }
 
             if ($this->persona->memoryChunks()->exists()) {

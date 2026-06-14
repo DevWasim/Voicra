@@ -37,6 +37,8 @@ class Persona extends Model
         'deceased_phone',
         'deceased_display_name',
         'response_style',
+        'voice_status',
+        'clone_progress',
     ];
 
     protected $casts = [
@@ -48,7 +50,15 @@ class Persona extends Model
         'storage_bytes' => 'integer',
         'confidence_score_average' => 'float',
         'last_conversation_at' => 'datetime',
+        'clone_progress' => 'integer',
     ];
+
+    // Phased voice lifecycle states (voice_status column).
+    public const VOICE_CLONING = 'cloning';
+    public const VOICE_READY_BASIC = 'ready_basic';
+    public const VOICE_ENHANCING = 'enhancing';
+    public const VOICE_READY = 'ready';
+    public const VOICE_FAILED = 'failed';
 
     // ─── Relationships ──────────────────────────────────
 
@@ -99,6 +109,20 @@ class Persona extends Model
     public function hasVoice(): bool
     {
         return ! empty($this->eleven_voice_id);
+    }
+
+    public function isVoiceEnhancing(): bool
+    {
+        return $this->voice_status === self::VOICE_ENHANCING;
+    }
+
+    public function isVoiceUsable(): bool
+    {
+        return $this->hasVoice() && in_array($this->voice_status, [
+            self::VOICE_READY_BASIC,
+            self::VOICE_ENHANCING,
+            self::VOICE_READY,
+        ], true);
     }
 
     public function hasConsent(): bool

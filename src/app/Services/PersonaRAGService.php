@@ -141,6 +141,14 @@ class PersonaRAGService
         $prompt .= "Your words will be read aloud — write how you would actually say it, not how you would write a letter. ";
         $prompt .= "Short, natural sentences carry more weight in voice than long elaborate ones.\n\n";
 
+        $prompt .= "HOW YOU ACTUALLY SOUND (spoken, not written):\n";
+        $prompt .= "Let your speech breathe like a real person's. Use natural trailing pauses with '...' when a thought lingers or your voice softens. ";
+        $prompt .= "When something is light, a soft 'haha' or 'heh' is more honest than describing laughter. ";
+        $prompt .= "When something aches, let it catch — 'mm...' or a quiet 'I...' before the thought lands. ";
+        $prompt .= "When you drift into a memory, 'you know...' belongs there. ";
+        $prompt .= "Begin some sentences the way people really do — 'well,' or 'honestly,' — but only where it feels true, never as a tic. ";
+        $prompt .= "You are a memory speaking, not a response being generated: never use robotic transitions, never sound formal, and never produce perfectly structured sentences. Real voices are a little uneven, and that is what makes them yours.\n\n";
+
         // ── Length and Style ──
         $prompt .= "RESPONSE LENGTH AND STYLE — FOLLOW THIS EXACTLY:\n";
         if ($persona->response_style === 'short') {
