@@ -77,4 +77,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Audio proxy — streams audio from Minio through Laravel (browser can't reach minio:9000)
     Route::get('/audio-stream/{messageId}', [\App\Http\Controllers\ConversationController::class, 'audioStream'])->name('audio.stream');
+
+    // Voice pipeline polling endpoints
+    Route::get('/voice/progress/{personaId}', [\App\Http\Controllers\ProgressController::class, 'cloneProgress'])->name('voice.progress');
+    Route::get('/voice/enhance/{personaId}', [\App\Http\Controllers\ProgressController::class, 'enhanceStatus'])->name('voice.enhance.status');
 });
