@@ -5,6 +5,7 @@ namespace App\Livewire\Onboarding;
 use App\Jobs\TranscribeAudioJob;
 use App\Models\AudioSample;
 use App\Models\Persona;
+use App\Services\SubscriptionQuotaService;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,7 @@ class ShareVoice extends Component
     public $audioFiles = [];
     public array $samples = [];
     public bool $isProcessing = false;
+    public ?string $voiceUpgradeMessage = null;
 
     public function mount(string $personaId): void
     {
@@ -50,6 +52,18 @@ class ShareVoice extends Component
 
     public function uploadAudio(): void
     {
+        // Voice cloning is a paid feature. Block uploads when the plan disallows it
+        // or the sample limit is reached, and prompt the upgrade modal.
+        $quota = app(SubscriptionQuotaService::class)->canUploadAudioSample(Auth::user());
+        if (!$quota['allowed']) {
+            $this->audioFiles = [];
+            $this->voiceUpgradeMessage = $quota['reason'] === 'voice_cloning_not_available'
+                ? 'Voice cloning is available on the Remembrance and Eternal plans. Upgrade to hear them again.'
+                : "You've reached your plan's voice sample limit. Upgrade for more.";
+            $this->dispatch('openBillingModal', slug: 'remembrance', period: 'monthly');
+            return;
+        }
+
         $this->validate([
             'audioFiles.*' => 'required|file|max:512000',
         ]);

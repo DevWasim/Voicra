@@ -7,6 +7,7 @@ use App\Models\ConversationMessage;
 use App\Models\Persona;
 use App\Services\PersonaRAGService;
 use App\Services\SessionGuardService;
+use App\Services\SubscriptionQuotaService;
 use App\Services\CrisisInterventionService;
 use App\Jobs\SynthesizeVoiceJob;
 use App\Jobs\ProcessVoiceNoteJob;
@@ -27,6 +28,11 @@ class ConversationChat extends Component
     public bool $showWarningBanner = true;
     public bool $showSessionLimit = false;
     public ?string $sessionLimitMessage = null;
+
+    // Plan quota enforcement
+    public bool $quotaBlocked = false;
+    public ?string $quotaMessage = null;
+    public ?int $quotaLimit = null;
     public ?array $griefNudge = null;
     public ?string $latestAudioUrl = null;
 
@@ -57,6 +63,15 @@ class ConversationChat extends Component
             ->first();
 
         if (!$this->conversation) {
+            // Enforce the plan's monthly conversation quota before starting a new session.
+            $quota = app(SubscriptionQuotaService::class)->canStartConversation(Auth::user());
+            if (!$quota['allowed']) {
+                $this->quotaBlocked = true;
+                $this->quotaLimit = $quota['limit'] ?? null;
+                $this->quotaMessage = "You've reached your plan's limit of {$this->quotaLimit} conversations this month. Upgrade to keep talking.";
+                return;
+            }
+
             $sessionGuard = app(SessionGuardService::class);
             $guard = $sessionGuard->check(Auth::user());
 
@@ -136,8 +151,17 @@ class ConversationChat extends Component
             ->toArray();
     }
 
+    /**
+     * Open the in-dashboard upgrade/checkout modal from a blocked-limit prompt.
+     */
+    public function openUpgrade(): void
+    {
+        $this->dispatch('openBillingModal', slug: 'remembrance', period: 'monthly');
+    }
+
     public function sendMessage(): void
     {
+        if ($this->quotaBlocked) return;
         if (empty(trim($this->messageInput)) || !$this->conversation) return;
 
         $content = trim($this->messageInput);

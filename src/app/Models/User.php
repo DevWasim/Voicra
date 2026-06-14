@@ -204,37 +204,84 @@ class User extends Authenticatable
         $plan = $this->currentPlan;
 
         if (!$plan) {
-            // Default free tier limits
+            // Default free tier limits (no plan assigned)
             return match ($key) {
                 'max_personas' => 1,
                 'max_voice_minutes' => 0,
-                'max_conversations_per_month' => config('voicra.free_conversation_limit', 30),
+                'max_conversations_per_month' => (int) config('voicra.free_conversation_limit', 30),
                 default => 0,
             };
         }
 
-        return match ($key) {
-            'max_personas' => $plan->max_personas,
-            'max_voice_minutes' => $plan->max_voice_minutes,
-            default => $plan->features()
-                ->where('feature_key', $key)
-                ->where('is_active', true)
-                ->value('feature_value'),
-        };
+        // Dedicated integer columns on the plan (nullable = unlimited).
+        if ($key === 'max_personas') {
+            return $plan->max_personas;
+        }
+        if ($key === 'max_voice_minutes') {
+            return $plan->max_voice_minutes;
+        }
+
+        // Everything else comes from the plan_features table as a string value.
+        $raw = $plan->features()
+            ->where('feature_key', $key)
+            ->where('is_active', true)
+            ->value('feature_value');
+
+        return $this->normalizeFeatureLimit($raw);
+    }
+
+    /**
+     * Normalize a stored feature_value string into a numeric limit.
+     * 'unlimited' (or null/empty) => null (no limit). Numeric strings => int.
+     * Non-numeric / boolean-like values => null.
+     */
+    private function normalizeFeatureLimit($raw): ?int
+    {
+        if ($raw === null || $raw === '' || strtolower((string) $raw) === 'unlimited') {
+            return null;
+        }
+
+        if (is_numeric($raw)) {
+            return (int) $raw;
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the user's current plan enables voice cloning.
+     * Reads the voice_cloning_enabled feature; premium fallback for plans
+     * that don't define the key explicitly.
+     */
+    public function canCloneVoice(): bool
+    {
+        $plan = $this->currentPlan;
+
+        if (!$plan) {
+            return false; // free / no plan: no cloning
+        }
+
+        $value = $plan->features()
+            ->where('feature_key', 'voice_cloning_enabled')
+            ->where('is_active', true)
+            ->value('feature_value');
+
+        if ($value !== null) {
+            return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        // If the plan doesn't declare the feature, fall back to premium status.
+        return $this->isPremium();
     }
 
     public function hasConversationQuota(): bool
     {
-        if ($this->isPremium()) {
-            return true;
-        }
-
         $limit = $this->getFeatureLimit('max_conversations_per_month');
         if ($limit === null) {
             return true; // unlimited
         }
 
-        return $this->monthly_conversation_count < $limit;
+        return $this->conversations_this_month < $limit;
     }
 
     public function hasPersonaSlot(): bool

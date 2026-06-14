@@ -17,6 +17,24 @@
     </div>
     @endif
 
+    {{-- Plan Quota Reached Modal --}}
+    @if($quotaBlocked)
+    <div class="fixed inset-0 bg-[#0D0D1A]/90 backdrop-blur-xl z-[100] flex items-center justify-center p-6 transition-all duration-700">
+        <div class="card-premium max-w-md text-center space-y-6 shadow-[0_0_50px_rgba(245,158,11,0.15)]">
+            <div class="text-5xl animate-float">🌙</div>
+            <h2 class="text-3xl font-display font-bold text-[#F0F4FF]">You've reached your monthly limit</h2>
+            <p class="text-[#8899BB] leading-relaxed">{{ $quotaMessage }}</p>
+            <div class="h-[1px] w-24 mx-auto bg-gradient-to-r from-transparent via-[#F59E0B]/30 to-transparent"></div>
+            <p class="text-sm italic text-[#F59E0B]/80 font-serif">Upgrade to keep their memory close, without limits.</p>
+            <button type="button" wire:click="openUpgrade"
+                    class="btn-pill btn-gold w-full mt-4 shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all">
+                Upgrade my plan
+            </button>
+            <a href="{{ route('dashboard') }}" class="block text-sm text-[#8899BB] hover:text-white transition-colors">Return to Sanctuary</a>
+        </div>
+    </div>
+    @endif
+
     {{-- Live Voice Coming Soon Modal --}}
     <div x-data="{ show: false }" 
          @open-live-voice-modal.window="show = true" 
