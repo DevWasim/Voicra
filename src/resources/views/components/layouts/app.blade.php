@@ -41,6 +41,7 @@
 
     </div>
 
+    <livewire:billing-modal />
     @livewireScripts
 </body>
 </html>

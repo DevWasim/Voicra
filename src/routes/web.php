@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 // Public pages
 Route::get('/', [\App\Http\Controllers\PricingController::class, 'welcome'])->name('home');
 Route::get('/pricing', [\App\Http\Controllers\PricingController::class, 'index'])->name('pricing');
+Route::get('/checkout/intent/{planSlug}/{period}', [\App\Http\Controllers\CheckoutIntentController::class, 'show'])->name('checkout.intent');
 Route::view('/ethics', 'ethics')->name('ethics');
 
 // Public checkout-intent: captures which plan/period a visitor wants before auth.
@@ -69,6 +70,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     
     // Settings
     Route::get('/settings', \App\Livewire\Settings\SettingsPage::class)->name('settings.index');
+    Route::get('/billing/checkout', [\App\Http\Controllers\CheckoutIntentController::class, 'launch'])->name('billing.checkout');
 
     // Billing checkout launch — reads stored checkout intent and fires Paddle overlay.
     Route::get('/billing/checkout', [\App\Http\Controllers\CheckoutIntentController::class, 'launch'])->name('billing.checkout');

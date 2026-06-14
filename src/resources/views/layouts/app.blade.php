@@ -33,5 +33,6 @@
     </div>
     <livewire:billing-modal />
     @livewireScripts
+    <livewire:billing-modal />
 </body>
 </html>
