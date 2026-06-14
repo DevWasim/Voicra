@@ -22,6 +22,13 @@ return [
         'url' => env('WHISPER_SERVICE_URL', 'http://whisper:9000'),
         'model' => env('WHISPER_MODEL', 'base.en'),
         'min_confidence' => env('WHISPER_MIN_CONFIDENCE', 0.72),
+        // Single source of truth for the minimum acceptable sample duration.
+        // Previously this key was missing, so TranscribeAudioJob (default 10)
+        // and AudioSample::passesQualityCheck() (default 45) disagreed and a
+        // valid short clip could be rejected, leaving the build screen stuck.
+        // ElevenLabs Instant Voice Cloning works from very short samples, so the
+        // floor only needs to be a few seconds.
+        'min_duration' => env('WHISPER_MIN_DURATION_SECONDS', 8),
     ],
     'rag' => [
         'top_k' => env('VOICRA_RAG_TOP_K', 8),
