@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources;
 
 use App\Events\PlanChanged;
 use App\Filament\Admin\Resources\UserResource\Pages;
+use App\Models\Plan;
 use App\Models\PlatformMessage;
 use App\Models\User;
 use Filament\Forms;
@@ -62,13 +63,13 @@ class UserResource extends Resource
                 Tables\Columns\ImageColumn::make('avatar_path')->label('Avatar')->circular(),
                 Tables\Columns\TextColumn::make('name')->label('Full name')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('email')->searchable()->copyable(),
-                Tables\Columns\TextColumn::make('plan')
+                Tables\Columns\TextColumn::make('subscription_tier')
                     ->label('Plan')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state) => ucfirst($state ?? 'memory'))
+                    ->formatStateUsing(fn (?string $state) => ucfirst($state ?? 'free'))
                     ->color(fn (?string $state) => match ($state) {
-                        'voice' => 'warning',
-                        'legacy' => 'primary',
+                        'remembrance' => 'warning',
+                        'eternal' => 'primary',
                         default => 'gray',
                     })
                     ->sortable()
@@ -134,31 +135,53 @@ class UserResource extends Resource
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('override_plan')
-                    ->label('Override Plan')
+                    ->label('Assign Plan')
                     ->icon('heroicon-o-adjustments-horizontal')
+                    ->modalDescription('Manually grant this user a plan. This immediately unlocks exactly the assigned plan\'s benefits in their account — no Paddle subscription required.')
                     ->form([
-                        Forms\Components\Select::make('plan')
-                            ->options([
-                                'memory' => 'Memory',
-                                'voice' => 'Voice',
-                                'legacy' => 'Legacy',
-                            ])
+                        Forms\Components\Select::make('plan_slug')
+                            ->label('Plan')
+                            ->options(fn () => Plan::orderBy('sort_order')->pluck('name', 'slug')->toArray())
+                            ->default(fn (User $record) => $record->subscription_tier)
                             ->required(),
-                        Forms\Components\Select::make('plan_status')
+                        Forms\Components\Select::make('subscription_status')
+                            ->label('Status')
                             ->options([
                                 'active' => 'Active',
-                                'suspended' => 'Suspended',
-                                'cancelled' => 'Cancelled',
+                                'trialing' => 'Trialing',
+                                'canceled' => 'Canceled',
                             ])
+                            ->default('active')
                             ->required(),
                     ])
                     ->action(function (User $record, array $data): void {
+                        $plan = Plan::where('slug', $data['plan_slug'])->first();
+
+                        if (!$plan) {
+                            Notification::make()->title('Plan not found.')->danger()->send();
+                            return;
+                        }
+
+                        $isFree = in_array($plan->slug, ['free', 'memory'], true);
+
+                        // Set the canonical fields the user panel actually reads
+                        // (isPremium / getFeatureLimit / SubscriptionQuotaService).
                         $record->update([
-                            'plan' => $data['plan'],
-                            'plan_status' => $data['plan_status'],
+                            'subscription_tier' => $plan->slug,
+                            'current_plan_id' => $isFree ? null : $plan->id,
+                            'subscription_status' => $isFree ? 'free' : $data['subscription_status'],
+                            'subscription_ends_at' => null,
+                            // Keep legacy columns in sync for any old references.
+                            'plan' => $plan->slug,
+                            'plan_status' => $data['subscription_status'],
                         ]);
+
                         event(new PlanChanged($record));
-                        Notification::make()->title('Plan successfully updated.')->success()->send();
+                        Notification::make()
+                            ->title("Assigned the {$plan->name} plan to {$record->name}.")
+                            ->body('Their account now has this plan\'s benefits.')
+                            ->success()
+                            ->send();
                     })
                     ->visible(fn () => auth('admin')->user()?->can('users.edit')),
                 Tables\Actions\Action::make('message')
@@ -249,11 +272,13 @@ class UserResource extends Resource
                         ]),
                     Infolists\Components\Tabs\Tab::make('Subscription')
                         ->schema([
-                            Infolists\Components\TextEntry::make('subscription_tier')->badge(),
-                            Infolists\Components\TextEntry::make('stripe_id')->label('Stripe customer')->copyable(),
-                            Infolists\Components\TextEntry::make('pm_last_four')->label('Card last four'),
-                            Infolists\Components\IconEntry::make('free_access')->boolean(),
-                            Infolists\Components\TextEntry::make('free_access_expires_at')->dateTime(),
+                            Infolists\Components\TextEntry::make('subscription_tier')->label('Plan')->badge(),
+                            Infolists\Components\TextEntry::make('subscription_status')->label('Status')->badge(),
+                            Infolists\Components\TextEntry::make('currentPlan.name')->label('Assigned plan')->placeholder('None'),
+                            Infolists\Components\TextEntry::make('subscription_ends_at')->label('Ends / renews')->dateTime()->placeholder('—'),
+                            Infolists\Components\TextEntry::make('conversations_this_month')->label('Conversations this month'),
+                            Infolists\Components\IconEntry::make('free_access')->label('Admin free access')->boolean(),
+                            Infolists\Components\TextEntry::make('free_access_expires_at')->dateTime()->placeholder('—'),
                         ])->columns(3),
                     Infolists\Components\Tabs\Tab::make('Conversations')
                         ->schema([

@@ -121,7 +121,9 @@ class PlanResource extends Resource
                             ->options([
                                 'max_personas' => 'Max Personas',
                                 'max_conversations_per_month' => 'Max Conversations per Month',
+                                'max_audio_samples' => 'Max Audio Samples',
                                 'voice_enabled' => 'Voice Enabled',
+                                'voice_cloning_enabled' => 'Voice Cloning Enabled',
                                 'max_storage_mb' => 'Max Storage (MB)',
                                 'family_sharing_limit' => 'Family Sharing Limit',
                                 'hd_voice_enabled' => 'HD Voice Enabled',
