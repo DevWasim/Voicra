@@ -3,6 +3,7 @@
 namespace App\Livewire\Onboarding;
 
 use App\Models\Persona;
+use App\Services\SubscriptionQuotaService;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
@@ -68,6 +69,14 @@ class CreateMemorial extends Component
     public function submit(): void
     {
         $this->validate();
+
+        // Enforce the plan's persona/memorial limit before creating a new one.
+        $quota = app(SubscriptionQuotaService::class)->canCreatePersona(Auth::user());
+        if (!$quota['allowed']) {
+            $this->dispatch('openBillingModal', slug: 'remembrance', period: 'monthly');
+            $this->addError('name', "You've reached your plan's limit of {$quota['limit']} memorial(s). Upgrade to create more.");
+            return;
+        }
 
         // Enforce plan restrictions
         $style = $this->responseStyle;
