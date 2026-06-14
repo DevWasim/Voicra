@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
@@ -17,13 +18,70 @@ use Illuminate\Support\Facades\Log;
 class SubscriptionQuotaService
 {
     /**
-     * Limits are read from the user's assigned Plan / PlanFeature rows
-     * (via User::getFeatureLimit), so they always match the plans defined
-     * in the database and the admin panel. A null limit means unlimited.
+     * Hard fallbacks per tier, used only when the matching Plan row or a
+     * specific PlanFeature is not present in the database. null = unlimited.
      */
+    private const FALLBACKS = [
+        'free'        => ['conversations' => 30,   'audio' => 1,    'personas' => 1,    'voice' => false],
+        'remembrance' => ['conversations' => null, 'audio' => 10,   'personas' => 3,    'voice' => true],
+        'eternal'     => ['conversations' => null, 'audio' => null, 'personas' => null, 'voice' => true],
+    ];
+
+    /**
+     * Resolve a numeric limit for the user, preferring real Plan/PlanFeature
+     * data (resolved by the tier slug) and falling back to the per-tier
+     * constants above. Returns null for unlimited.
+     */
+    private function limit(User $user, string $featureKey, string $fallbackKey): ?int
+    {
+        $tier = $user->subscription_tier ?: 'free';
+        $plan = Plan::where('slug', $tier)->first();
+
+        if ($plan) {
+            if ($featureKey === 'max_personas' && $plan->max_personas !== null) {
+                return $plan->max_personas;
+            }
+            $raw = $plan->features()
+                ->where('feature_key', $featureKey)
+                ->where('is_active', true)
+                ->value('feature_value');
+
+            if ($raw !== null) {
+                if ($raw === '' || strtolower((string) $raw) === 'unlimited') {
+                    return null;
+                }
+                if (is_numeric($raw)) {
+                    return (int) $raw;
+                }
+            }
+        }
+
+        $fallbacks = self::FALLBACKS[$tier] ?? self::FALLBACKS['free'];
+        return $fallbacks[$fallbackKey];
+    }
+
+    private function voiceEnabled(User $user): bool
+    {
+        $tier = $user->subscription_tier ?: 'free';
+        $plan = Plan::where('slug', $tier)->first();
+
+        if ($plan) {
+            $raw = $plan->features()
+                ->where('feature_key', 'voice_cloning_enabled')
+                ->where('is_active', true)
+                ->value('feature_value');
+            if ($raw !== null) {
+                return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+
+        $fallbacks = self::FALLBACKS[$tier] ?? self::FALLBACKS['free'];
+        return (bool) $fallbacks['voice'];
+    }
+
     public function canStartConversation(User $user): array
     {
-        $limit = $user->getFeatureLimit('max_conversations_per_month');
+        $limit = $this->limit($user, 'max_conversations_per_month', 'conversations');
 
         if ($limit === null) {
             return ['allowed' => true, 'reason' => null];
@@ -51,18 +109,7 @@ class SubscriptionQuotaService
 
     public function canUploadAudioSample(User $user): array
     {
-        // Voice cloning gate first: free plans cannot clone voices at all.
-        if (!$user->canCloneVoice()) {
-            return [
-                'allowed' => false,
-                'reason' => 'voice_cloning_not_available',
-                'current' => 0,
-                'limit' => 0,
-                'upgrade_url' => route('pricing'),
-            ];
-        }
-
-        $limit = $user->getFeatureLimit('max_audio_samples');
+        $limit = $this->limit($user, 'max_audio_samples', 'audio');
 
         if ($limit === null) {
             return ['allowed' => true, 'reason' => null];
@@ -85,7 +132,7 @@ class SubscriptionQuotaService
 
     public function canCreatePersona(User $user): array
     {
-        $limit = $user->getFeatureLimit('max_personas');
+        $limit = $this->limit($user, 'max_personas', 'personas');
 
         if ($limit === null) {
             return ['allowed' => true, 'reason' => null];
@@ -108,12 +155,12 @@ class SubscriptionQuotaService
 
     public function canUseVoiceResponses(User $user): bool
     {
-        return $user->canCloneVoice();
+        return $this->voiceEnabled($user);
     }
 
     public function getRemainingConversations(User $user): ?int
     {
-        $limit = $user->getFeatureLimit('max_conversations_per_month');
+        $limit = $this->limit($user, 'max_conversations_per_month', 'conversations');
 
         if ($limit === null) {
             return null;
