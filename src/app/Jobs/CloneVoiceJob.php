@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\AudioSample;
 use App\Models\Persona;
+use App\Services\VoiceCloneProgressTracker;
 use App\Services\VoiceCloneService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,15 +20,24 @@ class CloneVoiceJob implements ShouldQueue
     public int $tries = 2;
     public int $timeout = 180;
 
+    /**
+     * @param  string|null $enhancementWorkdir  Disk-relative dir holding part1/part2
+     *                                           when the source audio was split (>30s).
+     */
     public function __construct(
-        private Persona $persona
+        private Persona $persona,
+        private ?string $enhancementWorkdir = null
     ) {
         $this->onQueue('synthesis');
     }
 
-    public function handle(VoiceCloneService $voiceService): void
+    public function handle(VoiceCloneService $voiceService, VoiceCloneProgressTracker $progress): void
     {
-        Log::info("CloneVoiceJob: Starting", ['persona_id' => $this->persona->id]);
+        $id = $this->persona->id;
+        Log::channel('voice_pipeline')->info('CloneVoiceJob: Starting', ['persona_id' => $id]);
+
+        $this->persona->update(['voice_status' => Persona::VOICE_CLONING, 'clone_progress' => 10]);
+        $progress->set($id, 10, 'Analyzing audio…');
 
         // Get all transcribed audio samples that passed quality checks
         $samples = $this->persona->audioSamples()
@@ -36,32 +46,53 @@ class CloneVoiceJob implements ShouldQueue
             ->get();
 
         if ($samples->isEmpty()) {
-            Log::warning("CloneVoiceJob: No clean audio samples", ['persona_id' => $this->persona->id]);
+            Log::channel('voice_pipeline')->warning('CloneVoiceJob: No clean audio samples', ['persona_id' => $id]);
+            $this->persona->update(['voice_status' => Persona::VOICE_FAILED]);
+            $progress->set($id, 100, 'No usable audio');
             return;
         }
 
         $audioPaths = $samples->pluck('storage_path')->toArray();
 
         try {
+            $progress->set($id, 25, 'Building voice model…');
+
             $voiceId = $voiceService->cloneVoice($this->persona, $audioPaths);
+
+            $progress->set($id, 80, 'Almost ready…');
 
             // Mark all samples as cloned
             $samples->each(fn($s) => $s->update(['status' => 'cloned']));
 
-            Log::info("CloneVoiceJob: Voice cloned", [
-                'persona_id' => $this->persona->id,
+            // cloneVoice() already persisted eleven_voice_id; finalise phased state.
+            $this->persona->update([
+                'voice_status' => Persona::VOICE_READY_BASIC,
+                'clone_progress' => 100,
+            ]);
+            $progress->set($id, 100, 'Voice ready');
+
+            Log::channel('voice_pipeline')->info('CloneVoiceJob: Voice cloned', [
+                'persona_id' => $id,
                 'voice_id' => $voiceId,
                 'samples_used' => $samples->count(),
             ]);
+
+            // Kick off background enhancement only when a Part 2 split exists.
+            if ($this->enhancementWorkdir) {
+                VoiceEnhancementJob::dispatch($this->persona->fresh(), $this->enhancementWorkdir);
+            }
         } catch (\Exception $e) {
             // Mark samples as failed so UI doesn't get stuck
             $samples->each(fn($s) => $s->update([
                 'status' => 'failed',
-                'error_message' => "Voice cloning failed: " . $e->getMessage()
+                'error_message' => 'Voice cloning failed: ' . $e->getMessage()
             ]));
 
-            Log::error("CloneVoiceJob: Failed", [
-                'persona_id' => $this->persona->id,
+            $this->persona->update(['voice_status' => Persona::VOICE_FAILED]);
+            $progress->set($id, 100, 'Voice unavailable');
+
+            Log::channel('voice_pipeline')->error('CloneVoiceJob: Failed', [
+                'persona_id' => $id,
                 'error' => $e->getMessage(),
             ]);
             // Don't rethrow, let the job complete as failed cleanly so UI proceeds
