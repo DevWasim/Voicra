@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Plan;
+use Database\Seeders\PlanSeeder;
 
 class PricingController extends Controller
 {
@@ -11,9 +12,7 @@ class PricingController extends Controller
      */
     public function index()
     {
-        $plans = Plan::getCached();
-
-        return view('pricing', ['plans' => $plans]);
+        return view('pricing', ['plans' => $this->plans()]);
     }
 
     /**
@@ -21,8 +20,28 @@ class PricingController extends Controller
      */
     public function welcome()
     {
+        return view('welcome', ['plans' => $this->plans()]);
+    }
+
+    /**
+     * Active plans for display. Self-heals: if the plans table has never
+     * been seeded in this environment, seed the default plans on the fly
+     * so the pricing page never renders empty.
+     */
+    private function plans()
+    {
         $plans = Plan::getCached();
 
-        return view('welcome', ['plans' => $plans]);
+        if ($plans->isEmpty()) {
+            try {
+                PlanSeeder::provision();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            $plans = Plan::getCached();
+        }
+
+        return $plans;
     }
 }
