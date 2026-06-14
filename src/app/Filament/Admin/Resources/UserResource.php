@@ -272,11 +272,13 @@ class UserResource extends Resource
                         ]),
                     Infolists\Components\Tabs\Tab::make('Subscription')
                         ->schema([
-                            Infolists\Components\TextEntry::make('subscription_tier')->badge(),
-                            Infolists\Components\TextEntry::make('stripe_id')->label('Stripe customer')->copyable(),
-                            Infolists\Components\TextEntry::make('pm_last_four')->label('Card last four'),
-                            Infolists\Components\IconEntry::make('free_access')->boolean(),
-                            Infolists\Components\TextEntry::make('free_access_expires_at')->dateTime(),
+                            Infolists\Components\TextEntry::make('subscription_tier')->label('Plan')->badge(),
+                            Infolists\Components\TextEntry::make('subscription_status')->label('Status')->badge(),
+                            Infolists\Components\TextEntry::make('currentPlan.name')->label('Assigned plan')->placeholder('None'),
+                            Infolists\Components\TextEntry::make('subscription_ends_at')->label('Ends / renews')->dateTime()->placeholder('—'),
+                            Infolists\Components\TextEntry::make('conversations_this_month')->label('Conversations this month'),
+                            Infolists\Components\IconEntry::make('free_access')->label('Admin free access')->boolean(),
+                            Infolists\Components\TextEntry::make('free_access_expires_at')->dateTime()->placeholder('—'),
                         ])->columns(3),
                     Infolists\Components\Tabs\Tab::make('Conversations')
                         ->schema([
