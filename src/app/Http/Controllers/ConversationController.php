@@ -218,7 +218,9 @@ class ConversationController extends Controller
             'Content-Type' => $mime,
             'Content-Length' => strlen($audioBytes),
             'Accept-Ranges' => 'bytes',
-            'Cache-Control' => 'public, max-age=1800',
+            // Private, sensitive audio: never allow shared/proxy/browser caches
+            // to retain a deceased loved one's synthesized voice.
+            'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }
 }

@@ -446,11 +446,17 @@ class ConversationChat extends Component
             ];
 
             // ─── Dispatch voice synthesis asynchronously ─────────────────
-            \App\Jobs\SynthesizeVoiceJob::dispatch(
-                $personaMsg,
-                $this->persona->eleven_voice_id ?: 'pNInz6obpgDQGcFmaJgB', // Fallback to Adam voice if none assigned
-                $result['content']
-            );
+            // Only synthesize when this persona has its own cloned voice. We must
+            // never speak the deceased's words in a stock/stranger voice, so when
+            // there is no voice we leave the response as text-only (mirrors
+            // ConversationController::sendMessage()).
+            if ($this->persona->hasVoice()) {
+                \App\Jobs\SynthesizeVoiceJob::dispatch(
+                    $personaMsg,
+                    $this->persona->eleven_voice_id,
+                    $result['content']
+                );
+            }
             
             $this->isProcessingVoiceNote = false;
             $this->conversation->increment('message_count', 2);
