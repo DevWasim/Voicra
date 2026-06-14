@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -23,6 +24,17 @@ class TranscribeAudioJob implements ShouldQueue
         private AudioSample $audioSample
     ) {
         $this->onQueue('transcription');
+    }
+
+    /**
+     * Prevent the queue's retry_after (often 90s) from re-dispatching this job
+     * while a long Whisper transcription is still running. Without this, a slow
+     * transcription can be retried up to `tries` times in parallel, stacking
+     * minutes of duplicate work and appearing as a long "Cloning voice..." stall.
+     */
+    public function retryUntil(): Carbon
+    {
+        return now()->addSeconds($this->timeout + 60);
     }
 
     public function handle(WhisperService $whisper): void
