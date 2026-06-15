@@ -106,6 +106,19 @@ return [
         'process_timeout' => env('VOICRA_VOICE_PROCESS_TIMEOUT', 120),
         // Exponential backoff (milliseconds) for ElevenLabs calls.
         'retry_backoff_ms' => [500, 1000, 2000],
+        // Pre-upload ffmpeg normalisation applied to every sample before IVC.
+        'preprocess' => [
+            'enabled' => env('VOICRA_VOICE_PREPROCESS_ENABLED', true),
+            'sample_rate' => env('VOICRA_VOICE_PREPROCESS_SAMPLE_RATE', 22050),
+            'channels' => env('VOICRA_VOICE_PREPROCESS_CHANNELS', 1),
+            'bitrate' => env('VOICRA_VOICE_PREPROCESS_BITRATE', '128k'),
+            // silenceremove filter tuning (head + tail trim).
+            'silence_threshold_db' => env('VOICRA_VOICE_PREPROCESS_SILENCE_DB', '-50dB'),
+            'silence_min_duration' => env('VOICRA_VOICE_PREPROCESS_SILENCE_MIN', '0.3'),
+            'work_dir' => 'voice-preprocess',
+        ],
+        // Rolling-average window (number of recent successful clones) used to seed ETA.
+        'eta_window' => env('VOICRA_VOICE_ETA_WINDOW', 20),
         // Dynamic voice settings keyed by emotional context.
         'voice_settings' => [
             'similarity_boost' => 0.85,

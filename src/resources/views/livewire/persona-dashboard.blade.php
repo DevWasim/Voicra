@@ -86,6 +86,18 @@
                     <span class="text-[9px] font-bold uppercase tracking-widest text-white/80">{{ $persona['status'] }}</span>
                 </div>
 
+                {{-- Delete (hover-reveal, discreet, 44px touch target via padding) --}}
+                <button
+                    type="button"
+                    wire:click.stop="$dispatch('confirm-delete-memorial', { personaId: '{{ $persona['id'] }}', personaName: @js($persona['name']) })"
+                    aria-label="Delete memorial"
+                    class="absolute top-3 left-3 z-30 p-3.5 rounded-full text-white/40 hover:text-red-400 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-200 cursor-pointer"
+                >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </button>
+
                 {{-- Content Layer --}}
                 <div class="relative z-10 flex flex-col h-full p-6 lg:p-8">
                     
@@ -138,5 +150,30 @@
 
         </div>
         @endif
+    </div>
+
+    {{-- Delete confirmation modal (single instance for the whole grid) --}}
+    <livewire:delete-memorial-modal />
+
+    {{-- Neutral toast on successful soft delete (auto-dismiss after 4s) --}}
+    <div
+        x-data="{ show: false, message: '' }"
+        x-on:memorial-deleted.window="message = ($event.detail?.name ?? $event.detail?.[0]?.name ?? '') + \"'s memorial has been permanently deleted\"; show = true; clearTimeout(window.__memorialToast); window.__memorialToast = setTimeout(() => show = false, 4000)"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] pointer-events-none"
+    >
+        <div
+            x-show="show"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-3"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100 translate-y-0"
+            x-transition:leave-end="opacity-0 translate-y-3"
+            class="flex items-center gap-3 rounded-full border border-white/10 bg-[#1A1A2E]/95 backdrop-blur-xl px-5 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.5)]"
+            style="display:none;"
+        >
+            <svg class="w-4 h-4 text-white/50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span class="text-sm font-medium text-white/80" x-text="message"></span>
+        </div>
     </div>
 </div>
