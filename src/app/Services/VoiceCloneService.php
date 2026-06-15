@@ -360,27 +360,35 @@ class VoiceCloneService
         }
     }
 
+    /**
+     * Best-effort quality gate. Cloning runs in parallel with Whisper, so when a
+     * clone starts there may be no transcription yet. In that case we skip the
+     * gate and let ElevenLabs analyse the raw audio; quality scoring still runs
+     * later for the persona's confidence. We only hard-fail when transcription
+     * HAS completed and the result is genuinely below threshold.
+     */
     private function validateAudioQuality(Persona $persona): void
     {
-        $totalDuration = $persona->audioSamples()
-            ->where('status', 'transcribed')
-            ->sum('duration_seconds');
+        $transcribed = $persona->audioSamples()->where('status', 'transcribed');
 
+        // No transcription available yet -> don't block the clone.
+        if (! (clone $transcribed)->exists()) {
+            return;
+        }
+
+        $totalDuration = (clone $transcribed)->sum('duration_seconds');
         $minDuration = config('voicra.voice_clone.min_total_duration_seconds', 30);
 
-        if ($totalDuration < $minDuration) {
+        if ($totalDuration > 0 && $totalDuration < $minDuration) {
             throw new AudioQualityException(
                 "Insufficient audio duration. Required: {$minDuration}s, Found: {$totalDuration}s"
             );
         }
 
-        $avgConfidence = $persona->audioSamples()
-            ->where('status', 'transcribed')
-            ->avg('whisper_confidence');
-
+        $avgConfidence = (clone $transcribed)->avg('whisper_confidence');
         $minConfidence = config('voicra.voice_clone.min_whisper_confidence', 0.60);
 
-        if ($avgConfidence < $minConfidence) {
+        if ($avgConfidence !== null && $avgConfidence > 0 && $avgConfidence < $minConfidence) {
             throw new AudioQualityException(
                 "Audio quality too low. Confidence: " . round($avgConfidence * 100) . "%, Required: " . round($minConfidence * 100) . "%"
             );
