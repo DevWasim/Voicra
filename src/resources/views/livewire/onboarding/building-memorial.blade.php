@@ -86,6 +86,7 @@
             
             {{-- Header --}}
             <div class="text-center mb-10 w-full">
+                <x-onboarding.steps :current="5" />
                 <div class="mb-8 flex items-center justify-center">
                     <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Journey • Step 5</span>
                 </div>
