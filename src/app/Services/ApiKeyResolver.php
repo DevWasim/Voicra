@@ -133,7 +133,7 @@ class ApiKeyResolver
             return (string) $dbValue;
         }
 
-        return (string) config('voicra.transcription.driver', 'deepgram');
+        return (string) config('voicra.transcription.driver', 'elevenlabs');
     }
 
     /**

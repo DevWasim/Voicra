@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Transcription driver toggle: route the TranscriptionService contract
-        // through the manager, which picks Whisper or Deepgram at runtime.
+        // through the manager, which picks ElevenLabs, Deepgram or Whisper at runtime.
         $this->app->bind(
             \App\Services\Contracts\TranscriptionService::class,
             \App\Services\TranscriptionManager::class,
