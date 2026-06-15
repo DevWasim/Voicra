@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services;
+
+use App\Services\Contracts\TranscriptionService;
+
+/**
+ * TranscriptionManager
+ *
+ * Selects the active transcription backend at runtime based on the
+ * TRANSCRIPTION_DRIVER setting and delegates calls to it. Resolution order
+ * for the active driver:
+ *   1. API Vault DB setting ('transcription_driver')
+ *   2. config('voicra.transcription.driver')
+ *   3. 'deepgram' (default)
+ *
+ * WhisperService remains fully intact and is simply one of the drivers this
+ * manager can route to, so an admin can switch between Deepgram and the
+ * self-hosted Whisper service at any time.
+ */
+class TranscriptionManager implements TranscriptionService
+{
+    public function __construct(
+        private WhisperService $whisper,
+        private DeepgramTranscriptionService $deepgram,
+        private ApiKeyResolver $keys,
+    ) {
+    }
+
+    /**
+     * Return the name of the currently active driver.
+     */
+    public function driver(): string
+    {
+        $driver = strtolower((string) $this->keys->transcriptionDriver());
+
+        return in_array($driver, ['whisper', 'deepgram'], true) ? $driver : 'deepgram';
+    }
+
+    /**
+     * Resolve the active driver implementation.
+     */
+    public function resolve(): TranscriptionService
+    {
+        return $this->driver() === 'whisper' ? $this->whisper : $this->deepgram;
+    }
+
+    /**
+     * @return array{text: string, confidence: float, duration: float, language: string, segments: array}
+     */
+    public function transcribe(
+        string $filePath,
+        string $filename = 'audio.wav',
+        string $model = '',
+        string $language = 'en',
+    ): array {
+        return $this->resolve()->transcribe($filePath, $filename, $model, $language);
+    }
+}

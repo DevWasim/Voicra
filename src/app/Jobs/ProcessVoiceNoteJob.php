@@ -7,8 +7,8 @@ use App\Events\VoiceResponseReady;
 use App\Models\ApiUsageLog;
 use App\Models\ConversationMessage;
 use App\Models\Persona;
+use App\Services\Contracts\TranscriptionService;
 use App\Services\PersonaRAGService;
-use App\Services\WhisperService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -58,7 +58,7 @@ class ProcessVoiceNoteJob implements ShouldQueue
     }
 
     public function handle(
-        WhisperService $whisper,
+        TranscriptionService $transcriber,
         PersonaRAGService $ragService,
     ): void {
         Log::info('ProcessVoiceNoteJob: Starting voice note pipeline', [
@@ -82,7 +82,7 @@ class ProcessVoiceNoteJob implements ShouldQueue
             file_put_contents($tempPath, $audioContent);
 
             $whisperStart = microtime(true);
-            $transcription = $whisper->transcribe($tempPath, 'voice_note.webm');
+            $transcription = $transcriber->transcribe($tempPath, 'voice_note.webm');
             $whisperMs = (int) ((microtime(true) - $whisperStart) * 1000);
 
             // Log Whisper API usage

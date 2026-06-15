@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\AudioSample;
-use App\Services\WhisperService;
+use App\Services\Contracts\TranscriptionService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -25,7 +25,7 @@ class TranscribeAudioJob implements ShouldQueue
         $this->onQueue('transcription');
     }
 
-    public function handle(WhisperService $whisper): void
+    public function handle(TranscriptionService $transcriber): void
     {
         Log::info("TranscribeAudioJob: Starting", ['sample_id' => $this->audioSample->id]);
 
@@ -35,8 +35,8 @@ class TranscribeAudioJob implements ShouldQueue
             $tempPath = tempnam(sys_get_temp_dir(), 'voicra_audio_');
             file_put_contents($tempPath, $content);
 
-            // Send to Whisper container
-            $result = $whisper->transcribe($tempPath, $this->audioSample->original_filename);
+            // Send to the active transcription driver (Whisper or Deepgram)
+            $result = $transcriber->transcribe($tempPath, $this->audioSample->original_filename);
 
             // Quality check
             $confidence = $result['confidence'] ?? 0;
