@@ -139,7 +139,7 @@
                 @endforeach
             </div>
 
-            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">Processing may take 2-5 minutes</p>
+            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">This usually takes under a minute — you can stay on this page</p>
         </div>
 
         {{-- ── READY STATE ── --}}
