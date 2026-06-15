@@ -2,10 +2,12 @@
 
 namespace App\Livewire;
 
+use App\Actions\DeleteMemorialAction;
 use App\Models\Persona;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Component;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
+use Livewire\Component;
 
 class PersonaDashboard extends Component
 {
@@ -31,11 +33,22 @@ class PersonaDashboard extends Component
             ->toArray();
     }
 
-    public function deletePersona(string $id): void
+    /**
+     * Recoverable soft delete via the shared action (single delete path).
+     */
+    public function deletePersona(string $id, DeleteMemorialAction $action): void
     {
         $persona = Persona::forUser(Auth::id())->findOrFail($id);
-        \App\Jobs\DeletePersonaJob::dispatch($persona->id, $persona->eleven_voice_id, Auth::id());
-        $persona->delete();
+        $action->execute($persona);
+        $this->loadPersonas();
+    }
+
+    /**
+     * Refresh the grid after the confirmation modal soft-deletes a memorial.
+     */
+    #[On('memorial-deleted')]
+    public function onMemorialDeleted(): void
+    {
         $this->loadPersonas();
     }
 
