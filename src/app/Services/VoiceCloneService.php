@@ -97,7 +97,7 @@ class VoiceCloneService
 
         $response = Http::withHeaders([
             'xi-api-key' => $this->apiKey,
-        ])->timeout(120)->asMultipart()->post("{$this->baseUrl}/voices/add", $multipart);
+        ])->timeout(60)->connectTimeout(10)->asMultipart()->post("{$this->baseUrl}/voices/add", $multipart);
 
         if ($response->failed()) {
             Log::error('VoiceCloneService: ElevenLabs clone failed', [

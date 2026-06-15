@@ -16,13 +16,18 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class CloneVoiceJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
-    public int $timeout = 180;
+
+    // Fail fast: the ElevenLabs clone call itself is capped at 60s, so a 90s job
+    // timeout means a stalled API surfaces as a clean failure quickly rather than
+    // leaving the building screen spinning for minutes.
+    public int $timeout = 90;
 
     /**
      * Prevent two clone jobs for the same persona from running at once
@@ -183,5 +188,30 @@ class CloneVoiceJob implements ShouldQueue
         file_put_contents($tmp, $contents);
 
         return $tmp;
+    }
+
+    /**
+     * Last-resort safety net. Runs if the job times out or exhausts retries
+     * (e.g. ElevenLabs unreachable). Guarantees the persona reaches a terminal
+     * state so the building screen stops polling forever and the user can move on.
+     */
+    public function failed(?Throwable $e): void
+    {
+        $progress = app(VoiceCloneProgressTracker::class);
+
+        $this->persona->refresh();
+
+        // If a previous attempt already produced a voice, leave it intact.
+        if ($this->persona->hasVoice()) {
+            return;
+        }
+
+        $this->persona->update(['voice_status' => Persona::VOICE_FAILED, 'clone_progress' => 100]);
+        $progress->set($this->persona->id, 100, 'Voice unavailable');
+
+        Log::channel('voice_pipeline')->error('CloneVoiceJob: terminal failure', [
+            'persona_id' => $this->persona->id,
+            'error' => $e?->getMessage(),
+        ]);
     }
 }
