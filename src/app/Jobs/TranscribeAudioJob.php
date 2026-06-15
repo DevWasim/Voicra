@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\AudioSample;
 use App\Services\Contracts\TranscriptionService;
+use App\Services\VoiceCloneProgressTracker;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -25,17 +26,23 @@ class TranscribeAudioJob implements ShouldQueue
         $this->onQueue('transcription');
     }
 
-    public function handle(TranscriptionService $transcriber): void
+    public function handle(TranscriptionService $transcriber, VoiceCloneProgressTracker $progress): void
     {
         Log::info("TranscribeAudioJob: Starting", ['sample_id' => $this->audioSample->id]);
 
+        $personaId = (string) $this->audioSample->persona_id;
+
         try {
+            // Stage 1: fetch audio (feeds the build progress bar / ETA)
+            $progress->set($personaId, 5, 'Preparing audio…');
+
             // Download audio from Minio to temp file
             $content = Storage::disk('s3')->get($this->audioSample->storage_path);
             $tempPath = tempnam(sys_get_temp_dir(), 'voicra_audio_');
             file_put_contents($tempPath, $content);
 
-            // Send to the active transcription driver (Whisper or Deepgram)
+            // Stage 2: transcribing via the active driver (Whisper or Deepgram)
+            $progress->set($personaId, 15, 'Transcribing audio…');
             $result = $transcriber->transcribe($tempPath, $this->audioSample->original_filename);
 
             // Quality check
@@ -68,7 +75,10 @@ class TranscribeAudioJob implements ShouldQueue
             ]);
 
             if ($status === 'transcribed') {
+                $progress->set($personaId, 20, 'Transcription complete…');
                 \App\Jobs\CloneVoiceJob::dispatch($this->audioSample->persona);
+            } else {
+                $progress->set($personaId, 100, 'Audio quality too low');
             }
 
             Log::info("TranscribeAudioJob: Complete", [
@@ -82,6 +92,7 @@ class TranscribeAudioJob implements ShouldQueue
                 'status' => 'failed',
                 'error_message' => "Transcription error: {$e->getMessage()}",
             ]);
+            $progress->set($personaId, 100, 'Transcription failed');
             throw $e;
         } finally {
             if (isset($tempPath) && file_exists($tempPath)) {

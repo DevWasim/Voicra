@@ -137,6 +137,18 @@ class ApiKeyResolver
     }
 
     /**
+     * Whether the self-hosted Whisper backend is enabled.
+     *
+     * Defaults to FALSE: Whisper is off until an admin explicitly turns it
+     * back on from the API Vault (e.g. for production launch). While disabled,
+     * transcription always uses Deepgram.
+     */
+    public function whisperEnabled(): bool
+    {
+        return (bool) $this->settings->get('api', 'whisper_enabled', false);
+    }
+
+    /**
      * Resolve a key: DB setting first, then config fallback.
      */
     private function resolve(string $settingName, ?string $configKey): ?string
