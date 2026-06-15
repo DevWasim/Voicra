@@ -5,6 +5,7 @@ namespace App\Livewire\Onboarding;
 use App\Jobs\CloneVoiceJob;
 use App\Jobs\GeneratePersonalitySummaryJob;
 use App\Models\Persona;
+use App\Services\VoiceCloneProgressTracker;
 use Livewire\Component;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,6 +17,12 @@ class BuildingMemorial extends Component
     public Persona $persona;
     public array $progress = [];
     public bool $isReady = false;
+
+    // Live voice-clone progress (sourced from VoiceCloneProgressTracker / Redis).
+    public int $clonePercent = 0;
+    public string $cloneLabel = 'Preparing...';
+    public ?int $cloneEtaSeconds = null;
+    public ?string $cloneEtaHuman = null;
 
     public function mount(string $personaId): void
     {
@@ -60,6 +67,16 @@ class BuildingMemorial extends Component
             $workdir = cache()->pull("voicra:split-workdir:{$this->persona->id}");
             CloneVoiceJob::dispatch($this->persona, $workdir);
         }
+
+        // Surface the live clone progress (percent + ETA) the CloneVoiceJob publishes.
+        $clone = app(VoiceCloneProgressTracker::class)->get($this->persona->id);
+        $this->clonePercent = (int) ($clone['percent'] ?? 0);
+        $this->cloneLabel = $clone['label'] ?? 'Preparing...';
+        $this->cloneEtaSeconds = isset($clone['eta_seconds']) ? (int) $clone['eta_seconds'] : null;
+        if ($this->persona->eleven_voice_id) {
+            $this->clonePercent = 100;
+        }
+        $this->cloneEtaHuman = $this->humanizeEta($this->cloneEtaSeconds, $this->clonePercent);
 
         $memoryCount = $this->persona->memoryChunks()->count();
         $hasMemories = $memoryCount > 0;
@@ -122,6 +139,28 @@ class BuildingMemorial extends Component
     public function startConversation(): void
     {
         $this->redirect(route('chat', ['personaId' => $this->persona->id]));
+    }
+
+    /**
+     * Turn an ETA in seconds into friendly copy for the progress bar.
+     */
+    private function humanizeEta(?int $seconds, int $percent): ?string
+    {
+        if ($percent >= 100) {
+            return null;
+        }
+        if ($seconds === null) {
+            return 'Estimating...';
+        }
+        if ($seconds <= 5) {
+            return 'Almost done...';
+        }
+        if ($seconds < 60) {
+            return "About {$seconds}s remaining";
+        }
+
+        $minutes = (int) ceil($seconds / 60);
+        return "About {$minutes} min remaining";
     }
 
     public function render()
