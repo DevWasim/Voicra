@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Actions\DeleteMemorialAction;
 use App\Models\Persona;
+use App\Services\SubscriptionQuotaService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -12,6 +13,23 @@ use Livewire\Component;
 class PersonaDashboard extends Component
 {
     public array $personas = [];
+
+    /**
+     * Whether the current user may create another memorial under their plan
+     * (free = 1). Drives the dashboard CTA so free users can't start a flow
+     * that the backend would reject.
+     */
+    #[Computed]
+    public function canCreateMemorial(): bool
+    {
+        return app(SubscriptionQuotaService::class)->canCreatePersona(Auth::user())['allowed'];
+    }
+
+    #[Computed]
+    public function memorialLimit(): ?int
+    {
+        return app(SubscriptionQuotaService::class)->canCreatePersona(Auth::user())['limit'] ?? null;
+    }
 
     #[Computed]
     public function persona()

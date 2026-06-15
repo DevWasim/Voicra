@@ -12,6 +12,13 @@
 
     {{-- Main Content --}}
     <div class="relative z-10 w-full px-6 md:px-12 py-10 md:py-16 max-w-[1400px] mx-auto">
+
+        @if(session('persona_limit'))
+        <div class="mb-8 p-4 rounded-2xl bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#FBBF24] text-sm font-semibold flex items-center gap-3">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            {{ session('persona_limit') }}
+        </div>
+        @endif
         
         {{-- Spatial Header --}}
         <header class="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
@@ -30,10 +37,17 @@
                     <svg class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#8899BB] group-focus-within:text-[#F59E0B] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
                     <input type="text" placeholder="Search memorials..." class="bg-[#1A1A2E]/50 backdrop-blur-xl border border-[#2A2A50] rounded-full py-3 pl-11 pr-5 text-sm text-white placeholder-[#8899BB] focus:outline-none focus:border-[#F59E0B] focus:ring-1 focus:ring-[#F59E0B] transition-all w-full md:w-72 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
                 </div>
+                @if($this->canCreateMemorial)
                 <a href="{{ route('onboarding.create') }}" class="px-6 py-3 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-[#0D0D1A] font-bold text-sm hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 whitespace-nowrap">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                     New Memorial
                 </a>
+                @else
+                <a href="{{ route('pricing') }}" class="px-6 py-3 rounded-full border border-[#F59E0B]/40 text-[#F59E0B] font-bold text-sm hover:bg-[#F59E0B]/10 transition-all flex items-center gap-2 whitespace-nowrap" title="Your plan allows {{ $this->memorialLimit ?? 1 }} memorial(s)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l7-7 7 7M5 19l7-7 7 7"/></svg>
+                    Upgrade to add more
+                </a>
+                @endif
             </div>
         </header>
 

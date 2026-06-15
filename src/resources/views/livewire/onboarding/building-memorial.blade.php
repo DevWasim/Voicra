@@ -139,6 +139,23 @@
                 @endforeach
             </div>
 
+            {{-- ── Live voice-clone progress bar + ETA ── --}}
+            @if($clonePercent > 0 && $clonePercent < 100 && !$isReady)
+            <div class="w-full form-section p-5 sm:p-6 mb-8">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[11px] font-bold uppercase tracking-[0.15em] text-emerald-300/80">{{ $cloneLabel }}</span>
+                    <span class="text-sm font-bold text-white/90 tabular-nums">{{ $clonePercent }}%</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-700 ease-out shadow-[0_0_12px_rgba(52,211,153,0.5)]"
+                         style="width: {{ $clonePercent }}%"></div>
+                </div>
+                @if($cloneEtaHuman)
+                <p class="mt-3 text-center text-[10px] uppercase tracking-[0.2em] font-bold text-white/35">{{ $cloneEtaHuman }}</p>
+                @endif
+            </div>
+            @endif
+
             <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">This usually takes under a minute — you can stay on this page</p>
         </div>
 
