@@ -35,7 +35,7 @@ class VoiceEnhancementJob implements ShouldQueue
         private Persona $persona,
         private string $workdir
     ) {
-        $this->onQueue('default');
+        $this->onConnection('redis')->onQueue('default');
     }
 
     public function handle(VoiceCloneService $voiceService, AudioSplitterService $splitter): void

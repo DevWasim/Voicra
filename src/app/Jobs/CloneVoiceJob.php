@@ -46,7 +46,10 @@ class CloneVoiceJob implements ShouldQueue
         private Persona $persona,
         private ?string $enhancementWorkdir = null
     ) {
-        $this->onQueue('synthesis');
+        // Horizon only supervises the 'redis' connection. Without pinning the
+        // connection here the job would inherit the app default (database) and
+        // never be processed, stalling the build screen at 0%.
+        $this->onConnection('redis')->onQueue('synthesis');
     }
 
     public function handle(

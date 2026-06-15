@@ -24,7 +24,9 @@ class TranscribeAudioJob implements ShouldQueue
     public function __construct(
         private AudioSample $audioSample
     ) {
-        $this->onQueue('transcription');
+        // Pin to the redis connection Horizon supervises (the app default is
+        // 'database', which Horizon does not process).
+        $this->onConnection('redis')->onQueue('transcription');
     }
 
     /**
