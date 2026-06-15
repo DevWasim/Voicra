@@ -136,6 +136,10 @@ return [
         ],
         // Rolling-average window (number of recent successful clones) used to seed ETA.
         'eta_window' => env('VOICRA_VOICE_ETA_WINDOW', 20),
+        // Hard wall-clock budget for the onboarding build screen. After this many
+        // seconds without a cloned voice, the voice step is marked failed so the
+        // user is never stuck on the "Weaving the Essence" page.
+        'build_timeout_seconds' => env('VOICRA_VOICE_BUILD_TIMEOUT', 180),
         // Dynamic voice settings keyed by emotional context.
         'voice_settings' => [
             'similarity_boost' => 0.85,

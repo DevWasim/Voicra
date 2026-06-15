@@ -22,7 +22,7 @@ class GeneratePersonalitySummaryJob implements ShouldQueue
     public function __construct(
         private Persona $persona
     ) {
-        $this->onQueue('default');
+        $this->onConnection('redis')->onQueue('default');
     }
 
     public function handle(): void

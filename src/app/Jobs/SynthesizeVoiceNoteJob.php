@@ -56,7 +56,7 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
         private int $chunksUsed,
         private array $chunkIds = [],
     ) {
-        $this->onQueue('synthesis');
+        $this->onConnection('redis')->onQueue('synthesis');
     }
 
     public function handle(): void

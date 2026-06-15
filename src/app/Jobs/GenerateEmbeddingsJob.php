@@ -31,7 +31,7 @@ class GenerateEmbeddingsJob implements ShouldQueue
         private array $chunks,
         private string $sourceType
     ) {
-        $this->onQueue('embeddings');
+        $this->onConnection('redis')->onQueue('embeddings');
     }
 
     /**
