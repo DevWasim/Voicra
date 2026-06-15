@@ -109,4 +109,29 @@ class SynthesizeVoiceJob implements ShouldQueue
             ));
         }
     }
+
+    /**
+     * Called by the queue when the job exhausts retries, times out, or throws
+     * fatally. Without this, a crashed job never broadcasts a terminal event
+     * and the chat UI is stuck on "Processing..." forever. Always release it.
+     */
+    public function failed(\Throwable $e): void
+    {
+        Log::error('SynthesizeVoiceJob: permanently failed', [
+            'message_id' => $this->message->id,
+            'error' => $e->getMessage(),
+        ]);
+
+        try {
+            $this->message->update(['audio_path' => 'error']);
+        } catch (\Throwable $ignored) {
+            // message may be gone; still broadcast the terminal signal below
+        }
+
+        event(new \App\Events\VoiceNoteError(
+            $this->message->conversation_id,
+            'Voice synthesis is temporarily unavailable.',
+            'tts_unavailable'
+        ));
+    }
 }

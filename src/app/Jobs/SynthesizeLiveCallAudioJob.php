@@ -187,4 +187,23 @@ class SynthesizeLiveCallAudioJob implements ShouldQueue
             status: 'LISTENING'
         ));
     }
+
+    /**
+     * Called by the queue when the job exhausts retries, times out, or throws
+     * fatally. Guarantees the live-call UI is moved out of PROCESSING/GENERATING
+     * back to LISTENING so it can never hang on a dropped/failed synthesis job.
+     */
+    public function failed(\Throwable $e): void
+    {
+        Log::error('SynthesizeLiveCallAudioJob: permanently failed', [
+            'voice_id' => $this->voiceId,
+            'error' => $e->getMessage(),
+        ]);
+
+        event(new CallStatusChanged(
+            userId: $this->userId,
+            personaId: $this->personaId,
+            status: 'LISTENING'
+        ));
+    }
 }
