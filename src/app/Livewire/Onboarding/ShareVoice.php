@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Onboarding;
 
+use App\Jobs\CloneVoiceJob;
 use App\Jobs\TranscribeAudioJob;
 use App\Models\AudioSample;
 use App\Models\Persona;
@@ -86,12 +87,22 @@ class ShareVoice extends Component
                 'status' => 'pending',
             ]);
 
+            // Transcription (Whisper) runs for quality scoring + memories, but it
+            // is NOT on the clone critical path. Whisper on CPU can take minutes;
+            // ElevenLabs Instant Voice Cloning only needs the audio bytes.
             TranscribeAudioJob::dispatch($sample);
         }
 
         $this->audioFiles = [];
         $this->isProcessing = true;
         $this->loadSamples();
+
+        // Start cloning right away in parallel with transcription. This is the
+        // single biggest latency win: the clone no longer waits for Whisper.
+        // CloneVoiceJob is idempotent and guarded by WithoutOverlapping, so the
+        // building-screen poll re-dispatch remains a safe no-op.
+        $workdir = cache()->pull("voicra:split-workdir:{$this->persona->id}");
+        CloneVoiceJob::dispatch($this->persona, $workdir);
     }
 
     /**
