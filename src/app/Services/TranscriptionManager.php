@@ -29,12 +29,22 @@ class TranscriptionManager implements TranscriptionService
 
     /**
      * Return the name of the currently active driver.
+     *
+     * Whisper is only used when it is explicitly enabled in the API Vault.
+     * Otherwise (the default) we always fall back to Deepgram, even if the
+     * driver setting still says 'whisper'. This guarantees the free Deepgram
+     * backend runs until an admin turns Whisper back on.
      */
     public function driver(): string
     {
         $driver = strtolower((string) $this->keys->transcriptionDriver());
+        $driver = in_array($driver, ['whisper', 'deepgram'], true) ? $driver : 'deepgram';
 
-        return in_array($driver, ['whisper', 'deepgram'], true) ? $driver : 'deepgram';
+        if ($driver === 'whisper' && ! $this->keys->whisperEnabled()) {
+            return 'deepgram';
+        }
+
+        return $driver;
     }
 
     /**

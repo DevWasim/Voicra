@@ -5,6 +5,7 @@ namespace App\Livewire\Onboarding;
 use App\Jobs\CloneVoiceJob;
 use App\Jobs\GeneratePersonalitySummaryJob;
 use App\Models\Persona;
+use App\Services\VoiceCloneProgressTracker;
 use Livewire\Component;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,6 +17,12 @@ class BuildingMemorial extends Component
     public Persona $persona;
     public array $progress = [];
     public bool $isReady = false;
+
+    /** Live overall progress for the bar. */
+    public int $percent = 0;
+    public string $stageLabel = 'Preparing…';
+    public ?int $etaSeconds = null;
+    public bool $hasFailed = false;
 
     public function mount(string $personaId): void
     {
@@ -97,12 +104,79 @@ class BuildingMemorial extends Component
             fn ($step) => in_array($step['status'], ['complete', 'skipped', 'failed'])
         );
 
+        // Pull the live percent / label / ETA written by the transcription and
+        // cloning jobs. This drives the real progress bar in the view.
+        $this->refreshLiveProgress($hasAudio, $voiceCloningStatus, $allStepsDone);
+
         if ($allStepsDone && $this->persona->status !== 'ready') {
             $this->persona->update(['status' => 'ready']);
             $this->isReady = true;
         } elseif ($this->persona->status === 'ready') {
             $this->isReady = true;
         }
+    }
+
+    /**
+     * Read the Redis-backed progress tracker and normalise it for the bar.
+     * Always safe: falls back to sensible defaults when no data exists yet.
+     */
+    private function refreshLiveProgress(bool $hasAudio, string $voiceCloningStatus, bool $allStepsDone): void
+    {
+        $tracker = app(VoiceCloneProgressTracker::class);
+        $live = $tracker->get((string) $this->persona->id);
+
+        $percent = (int) ($live['percent'] ?? 0);
+        $label = (string) ($live['label'] ?? 'Preparing…');
+        $eta = $live['eta_seconds'] ?? null;
+
+        $this->hasFailed = $voiceCloningStatus === 'failed';
+
+        if ($this->hasFailed) {
+            $this->percent = 100;
+            $this->stageLabel = 'Audio quality too low — you can re-upload a clearer recording';
+            $this->etaSeconds = 0;
+            return;
+        }
+
+        // When everything is finished, pin the bar to 100% regardless of timing.
+        if ($allStepsDone || $voiceCloningStatus === 'complete' || $this->persona->status === 'ready') {
+            $this->percent = 100;
+            $this->stageLabel = 'Ready';
+            $this->etaSeconds = 0;
+            return;
+        }
+
+        // No audio at all: progress is driven by the other (memory) steps only.
+        if (! $hasAudio) {
+            $percent = max($percent, 50);
+            $label = 'Processing memories…';
+        }
+
+        $this->percent = max(0, min(99, $percent));
+        $this->stageLabel = $label;
+        $this->etaSeconds = is_numeric($eta) ? (int) $eta : null;
+    }
+
+    /**
+     * Human-friendly ETA string for the view, e.g. "~45s remaining".
+     */
+    public function getEtaLabelProperty(): ?string
+    {
+        if ($this->etaSeconds === null) {
+            return null;
+        }
+
+        if ($this->etaSeconds <= 0) {
+            return 'Almost done…';
+        }
+
+        if ($this->etaSeconds < 60) {
+            return "~{$this->etaSeconds}s remaining";
+        }
+
+        $minutes = (int) ceil($this->etaSeconds / 60);
+
+        return "~{$minutes} min remaining";
     }
 
     public function startConversation(): void

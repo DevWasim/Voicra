@@ -111,6 +111,24 @@
                 <div class="absolute inset-0 bg-emerald-400/10 blur-[40px] rounded-full scale-[1.5] animate-[pulse_3s_ease-in-out_infinite] -z-10"></div>
             </div>
 
+            {{-- Live progress bar with ETA --}}
+            <div class="w-full form-section p-5 sm:p-6 mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-bold {{ $hasFailed ? 'text-red-300/90' : 'text-white/90' }} truncate pr-3">{{ $stageLabel }}</span>
+                    <span class="text-sm font-bold tabular-nums {{ $hasFailed ? 'text-red-300/90' : 'text-emerald-300' }}">{{ $percent }}%</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: rgba(255,255,255,0.07);" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
+                    <div class="h-full rounded-full transition-[width] duration-700 ease-out"
+                         style="width: {{ $percent }}%; background: {{ $hasFailed ? 'linear-gradient(90deg,#f87171,#fb7185)' : 'linear-gradient(90deg,#6ee7b7,#34d399,#22d3ee)' }};"></div>
+                </div>
+                <div class="flex items-center justify-between mt-3">
+                    <span class="text-[10px] uppercase tracking-widest font-semibold text-white/30">Transcription: {{ \Illuminate\Support\Str::ucfirst(app(\App\Services\TranscriptionManager::class)->driver()) }}</span>
+                    @if($this->etaLabel)
+                        <span class="text-[10px] uppercase tracking-widest font-semibold {{ $hasFailed ? 'text-red-300/70' : 'text-white/40' }}">{{ $this->etaLabel }}</span>
+                    @endif
+                </div>
+            </div>
+
             {{-- Steps --}}
             <div class="w-full form-section p-4 sm:p-6 mb-8 flex flex-col gap-2">
                 @foreach($progress as $key => $step)
@@ -138,7 +156,13 @@
                 @endforeach
             </div>
 
-            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">Processing may take 2-5 minutes</p>
+            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">
+                @if($hasFailed)
+                    Something needs your attention above
+                @else
+                    This usually takes 1-3 minutes
+                @endif
+            </p>
         </div>
 
         {{-- ── READY STATE ── --}}
