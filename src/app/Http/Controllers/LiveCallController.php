@@ -33,12 +33,14 @@ class LiveCallController extends Controller
     {
         $request->validate([
             'callSessionId' => 'required|string',
-            'personaId' => 'required|string',
+            'personaId' => 'required|uuid',
             'transcript' => 'required|string|min:1|max:1000',
             'confidence' => 'nullable|numeric',
         ]);
 
-        $persona = Persona::findOrFail($request->personaId);
+        // Scope to the authenticated owner: prevents cross-tenant use of another
+        // user's persona/cloned voice (IDOR) and avoids hangs on an invalid id.
+        $persona = Persona::forUser(Auth::id())->findOrFail($request->personaId);
         $transcript = $request->transcript;
         $confidence = $request->confidence ?? 0.0;
 
@@ -100,9 +102,9 @@ class LiveCallController extends Controller
                 Auth::id()
             );
         } else {
-            // Free tier fallback — no audio, return immediately to LISTENING
-            // Delay slightly so the UI doesn't flicker too fast
-            sleep(1);
+            // Free tier fallback — no audio, return immediately to LISTENING.
+            // (Removed blocking sleep(1): it held a PHP-FPM worker per request
+            // and slowed every free-tier turn. The UI debounces state itself.)
             event(new \App\Events\CallStatusChanged(Auth::id(), $persona->id, 'LISTENING'));
         }
 
