@@ -61,15 +61,27 @@ class BuildingMemorial extends Component
         $hasAudio = $audioSamples->isNotEmpty();
         $allAudioFailed = $hasAudio && $audioSamples->every(fn($s) => $s->status === 'failed');
 
+        // Hard wall-clock safety net: if cloning has not produced a voice within
+        // the configured window, stop waiting and mark the voice step failed so
+        // the screen always releases the user, even if the queue worker never ran.
+        $this->enforceBuildTimeout($hasAudio);
+        $allAudioFailed = $allAudioFailed || $this->hasFailed;
+
         // Reliably start cloning once audio has finished transcribing. mount() may
         // have run while samples were still 'pending' (dispatching nothing) and it
         // won't retry after status leaves 'draft'. This poll-driven dispatch is safe
         // to call repeatedly: CloneVoiceJob is idempotent and guarded by
         // WithoutOverlapping, so at most one clone ever runs per persona.
-        $hasTranscribed = $audioSamples->contains(fn ($s) => $s->status === 'transcribed');
-        if ($hasTranscribed
+        // ElevenLabs Instant Voice Cloning analyses the raw audio itself and does
+        // NOT need a Whisper/Deepgram transcript first. Kick off cloning as soon
+        // as any usable (non-failed) sample exists so the clone never waits on a
+        // slow/stalled transcription. CloneVoiceJob is idempotent and guarded by
+        // WithoutOverlapping, so repeated poll dispatches are a safe no-op.
+        $hasUsableAudio = $audioSamples->contains(fn ($s) => $s->status !== 'failed');
+        if ($hasUsableAudio
             && empty($this->persona->eleven_voice_id)
-            && $this->persona->voice_status !== Persona::VOICE_CLONING) {
+            && $this->persona->voice_status !== Persona::VOICE_CLONING
+            && $this->persona->voice_status !== Persona::VOICE_FAILED) {
             $workdir = cache()->pull("voicra:split-workdir:{$this->persona->id}");
             CloneVoiceJob::dispatch($this->persona, $workdir);
         }
@@ -143,6 +155,32 @@ class BuildingMemorial extends Component
             $this->isReady = true;
         } elseif ($this->persona->status === 'ready') {
             $this->isReady = true;
+        }
+    }
+
+    /**
+     * Stop the build screen from spinning forever. When no voice has been
+     * produced after build_timeout_seconds since the persona started processing,
+     * flip the voice to FAILED so the steps reach a terminal state and the user
+     * can move on. Runs only while a clone is still pending.
+     */
+    private function enforceBuildTimeout(bool $hasAudio): void
+    {
+        if (! $hasAudio || $this->persona->eleven_voice_id || $this->persona->voice_status === Persona::VOICE_FAILED) {
+            return;
+        }
+
+        $timeout = (int) config('voicra.voice_pipeline.build_timeout_seconds', 180);
+        $startedAt = $this->persona->updated_at ?? $this->persona->created_at;
+
+        if ($startedAt && $startedAt->diffInSeconds(now()) >= $timeout) {
+            $this->persona->update(['voice_status' => Persona::VOICE_FAILED, 'clone_progress' => 100]);
+            $this->persona->audioSamples()
+                ->whereNotIn('status', ['transcribed', 'cloned', 'failed'])
+                ->update([
+                    'status' => 'failed',
+                    'error_message' => 'Voice cloning timed out. Please try re-uploading a clearer recording.',
+                ]);
         }
     }
 
