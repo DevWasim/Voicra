@@ -25,7 +25,7 @@ class SynthesizeVoiceJob implements ShouldQueue
         private string $voiceId,
         private string $text
     ) {
-        $this->onQueue('synthesis');
+        $this->onConnection('redis')->onQueue('synthesis');
     }
 
     public function handle(VoiceCloneService $voiceService): void

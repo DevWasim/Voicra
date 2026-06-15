@@ -54,7 +54,7 @@ class ProcessVoiceNoteJob implements ShouldQueue
         private int $userId,
         private string $userMessageId,
     ) {
-        $this->onQueue('voice-notes');
+        $this->onConnection('redis')->onQueue('voice-notes');
     }
 
     public function handle(
