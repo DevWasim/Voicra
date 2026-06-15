@@ -418,56 +418,24 @@ class ConversationChat extends Component
 
             app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
 
-            // ─── Generate persona response ──────────────────────────────
-            $ragService = app(PersonaRAGService::class);
+            // ─── Generate persona reply + voice fully ASYNC ─────────────
+            // The whole pipeline (embedding + retrieval + LLM + ElevenLabs
+            // synthesis) now runs in GeneratePersonaReplyJob so this request
+            // returns instantly. The cloned-voice reply is delivered by the
+            // VoiceResponseReady broadcast and the 5s checkAudio() poll, which
+            // also clears the processing spinner. Keep $isProcessingVoiceNote
+            // true here so the UI shows "Processing..." until then.
             $history = collect($this->messages)->map(fn($m) => [
                 'role' => $m['role'],
                 'content' => $m['content'],
             ])->toArray();
 
-            $result = $ragService->generateResponse($this->persona, $transcript, $history);
-
-            // ─── Save persona response immediately so UI updates without refresh ───
-            $personaMsg = ConversationMessage::create([
-                'conversation_id' => $this->conversation->id,
-                'role' => 'persona',
-                'message_type' => 'voice_note',
-                'content' => $result['content'],
-                'confidence_score' => $result['confidence_score'],
-                'chunks_used' => $result['chunks_used'],
-                'retrieved_chunk_ids' => $result['chunk_ids'],
-            ]);
-
-            $this->messages[] = [
-                'id' => $personaMsg->id,
-                'role' => 'persona',
-                'message_type' => 'voice_note',
-                'content' => $result['content'],
-                'audio_path' => null,
-                'audio_url' => null,
-                'audio_duration_seconds' => null,
-                'confidence_score' => $result['confidence_score'],
-                'confidence_level' => $personaMsg->getConfidenceLevel(),
-                'confidence_color' => $personaMsg->getConfidenceColor(),
-                'chunks_used' => $result['chunks_used'],
-                'created_at' => now()->format('g:i A'),
-            ];
-
-            // ─── Dispatch voice synthesis asynchronously ─────────────────
-            // Only synthesize when this persona has its own cloned voice. We must
-            // never speak the deceased's words in a stock/stranger voice, so when
-            // there is no voice we leave the response as text-only (mirrors
-            // ConversationController::sendMessage()).
-            if ($this->persona->hasVoice()) {
-                \App\Jobs\SynthesizeVoiceJob::dispatch(
-                    $personaMsg,
-                    $this->persona->eleven_voice_id,
-                    $result['content']
-                );
-            }
-            
-            $this->isProcessingVoiceNote = false;
-            $this->conversation->increment('message_count', 2);
+            \App\Jobs\GeneratePersonaReplyJob::dispatch(
+                $this->conversation->id,
+                $this->persona->id,
+                $transcript,
+                $history
+            );
 
             AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
 
@@ -480,7 +448,6 @@ class ConversationChat extends Component
                 'created_at' => now(),
             ]);
 
-            $this->loadMessages();
             $this->dispatch('scroll-to-bottom');
         } catch (\Exception $e) {
             $this->voiceNoteError = 'Failed to process voice text — please try again';
