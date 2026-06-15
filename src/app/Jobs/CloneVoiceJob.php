@@ -75,14 +75,17 @@ class CloneVoiceJob implements ShouldQueue
         $progress->start($id);
         $this->persona->update(['voice_status' => Persona::VOICE_CLONING, 'clone_progress' => 10]);
         $progress->set($id, 10, 'Analyzing audio…');
-        // Get all transcribed audio samples that passed quality checks
+        // Clone from any uploaded sample that hasn't outright failed. We do NOT
+        // wait for Whisper transcription here: ElevenLabs analyses the raw audio
+        // itself, and transcription (used for quality scoring / memories) runs in
+        // parallel off the critical path. This is what removes the multi-minute
+        // wait that previously gated cloning behind CPU Whisper.
         $samples = $this->persona->audioSamples()
-            ->where('status', 'transcribed')
-            ->where('quality_score', 'clean')
+            ->where('status', '!=', 'failed')
             ->get();
 
         if ($samples->isEmpty()) {
-            Log::channel('voice_pipeline')->warning('CloneVoiceJob: No clean audio samples', ['persona_id' => $id]);
+            Log::channel('voice_pipeline')->warning('CloneVoiceJob: No usable audio samples', ['persona_id' => $id]);
             $this->persona->update(['voice_status' => Persona::VOICE_FAILED]);
             $progress->set($id, 100, 'No usable audio');
             return;
@@ -107,8 +110,13 @@ class CloneVoiceJob implements ShouldQueue
             // ── 75% — API returned a voice_id
             $progress->set($id, 75, 'Voice model is being built…');
 
-            // Mark all samples as cloned
-            $samples->each(fn ($s) => $s->update(['status' => 'cloned']));
+            // Mark samples as cloned, but never clobber a sample still being
+            // transcribed (that flips to 'transcribed'/'failed' on its own).
+            $samples->each(function ($s) {
+                if (! in_array($s->status, ['pending', 'processing'], true)) {
+                    $s->update(['status' => 'cloned']);
+                }
+            });
 
             // ── 90% — voice_id persisted (cloneVoiceFromLocalFiles already saved it)
             $this->persona->update(['clone_progress' => 90]);
