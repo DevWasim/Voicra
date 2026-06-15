@@ -31,8 +31,15 @@ return [
         'min_duration' => env('WHISPER_MIN_DURATION_SECONDS', 8),
     ],
     'transcription' => [
-        // Active transcription backend: 'whisper' (self-hosted) or 'deepgram' (free cloud).
-        'driver' => env('TRANSCRIPTION_DRIVER', 'deepgram'),
+        // Active transcription backend: 'elevenlabs' (Scribe), 'deepgram'
+        // (cloud) or 'whisper' (self-hosted). Defaults to ElevenLabs so
+        // transcription and voice cloning share a single API.
+        'driver' => env('TRANSCRIPTION_DRIVER', 'elevenlabs'),
+    ],
+    'elevenlabs_stt' => [
+        'url' => env('ELEVENLABS_STT_URL', 'https://api.elevenlabs.io/v1/speech-to-text'),
+        'model' => env('ELEVENLABS_STT_MODEL', 'scribe_v1'),
+        'language' => env('ELEVENLABS_STT_LANGUAGE', 'en'),
     ],
     'deepgram' => [
         'api_key' => env('DEEPGRAM_API_KEY'),

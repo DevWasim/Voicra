@@ -12,17 +12,18 @@ use App\Services\Contracts\TranscriptionService;
  * for the active driver:
  *   1. API Vault DB setting ('transcription_driver')
  *   2. config('voicra.transcription.driver')
- *   3. 'deepgram' (default)
+ *   3. 'elevenlabs' (default)
  *
- * WhisperService remains fully intact and is simply one of the drivers this
- * manager can route to, so an admin can switch between Deepgram and the
- * self-hosted Whisper service at any time.
+ * WhisperService and DeepgramTranscriptionService remain fully intact and are
+ * simply two of the drivers this manager can route to, so an admin can switch
+ * between ElevenLabs, Deepgram and the self-hosted Whisper service at any time.
  */
 class TranscriptionManager implements TranscriptionService
 {
     public function __construct(
         private WhisperService $whisper,
         private DeepgramTranscriptionService $deepgram,
+        private ElevenLabsTranscriptionService $elevenlabs,
         private ApiKeyResolver $keys,
     ) {
     }
@@ -34,7 +35,7 @@ class TranscriptionManager implements TranscriptionService
     {
         $driver = strtolower((string) $this->keys->transcriptionDriver());
 
-        return in_array($driver, ['whisper', 'deepgram'], true) ? $driver : 'deepgram';
+        return in_array($driver, ['whisper', 'deepgram', 'elevenlabs'], true) ? $driver : 'elevenlabs';
     }
 
     /**
@@ -42,7 +43,11 @@ class TranscriptionManager implements TranscriptionService
      */
     public function resolve(): TranscriptionService
     {
-        return $this->driver() === 'whisper' ? $this->whisper : $this->deepgram;
+        return match ($this->driver()) {
+            'whisper' => $this->whisper,
+            'deepgram' => $this->deepgram,
+            default => $this->elevenlabs,
+        };
     }
 
     /**
