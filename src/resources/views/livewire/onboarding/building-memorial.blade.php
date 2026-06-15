@@ -86,6 +86,7 @@
             
             {{-- Header --}}
             <div class="text-center mb-10 w-full">
+                <x-onboarding.steps :current="5" />
                 <div class="mb-8 flex items-center justify-center">
                     <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Journey • Step 5</span>
                 </div>
@@ -138,7 +139,7 @@
                 @endforeach
             </div>
 
-            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">Processing may take 2-5 minutes</p>
+            <p class="text-center text-[9px] text-white/20 uppercase tracking-[0.3em] font-bold animate-pulse">This usually takes under a minute — you can stay on this page</p>
         </div>
 
         {{-- ── READY STATE ── --}}

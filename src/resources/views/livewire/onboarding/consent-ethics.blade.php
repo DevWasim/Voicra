@@ -108,6 +108,8 @@
             <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Journey • Step 4</span>
         </div>
 
+        <x-onboarding.steps :current="4" />
+
         {{-- Headline --}}
         <div class="text-center mb-10 max-w-xl">
             <h1 class="text-3xl md:text-[42px] leading-tight font-light tracking-tight text-white/90" style="font-family: 'Cormorant Garamond', serif;">
