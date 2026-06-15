@@ -157,8 +157,19 @@
 
     {{-- Neutral toast on successful soft delete (auto-dismiss after 4s) --}}
     <div
-        x-data="{ show: false, message: '' }"
-        x-on:memorial-deleted.window="message = ($event.detail?.name ?? $event.detail?.[0]?.name ?? '') + \"'s memorial has been permanently deleted\"; show = true; clearTimeout(window.__memorialToast); window.__memorialToast = setTimeout(() => show = false, 4000)"
+        x-data="{
+            show: false,
+            message: '',
+            onDeleted(e) {
+                var name = (e.detail && e.detail.name) ? e.detail.name : ((e.detail && e.detail[0] && e.detail[0].name) ? e.detail[0].name : '');
+                this.message = name + String.fromCharCode(39) + 's memorial has been permanently deleted';
+                this.show = true;
+                var self = this;
+                clearTimeout(window.__memorialToast);
+                window.__memorialToast = setTimeout(function(){ self.show = false }, 4000);
+            }
+        }"
+        x-on:memorial-deleted.window="onDeleted($event)"
         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] pointer-events-none"
     >
         <div
