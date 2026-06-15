@@ -20,7 +20,7 @@ class BuildingMemorial extends Component
 
     // Live voice-clone progress (sourced from VoiceCloneProgressTracker / Redis).
     public int $clonePercent = 0;
-    public string $cloneLabel = 'Preparing\u2026';
+    public string $cloneLabel = 'Preparing...';
     public ?int $cloneEtaSeconds = null;
     public ?string $cloneEtaHuman = null;
 
@@ -71,7 +71,7 @@ class BuildingMemorial extends Component
         // Surface the live clone progress (percent + ETA) the CloneVoiceJob publishes.
         $clone = app(VoiceCloneProgressTracker::class)->get($this->persona->id);
         $this->clonePercent = (int) ($clone['percent'] ?? 0);
-        $this->cloneLabel = $clone['label'] ?? 'Preparing\u2026';
+        $this->cloneLabel = $clone['label'] ?? 'Preparing...';
         $this->cloneEtaSeconds = isset($clone['eta_seconds']) ? (int) $clone['eta_seconds'] : null;
         if ($this->persona->eleven_voice_id) {
             $this->clonePercent = 100;
@@ -150,10 +150,10 @@ class BuildingMemorial extends Component
             return null;
         }
         if ($seconds === null) {
-            return 'Estimating\u2026';
+            return 'Estimating...';
         }
         if ($seconds <= 5) {
-            return 'Almost done\u2026';
+            return 'Almost done...';
         }
         if ($seconds < 60) {
             return "About {$seconds}s remaining";
