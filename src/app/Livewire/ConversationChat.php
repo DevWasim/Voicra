@@ -182,6 +182,7 @@ class ConversationChat extends Component
         }
 
         $this->isTyping = true;
+        $this->processingDeadline = now()->timestamp + self::PROCESSING_TIMEOUT_SECONDS;
 
         // Save user message
         $userMsg = ConversationMessage::create([
