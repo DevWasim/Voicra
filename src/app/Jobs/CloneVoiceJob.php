@@ -8,6 +8,7 @@ use App\Services\AudioPreprocessorService;
 use App\Services\VoiceCloneProgressTracker;
 use App\Services\VoiceCloneService;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -22,6 +23,15 @@ class CloneVoiceJob implements ShouldQueue
 
     public int $tries = 2;
     public int $timeout = 180;
+
+    /**
+     * Prevent two clone jobs for the same persona from running at once
+     * (e.g. a stray dispatch racing the onboarding kickoff).
+     */
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping('clone-voice:' . $this->persona->id))->dontRelease()];
+    }
 
     /**
      * @param  string|null $enhancementWorkdir  Disk-relative dir holding part1/part2
@@ -43,11 +53,28 @@ class CloneVoiceJob implements ShouldQueue
         $startedAt = microtime(true);
         Log::channel('voice_pipeline')->info('CloneVoiceJob: Starting', ['persona_id' => $id]);
 
+        // Idempotency guard: never re-clone a persona that already has a usable
+        // voice or is mid-clone. Cloning is expensive (ElevenLabs upload of every
+        // sample), so a duplicate dispatch must be a no-op.
+        $this->persona->refresh();
+        if ($this->persona->hasVoice() || $this->persona->voice_status === Persona::VOICE_CLONING) {
+            Log::channel('voice_pipeline')->info('CloneVoiceJob: Skipping, voice already present or in progress', [
+                'persona_id' => $id,
+                'voice_status' => $this->persona->voice_status,
+                'has_voice' => $this->persona->hasVoice(),
+            ]);
+
+            // Still chain enhancement if a Part 2 split is waiting and we already have a voice.
+            if ($this->persona->hasVoice() && $this->enhancementWorkdir) {
+                VoiceEnhancementJob::dispatch($this->persona->fresh(), $this->enhancementWorkdir);
+            }
+            return;
+        }
+
         // Mark start: resets stale timing + records started_at for ETA seeding.
         $progress->start($id);
-        $this->persona->update(['voice_status' => Persona::VOICE_CLONING, 'clone_progress' => 5]);
-        $progress->set($id, 5, 'Preparing audio…');
-
+        $this->persona->update(['voice_status' => Persona::VOICE_CLONING, 'clone_progress' => 10]);
+        $progress->set($id, 10, 'Analyzing audio…');
         // Get all transcribed audio samples that passed quality checks
         $samples = $this->persona->audioSamples()
             ->where('status', 'transcribed')

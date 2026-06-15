@@ -47,6 +47,20 @@ class BuildingMemorial extends Component
         $audioSamples = $this->persona->audioSamples;
         $hasAudio = $audioSamples->isNotEmpty();
         $allAudioFailed = $hasAudio && $audioSamples->every(fn($s) => $s->status === 'failed');
+
+        // Reliably start cloning once audio has finished transcribing. mount() may
+        // have run while samples were still 'pending' (dispatching nothing) and it
+        // won't retry after status leaves 'draft'. This poll-driven dispatch is safe
+        // to call repeatedly: CloneVoiceJob is idempotent and guarded by
+        // WithoutOverlapping, so at most one clone ever runs per persona.
+        $hasTranscribed = $audioSamples->contains(fn ($s) => $s->status === 'transcribed');
+        if ($hasTranscribed
+            && empty($this->persona->eleven_voice_id)
+            && $this->persona->voice_status !== Persona::VOICE_CLONING) {
+            $workdir = cache()->pull("voicra:split-workdir:{$this->persona->id}");
+            CloneVoiceJob::dispatch($this->persona, $workdir);
+        }
+
         $memoryCount = $this->persona->memoryChunks()->count();
         $hasMemories = $memoryCount > 0;
 

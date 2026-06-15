@@ -16,10 +16,18 @@ class Conversation extends Model
         'user_id',
         'persona_id',
         'title',
+        'started_at',
+        'ended_at',
+        'session_number',
+        'message_count',
         'archived_at',
     ];
 
     protected $casts = [
+        'started_at' => 'datetime',
+        'ended_at' => 'datetime',
+        'session_number' => 'integer',
+        'message_count' => 'integer',
         'archived_at' => 'datetime',
     ];
 

@@ -79,9 +79,10 @@ class TranscribeAudioJob implements ShouldQueue
                     : null,
             ]);
 
-            if ($status === 'transcribed') {
-                \App\Jobs\CloneVoiceJob::dispatch($this->audioSample->persona);
-            }
+            // NOTE: Do not dispatch CloneVoiceJob here. Transcription runs once per
+            // uploaded sample, so dispatching per-sample triggered N concurrent full
+            // ElevenLabs clones (each re-reading every S3 file). Voice cloning is
+            // kicked off exactly once by the BuildingMemorial onboarding step.
 
             Log::info("TranscribeAudioJob: Complete", [
                 'sample_id' => $this->audioSample->id,
