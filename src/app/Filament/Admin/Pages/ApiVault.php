@@ -170,6 +170,7 @@ class ApiVault extends Page implements HasForms
             'deepgram_api_key' => $settings->get('api', 'deepgram_api_key'),
             'deepgram_enabled' => $settings->get('api', 'deepgram_enabled', true),
             'transcription_driver' => $settings->get('api', 'transcription_driver', config('voicra.transcription.driver', 'deepgram')),
+            'whisper_enabled' => $settings->get('api', 'whisper_enabled', false),
             'whisper_service_url' => $settings->get('api', 'whisper_service_url', config('voicra.whisper.url')),
             'minio_endpoint' => $settings->get('api', 'minio_endpoint'),
             'minio_key' => $settings->get('api', 'minio_key'),
@@ -264,6 +265,10 @@ class ApiVault extends Page implements HasForms
                                     ->url()
                                     ->label('Service URL')
                                     ->placeholder(config('voicra.whisper.url', 'http://whisper:9000')),
+                                Forms\Components\Toggle::make('whisper_enabled')
+                                    ->label('Enabled')
+                                    ->helperText('Off by default. Turn on to use the self-hosted Whisper container. While off, transcription always uses Deepgram.')
+                                    ->inline(false),
                             ])->columnSpan(1),
                     ]),
 
@@ -328,7 +333,7 @@ class ApiVault extends Page implements HasForms
         $alwaysSaveFields = [
             'anthropic_enabled', 'openai_enabled', 'elevenlabs_enabled', 'elevenlabs_mock_mode',
             'gemini_enabled', 'groq_enabled', 'deepgram_enabled', 'transcription_driver',
-            'whisper_service_url', 'minio_endpoint', 'minio_bucket',
+            'whisper_enabled', 'whisper_service_url', 'minio_endpoint', 'minio_bucket',
         ];
 
         foreach ($alwaysSaveFields as $field) {
