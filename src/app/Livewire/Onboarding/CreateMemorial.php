@@ -7,6 +7,7 @@ use App\Services\SubscriptionQuotaService;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 
 /**
  * Step 1: Create a Memorial — name, relationship, dates, profile photo.
@@ -26,6 +27,27 @@ class CreateMemorial extends Component
     public ?string $deceasedDisplayName = '';
     public $profilePhoto = null;
     public string $responseStyle = 'natural';
+
+    /**
+     * Defense-in-depth: stop users who are already at their plan's memorial
+     * limit (free = 1) from even reaching the create form. submit() also
+     * enforces this, but redirecting here gives a clearer experience and
+     * prevents a wasted form fill / photo upload.
+     */
+    public function mount(): void
+    {
+        $quota = app(SubscriptionQuotaService::class)->canCreatePersona(Auth::user());
+
+        if (! $quota['allowed']) {
+            Session::flash('persona_limit', sprintf(
+                "Your plan allows %d memorial%s. Upgrade to create more.",
+                $quota['limit'] ?? 1,
+                ($quota['limit'] ?? 1) === 1 ? '' : 's'
+            ));
+
+            $this->redirect(route('dashboard'));
+        }
+    }
 
     public function getMaxBirthDateProperty(): string
     {
