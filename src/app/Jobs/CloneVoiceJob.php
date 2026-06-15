@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\AudioSample;
 use App\Models\Persona;
+use App\Services\AudioPreprocessorService;
 use App\Services\VoiceCloneProgressTracker;
 use App\Services\VoiceCloneService;
 use Illuminate\Bus\Queueable;
@@ -12,6 +13,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CloneVoiceJob implements ShouldQueue
 {
@@ -31,13 +34,19 @@ class CloneVoiceJob implements ShouldQueue
         $this->onQueue('synthesis');
     }
 
-    public function handle(VoiceCloneService $voiceService, VoiceCloneProgressTracker $progress): void
-    {
+    public function handle(
+        VoiceCloneService $voiceService,
+        VoiceCloneProgressTracker $progress,
+        AudioPreprocessorService $preprocessor
+    ): void {
         $id = $this->persona->id;
+        $startedAt = microtime(true);
         Log::channel('voice_pipeline')->info('CloneVoiceJob: Starting', ['persona_id' => $id]);
 
-        $this->persona->update(['voice_status' => Persona::VOICE_CLONING, 'clone_progress' => 10]);
-        $progress->set($id, 10, 'Analyzing audio…');
+        // Mark start: resets stale timing + records started_at for ETA seeding.
+        $progress->start($id);
+        $this->persona->update(['voice_status' => Persona::VOICE_CLONING, 'clone_progress' => 5]);
+        $progress->set($id, 5, 'Preparing audio…');
 
         // Get all transcribed audio samples that passed quality checks
         $samples = $this->persona->audioSamples()
@@ -52,24 +61,41 @@ class CloneVoiceJob implements ShouldQueue
             return;
         }
 
-        $audioPaths = $samples->pluck('storage_path')->toArray();
+        $tempFiles = [];
 
         try {
-            $progress->set($id, 25, 'Building voice model…');
+            // ── 20% — ffmpeg preprocessing of every sample (mono/22050/128k, silence-trim, loudnorm)
+            $preparedPaths = [];
+            foreach ($samples as $sample) {
+                $local = $this->downloadToTemp($sample->storage_path);
+                $tempFiles[] = $local;
+                $preparedPaths[] = $preprocessor->process($local, $id);
+            }
+            $progress->set($id, 20, 'Optimizing audio quality…');
 
-            $voiceId = $voiceService->cloneVoice($this->persona, $audioPaths);
+            // ── 40% — upload to ElevenLabs begins
+            $progress->set($id, 40, 'Uploading to voice engine…');
+            $voiceId = $voiceService->cloneVoiceFromLocalFiles($this->persona, $preparedPaths);
 
-            $progress->set($id, 80, 'Almost ready…');
+            // ── 75% — API returned a voice_id
+            $progress->set($id, 75, 'Voice model is being built…');
 
             // Mark all samples as cloned
-            $samples->each(fn($s) => $s->update(['status' => 'cloned']));
+            $samples->each(fn ($s) => $s->update(['status' => 'cloned']));
 
-            // cloneVoice() already persisted eleven_voice_id; finalise phased state.
+            // ── 90% — voice_id persisted (cloneVoiceFromLocalFiles already saved it)
+            $this->persona->update(['clone_progress' => 90]);
+            $progress->set($id, 90, 'Saving your memorial…');
+
+            // ── 100% — voice ready
             $this->persona->update([
                 'voice_status' => Persona::VOICE_READY_BASIC,
                 'clone_progress' => 100,
             ]);
-            $progress->set($id, 100, 'Voice ready');
+            $progress->set($id, 100, 'Memorial is ready ✓');
+
+            // Record this clone's duration into the rolling average (window of last 20).
+            $progress->recordCompletedDuration($id, (int) round((microtime(true) - $startedAt) * 1000));
 
             Log::channel('voice_pipeline')->info('CloneVoiceJob: Voice cloned', [
                 'persona_id' => $id,
@@ -83,9 +109,9 @@ class CloneVoiceJob implements ShouldQueue
             }
         } catch (\Exception $e) {
             // Mark samples as failed so UI doesn't get stuck
-            $samples->each(fn($s) => $s->update([
+            $samples->each(fn ($s) => $s->update([
                 'status' => 'failed',
-                'error_message' => 'Voice cloning failed: ' . $e->getMessage()
+                'error_message' => 'Voice cloning failed: ' . $e->getMessage(),
             ]));
 
             $this->persona->update(['voice_status' => Persona::VOICE_FAILED]);
@@ -96,6 +122,31 @@ class CloneVoiceJob implements ShouldQueue
                 'error' => $e->getMessage(),
             ]);
             // Don't rethrow, let the job complete as failed cleanly so UI proceeds
+        } finally {
+            foreach ($tempFiles as $tmp) {
+                if (is_file($tmp)) {
+                    @unlink($tmp);
+                }
+            }
+            $preprocessor->cleanup($id);
         }
+    }
+
+    /**
+     * Pull an s3-stored sample down to a local temp file for ffmpeg processing.
+     */
+    private function downloadToTemp(string $storagePath): string
+    {
+        $ext = pathinfo($storagePath, PATHINFO_EXTENSION) ?: 'mp3';
+        $tmp = sys_get_temp_dir() . '/voicra_' . Str::uuid()->toString() . '.' . $ext;
+
+        $contents = Storage::disk('s3')->get($storagePath);
+        if ($contents === null) {
+            throw new \RuntimeException("Audio sample not found in storage: {$storagePath}");
+        }
+
+        file_put_contents($tmp, $contents);
+
+        return $tmp;
     }
 }
