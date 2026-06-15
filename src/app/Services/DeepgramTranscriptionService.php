@@ -53,18 +53,22 @@ class DeepgramTranscriptionService implements TranscriptionService
         $model = $model !== '' ? $model : $this->defaultModel;
         $language = $language !== '' ? $language : $this->defaultLanguage;
 
+        // Deepgram options must be passed as URL query params. When a raw
+        // request body is set, any array passed to post() is ignored.
+        $url = $this->endpoint . '?' . http_build_query([
+            'model' => $model,
+            'language' => $language,
+            'smart_format' => 'true',
+            'punctuate' => 'true',
+        ]);
+
         $response = Http::timeout(900)
             ->withHeaders([
                 'Authorization' => "Token {$apiKey}",
                 'Content-Type' => 'application/octet-stream',
             ])
             ->withBody(file_get_contents($filePath), 'application/octet-stream')
-            ->post($this->endpoint, [
-                'model' => $model,
-                'language' => $language,
-                'smart_format' => 'true',
-                'punctuate' => 'true',
-            ]);
+            ->post($url);
 
         if ($response->failed()) {
             Log::error('DeepgramTranscriptionService: Transcription failed', [
