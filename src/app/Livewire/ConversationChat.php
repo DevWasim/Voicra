@@ -39,6 +39,12 @@ class ConversationChat extends Component
     // Voice Note Mode state
     public bool $isProcessingVoiceNote = false;
     public ?string $voiceNoteError = null;
+
+    // Unix timestamp (seconds) after which a stuck "Processing..." state is
+    // force-released by the poll, so the UI can never hang indefinitely even
+    // when broadcasting is disabled or a synthesis job dies silently.
+    public ?int $processingDeadline = null;
+    private const PROCESSING_TIMEOUT_SECONDS = 45;
     public bool $showCrisisBanner = false;
     public ?array $crisisResources = null;
 
@@ -262,6 +268,7 @@ class ConversationChat extends Component
 
         $this->voiceNoteError = null;
         $this->isProcessingVoiceNote = true;
+        $this->processingDeadline = now()->timestamp + self::PROCESSING_TIMEOUT_SECONDS;
 
         $engine = app(\App\Services\Admin\SettingStore::class)->get('api', 'transcription_engine', 'webspeech');
 
@@ -486,37 +493,65 @@ class ConversationChat extends Component
     }
 
     /**
-     * Poll for audio availability on latest persona message.
+     * Poll (wire:poll.5s) for audio availability on the latest persona message.
+     *
+     * This is the resilient source of truth for completing a turn: it works
+     * even when WebSocket broadcasting is disabled (BROADCAST_CONNECTION=null)
+     * or a synthesis job dies, so the UI can never hang on "Processing...".
      */
     public function checkAudio(): void
     {
         $this->checkCloningStatus();
 
         $lastPersonaMsg = collect($this->messages)->where('role', 'persona')->last();
-        if (!$lastPersonaMsg || $lastPersonaMsg['audio_path']) return;
 
-        $msg = ConversationMessage::find($lastPersonaMsg['id']);
-        if ($msg && $msg->audio_path) {
-            $url = url("/audio-stream/{$msg->id}");
-            $this->latestAudioUrl = $url;
-            $this->dispatch('play-audio', url: $url);
+        if ($lastPersonaMsg) {
+            $msg = ConversationMessage::find($lastPersonaMsg['id']);
 
-            // Update local state
-            $index = array_search($lastPersonaMsg['id'], array_column($this->messages, 'id'));
-            if ($index !== false) {
-                $this->messages[$index]['audio_path'] = $msg->audio_path;
-                $this->messages[$index]['audio_url'] = $url;
+            // Audio is ready: surface it and stop any spinner.
+            if ($msg && $msg->audio_path && $msg->audio_path !== 'error') {
+                if (empty($lastPersonaMsg['audio_path'])) {
+                    $url = url("/audio-stream/{$msg->id}");
+                    $this->latestAudioUrl = $url;
+                    $this->dispatch('play-audio', url: $url);
+
+                    $index = array_search($lastPersonaMsg['id'], array_column($this->messages, 'id'));
+                    if ($index !== false) {
+                        $this->messages[$index]['audio_path'] = $msg->audio_path;
+                        $this->messages[$index]['audio_url'] = $url;
+                    }
+                }
+                $this->stopProcessing();
+                return;
+            }
+
+            // Synthesis failed (job marked the message as 'error'): stop
+            // spinning and tell the user instead of waiting forever.
+            if ($msg && $msg->audio_path === 'error') {
+                $this->stopProcessing();
+                $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown above.';
+                return;
             }
         }
 
-        // Check if voice note processing completed
-        if ($this->isProcessingVoiceNote) {
-            $lastMsg = collect($this->messages)->where('role', 'persona')->last();
-            if ($lastMsg && $lastMsg['message_type'] === 'voice_note') {
-                $this->isProcessingVoiceNote = false;
-                $this->dispatch('voice-processing-complete');
-            }
+        // Safety net: force-release a stuck processing state after the deadline.
+        if (($this->isProcessingVoiceNote || $this->isTyping)
+            && $this->processingDeadline !== null
+            && now()->timestamp >= $this->processingDeadline) {
+            $this->stopProcessing();
+            $this->voiceNoteError = 'That took longer than expected — please try sending your message again.';
         }
+    }
+
+    /**
+     * Centralised release of every "in-flight" UI flag.
+     */
+    private function stopProcessing(): void
+    {
+        $this->isProcessingVoiceNote = false;
+        $this->isTyping = false;
+        $this->processingDeadline = null;
+        $this->dispatch('voice-processing-complete');
     }
 
     public function dismissWarning(): void
