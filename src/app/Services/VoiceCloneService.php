@@ -122,6 +122,86 @@ class VoiceCloneService
     }
 
     /**
+     * Clone a voice from already-prepared LOCAL files (e.g. ffmpeg-preprocessed MP3s).
+     *
+     * Unlike {@see cloneVoice()} this uploads the given absolute local paths directly
+     * to the ElevenLabs Instant Voice Cloning endpoint, sets the explicit audio/mpeg
+     * MIME type, and wraps the whole call in the shared exponential-backoff retry
+     * (3 attempts: 500/1000/2000ms). Every attempt is logged to the `voice_pipeline`
+     * channel. The protection + quality gates still run against the persona.
+     *
+     * @param  Persona $persona
+     * @param  array   $absoluteLocalPaths  Absolute paths to local audio files.
+     * @return string  The ElevenLabs voice_id.
+     *
+     * @throws \RuntimeException
+     */
+    public function cloneVoiceFromLocalFiles(Persona $persona, array $absoluteLocalPaths): string
+    {
+        if (empty($absoluteLocalPaths)) {
+            throw new \InvalidArgumentException('No audio files provided for voice cloning');
+        }
+
+        $this->checkCelebrityProtection($absoluteLocalPaths);
+        $this->validateAudioQuality($persona);
+
+        $name = "{$persona->name}_" . Str::uuid()->toString();
+        $attempt = 0;
+
+        $response = $this->withBackoff(function () use ($absoluteLocalPaths, $name, $persona, &$attempt) {
+            $attempt++;
+
+            $request = Http::withHeaders(['xi-api-key' => $this->apiKey])->timeout(120)->asMultipart()
+                ->attach('name', $name);
+
+            foreach ($absoluteLocalPaths as $path) {
+                if (! is_file($path)) {
+                    throw new \RuntimeException("Audio file not found: {$path}");
+                }
+                $request = $request->attach(
+                    'files',
+                    file_get_contents($path),
+                    basename($path),
+                    ['Content-Type' => 'audio/mpeg']
+                );
+            }
+
+            Log::channel('voice_pipeline')->info('VoiceCloneService: IVC attempt', [
+                'persona_id' => $persona->id,
+                'attempt' => $attempt,
+                'files' => count($absoluteLocalPaths),
+            ]);
+
+            return $request->post("{$this->baseUrl}/voices/add");
+        });
+
+        if ($response->failed()) {
+            Log::channel('voice_pipeline')->error('VoiceCloneService: IVC failed after retries', [
+                'persona_id' => $persona->id,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+            throw new \RuntimeException("Voice cloning failed: {$response->status()} — {$response->body()}");
+        }
+
+        $voiceId = $response->json('voice_id');
+
+        if (empty($voiceId)) {
+            throw new \RuntimeException('ElevenLabs returned a 2xx without a voice_id');
+        }
+
+        $persona->update(['eleven_voice_id' => $voiceId]);
+
+        Log::channel('voice_pipeline')->info('VoiceCloneService: IVC success', [
+            'persona_id' => $persona->id,
+            'voice_id' => $voiceId,
+            'attempts' => $attempt,
+        ]);
+
+        return $voiceId;
+    }
+
+    /**
      * Delete a cloned voice from ElevenLabs (GDPR compliance).
      *
      * @param  string $voiceId
