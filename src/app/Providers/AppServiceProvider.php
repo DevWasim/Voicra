@@ -46,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DeleteUserAccountAction::class, function ($app) {
             return new DeleteUserAccountAction();
         });
+
+        // Transcription driver toggle: route the TranscriptionService contract
+        // through the manager, which picks Whisper or Deepgram at runtime.
+        $this->app->bind(
+            \App\Services\Contracts\TranscriptionService::class,
+            \App\Services\TranscriptionManager::class,
+        );
     }
 
     /**

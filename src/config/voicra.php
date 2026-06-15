@@ -23,6 +23,16 @@ return [
         'model' => env('WHISPER_MODEL', 'base.en'),
         'min_confidence' => env('WHISPER_MIN_CONFIDENCE', 0.72),
     ],
+    'transcription' => [
+        // Active transcription backend: 'whisper' (self-hosted) or 'deepgram' (free cloud).
+        'driver' => env('TRANSCRIPTION_DRIVER', 'deepgram'),
+    ],
+    'deepgram' => [
+        'api_key' => env('DEEPGRAM_API_KEY'),
+        'model' => env('DEEPGRAM_MODEL', 'nova-2'),
+        'url' => env('DEEPGRAM_API_URL', 'https://api.deepgram.com/v1/listen'),
+        'language' => env('DEEPGRAM_LANGUAGE', 'en'),
+    ],
     'rag' => [
         'top_k' => env('VOICRA_RAG_TOP_K', 8),
     ],

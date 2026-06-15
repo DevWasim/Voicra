@@ -106,6 +106,37 @@ class ApiKeyResolver
     }
 
     /**
+     * Get the Deepgram API key.
+     * Priority: DB SettingStore → .env config
+     */
+    public function deepgramKey(): ?string
+    {
+        return $this->resolve('deepgram_api_key', 'voicra.deepgram.api_key');
+    }
+
+    /**
+     * Check if the Deepgram provider is enabled in the admin panel.
+     */
+    public function deepgramEnabled(): bool
+    {
+        return (bool) $this->settings->get('api', 'deepgram_enabled', true);
+    }
+
+    /**
+     * Resolve the active transcription driver.
+     * Priority: DB SettingStore → config → 'deepgram'.
+     */
+    public function transcriptionDriver(): string
+    {
+        $dbValue = $this->settings->get('api', 'transcription_driver');
+        if ($dbValue !== null && $dbValue !== '') {
+            return (string) $dbValue;
+        }
+
+        return (string) config('voicra.transcription.driver', 'deepgram');
+    }
+
+    /**
      * Resolve a key: DB setting first, then config fallback.
      */
     private function resolve(string $settingName, ?string $configKey): ?string

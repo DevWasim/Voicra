@@ -79,6 +79,15 @@ class ApiVault extends Page implements HasForms
                 'toggle_field' => 'groq_enabled',
                 'key_placeholder' => 'gsk_...',
             ],
+            'deepgram' => [
+                'label' => 'Deepgram',
+                'icon' => 'heroicon-o-language',
+                'color' => 'teal',
+                'description' => 'Fast free-tier audio transcription (Whisper alternative).',
+                'key_field' => 'deepgram_api_key',
+                'toggle_field' => 'deepgram_enabled',
+                'key_placeholder' => 'Token ...',
+            ],
             'elevenlabs' => [
                 'label' => 'ElevenLabs',
                 'icon' => 'heroicon-o-microphone',
@@ -158,6 +167,9 @@ class ApiVault extends Page implements HasForms
             'gemini_enabled' => $settings->get('api', 'gemini_enabled', false),
             'groq_api_key' => $settings->get('api', 'groq_api_key'),
             'groq_enabled' => $settings->get('api', 'groq_enabled', false),
+            'deepgram_api_key' => $settings->get('api', 'deepgram_api_key'),
+            'deepgram_enabled' => $settings->get('api', 'deepgram_enabled', true),
+            'transcription_driver' => $settings->get('api', 'transcription_driver', config('voicra.transcription.driver', 'deepgram')),
             'whisper_service_url' => $settings->get('api', 'whisper_service_url', config('voicra.whisper.url')),
             'minio_endpoint' => $settings->get('api', 'minio_endpoint'),
             'minio_key' => $settings->get('api', 'minio_key'),
@@ -235,6 +247,17 @@ class ApiVault extends Page implements HasForms
                                     ->inline(false),
                             ])->columnSpan(1),
 
+                        Forms\Components\Fieldset::make('Deepgram')
+                            ->schema([
+                                Forms\Components\TextInput::make('deepgram_api_key')
+                                    ->password()->revealable()
+                                    ->label('API Key')
+                                    ->placeholder('Token ...'),
+                                Forms\Components\Toggle::make('deepgram_enabled')
+                                    ->label('Enabled')
+                                    ->inline(false),
+                            ])->columnSpan(1),
+
                         Forms\Components\Fieldset::make('Whisper')
                             ->schema([
                                 Forms\Components\TextInput::make('whisper_service_url')
@@ -242,6 +265,22 @@ class ApiVault extends Page implements HasForms
                                     ->label('Service URL')
                                     ->placeholder(config('voicra.whisper.url', 'http://whisper:9000')),
                             ])->columnSpan(1),
+                    ]),
+
+                Forms\Components\Section::make('Transcription Driver')
+                    ->description('Choose which speech-to-text backend processes audio. Deepgram is the free cloud option; Whisper is the self-hosted container.')
+                    ->icon('heroicon-o-language')
+                    ->collapsible()
+                    ->schema([
+                        Forms\Components\Select::make('transcription_driver')
+                            ->label('Active Driver')
+                            ->options([
+                                'deepgram' => 'Deepgram (free cloud)',
+                                'whisper' => 'Whisper (self-hosted)',
+                            ])
+                            ->default('deepgram')
+                            ->native(false)
+                            ->helperText('Switch anytime. Takes effect immediately for new transcription jobs.'),
                     ]),
 
                 Forms\Components\Section::make('Object Storage (MinIO / S3)')
@@ -281,14 +320,14 @@ class ApiVault extends Page implements HasForms
         // Fields that are API keys — only save if a non-empty value is provided
         $keyFields = [
             'anthropic_api_key', 'openai_api_key', 'elevenlabs_api_key',
-            'gemini_api_key', 'groq_api_key',
+            'gemini_api_key', 'groq_api_key', 'deepgram_api_key',
             'minio_key', 'minio_secret',
         ];
 
         // Fields that are always saved (toggles, URLs, etc.)
         $alwaysSaveFields = [
             'anthropic_enabled', 'openai_enabled', 'elevenlabs_enabled', 'elevenlabs_mock_mode',
-            'gemini_enabled', 'groq_enabled',
+            'gemini_enabled', 'groq_enabled', 'deepgram_enabled', 'transcription_driver',
             'whisper_service_url', 'minio_endpoint', 'minio_bucket',
         ];
 

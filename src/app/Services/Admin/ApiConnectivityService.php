@@ -18,6 +18,7 @@ class ApiConnectivityService
             'openai' => $this->testOpenAI($apiKey),
             'gemini' => $this->testGemini($apiKey),
             'groq' => $this->testGroq($apiKey),
+            'deepgram' => $this->testDeepgram($apiKey),
             'elevenlabs' => $this->testElevenLabs($apiKey),
             'whisper' => $this->testWhisper($extra['url'] ?? null),
             'minio' => $this->testMinio($extra),
@@ -79,6 +80,18 @@ class ApiConnectivityService
         return $this->timedRequest(fn () => Http::timeout(8)
             ->withToken($apiKey)
             ->get('https://api.groq.com/openai/v1/models')
+        );
+    }
+
+    private function testDeepgram(?string $apiKey): array
+    {
+        if (empty($apiKey)) {
+            return ['status' => 'not_configured', 'latency_ms' => 0, 'detail' => 'No API key set'];
+        }
+
+        return $this->timedRequest(fn () => Http::timeout(8)
+            ->withHeaders(['Authorization' => "Token {$apiKey}"])
+            ->get('https://api.deepgram.com/v1/projects')
         );
     }
 
