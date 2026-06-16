@@ -169,6 +169,10 @@ return [
         'max_duration_seconds' => env('VOICE_NOTE_MAX_DURATION_SECONDS', 60),
         'max_size_mb' => env('VOICE_NOTE_MAX_SIZE_MB', 2),
         'whisper_confidence_threshold' => env('VOICE_NOTE_WHISPER_CONFIDENCE', 0.65),
+        // Low floor used to reject only genuinely unintelligible transcripts.
+        // ElevenLabs Scribe reports lower per-word confidence than Whisper, so a
+        // strict gate would drop valid speech and leave the chat with no reply.
+        'transcription_min_confidence' => env('VOICE_NOTE_TRANSCRIPTION_MIN_CONFIDENCE', 0.35),
     ],
 
     /*

@@ -85,12 +85,13 @@ class ProcessVoiceNoteJob implements ShouldQueue
             $transcription = $transcriber->transcribe($tempPath, 'voice_note.webm');
             $whisperMs = (int) ((microtime(true) - $whisperStart) * 1000);
 
-            // Log Whisper API usage
+            // Log transcription API usage under the active driver.
+            $activeDriver = app(\App\Services\ApiKeyResolver::class)->transcriptionDriver();
             ApiUsageLog::create([
                 'user_id' => $this->userId,
                 'persona_id' => $this->personaId,
                 'conversation_id' => $this->conversationId,
-                'service' => 'whisper',
+                'service' => $activeDriver,
                 'operation' => 'transcribe',
                 'audio_seconds' => $transcription['duration'] ?? 0,
                 'api_response_time_ms' => $whisperMs,
@@ -110,7 +111,13 @@ class ProcessVoiceNoteJob implements ShouldQueue
                 'whisper_ms' => $whisperMs,
             ]);
 
-            if (empty($text) || $confidence < 0.65) {
+            // Only reject when we truly heard nothing. ElevenLabs Scribe returns
+            // lower per-word confidence than Whisper, so a strict 0.65 gate was
+            // discarding perfectly valid speech and leaving the chat with no
+            // reply. Use a very low floor and otherwise proceed.
+            $minConfidence = (float) config('voicra.voice_note.transcription_min_confidence', 0.35);
+
+            if (empty(trim($text)) || ($confidence > 0 && $confidence < $minConfidence)) {
                 Log::warning('ProcessVoiceNoteJob: Low confidence transcription', [
                     'confidence' => $confidence,
                     'text' => $text,
@@ -123,10 +130,8 @@ class ProcessVoiceNoteJob implements ShouldQueue
                 ));
 
                 // Update user message with what we transcribed (even if low quality)
-                if (!empty($text)) {
-                    ConversationMessage::where('id', $this->userMessageId)
-                        ->update(['content' => "[Voice Note — unclear] {$text}"]);
-                }
+                ConversationMessage::where('id', $this->userMessageId)
+                    ->update(['content' => !empty(trim($text)) ? "[unclear] {$text}" : 'Voice note — could not transcribe']);
 
                 $this->cleanupMinioFile();
                 return;
@@ -190,8 +195,9 @@ class ProcessVoiceNoteJob implements ShouldQueue
                 chunkIds: $result['chunk_ids'],
             );
 
-            // ─── Step 6: Clean up temporary voice input ─────────────
-            $this->cleanupMinioFile();
+            // Note: the uploaded voice note is intentionally NOT deleted here —
+            // it is the user's own voice note and remains referenced by the user
+            // message for playback in the chat.
 
             $totalMs = (int) ((microtime(true) - $startTime) * 1000);
             Log::info('ProcessVoiceNoteJob: Pipeline complete', [
@@ -215,6 +221,24 @@ class ProcessVoiceNoteJob implements ShouldQueue
 
             throw $e;
         }
+    }
+
+    /**
+     * Guarantee the chat UI is released even on a fatal or timed-out job, so the
+     * "Processing..." spinner can never hang indefinitely.
+     */
+    public function failed(\Throwable $e): void
+    {
+        Log::error('ProcessVoiceNoteJob: permanently failed', [
+            'conversation_id' => $this->conversationId,
+            'error' => $e->getMessage(),
+        ]);
+
+        event(new VoiceNoteError(
+            conversationId: $this->conversationId,
+            errorMessage: 'That took longer than expected — please try again.',
+            errorType: 'processing_failed',
+        ));
     }
 
     /**

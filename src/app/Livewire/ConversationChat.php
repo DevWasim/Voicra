@@ -271,12 +271,18 @@ class ConversationChat extends Component
         $this->isProcessingVoiceNote = true;
         $this->processingDeadline = now()->timestamp + self::PROCESSING_TIMEOUT_SECONDS;
 
-        $engine = app(\App\Services\Admin\SettingStore::class)->get('api', 'transcription_engine', 'webspeech');
-
-        if ($engine === 'whisper') {
+        // ─── Server-side ElevenLabs Transcription (preferred) ───────────
+        // Whenever the browser captured the recorded audio, transcribe it with
+        // ElevenLabs Scribe on the server rather than trusting the browser's
+        // Web Speech transcript. This single pipeline (ProcessVoiceNoteJob)
+        // transcribes -> generates the RAG reply -> synthesizes the cloned
+        // voice -> broadcasts VoiceResponseReady, so a voice reply always
+        // comes back. The Web Speech transcript is only used as a fallback
+        // when no audio blob is available (e.g. unsupported MediaRecorder).
+        if (! empty($audioBase64)) {
             try {
                 // ─── Decode Base64 ──────────────────────────────────────
-                $parts = explode(',', $payload, 2);
+                $parts = explode(',', $audioBase64, 2);
                 $binaryAudio = base64_decode($parts[1] ?? $parts[0]);
 
                 if ($binaryAudio === false || empty($binaryAudio)) {
@@ -304,17 +310,19 @@ class ConversationChat extends Component
                     return;
                 }
 
-                // ─── Save to Minio ──────────────────────────────────────
+                // ─── Save to Minio so it can be transcribed AND played back ──
                 $uuid = Str::uuid()->toString();
-                $minioPath = "voice-notes/" . Auth::id() . "/{$uuid}.webm";
+                $minioPath = "voice-notes/" . Auth::id() . "/{$this->conversation->id}/{$uuid}.webm";
                 Storage::disk('s3')->put($minioPath, $binaryAudio, 'private');
 
-                // ─── Create user message placeholder ────────────────────
+                // ─── Create user message placeholder (keeps the recording) ──
                 $userMsg = ConversationMessage::create([
                     'conversation_id' => $this->conversation->id,
                     'role' => 'user',
                     'message_type' => 'voice_note',
                     'content' => '🎙️ Voice note — transcribing...',
+                    'audio_path' => $minioPath,
+                    'speech_recognition_confidence' => $confidence,
                 ]);
 
                 $this->messages[] = [
@@ -322,8 +330,8 @@ class ConversationChat extends Component
                     'role' => 'user',
                     'message_type' => 'voice_note',
                     'content' => '🎙️ Voice note — transcribing...',
-                    'audio_path' => null,
-                    'audio_url' => null,
+                    'audio_path' => $minioPath,
+                    'audio_url' => url("/audio-stream/{$userMsg->id}"),
                     'audio_duration_seconds' => null,
                     'confidence_score' => null,
                     'confidence_level' => null,
@@ -332,7 +340,7 @@ class ConversationChat extends Component
                     'created_at' => now()->format('g:i A'),
                 ];
 
-                // ─── Dispatch async processing pipeline ─────────────────
+                // ─── Dispatch async ElevenLabs transcription + reply pipeline ──
                 ProcessVoiceNoteJob::dispatch(
                     minioPath: $minioPath,
                     personaId: $this->persona->id,
@@ -349,7 +357,7 @@ class ConversationChat extends Component
                 $this->voiceNoteError = 'Failed to process voice note — please try again';
                 $this->isProcessingVoiceNote = false;
                 $this->dispatch('voice-processing-complete');
-                \Log::error('ConversationChat: handleVoiceText whisper failed', [
+                \Log::error('ConversationChat: handleVoiceText elevenlabs failed', [
                     'error' => $e->getMessage(),
                     'persona_id' => $this->persona->id,
                 ]);
@@ -357,7 +365,7 @@ class ConversationChat extends Component
             return;
         }
 
-        // ─── Web Speech API Mode ────────────────────────────────────────
+        // ─── Web Speech API Fallback (no audio captured) ────────────────
         $validator = \Illuminate\Support\Facades\Validator::make(
             ['transcript' => $payload],
             ['transcript' => 'required|string|min:3|max:1000']
