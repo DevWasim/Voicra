@@ -212,6 +212,15 @@ class VoiceChatService
 
         $audioUrl = null;
         $this->lastVoiceError = null;
+
+        // Self-heal: if this persona has usable audio samples but no cloned voice
+        // yet (e.g. the queued CloneVoiceJob never ran because no worker was up),
+        // clone it synchronously now so the reply can speak in the cloned voice.
+        if ($persona && ! $persona->hasVoice()) {
+            $this->ensureClonedVoice($persona);
+            $persona->refresh();
+        }
+
         if ($persona && $persona->hasVoice()) {
             $audioUrl = $this->synthesizeReply($conversation, $personaMessage, $persona, $replyText);
         }
@@ -222,6 +231,65 @@ class VoiceChatService
             'transcript' => $userContent,
             'voice_error' => $this->lastVoiceError,
         ];
+    }
+
+    /**
+     * Lazily clone the persona's voice in-process if it has usable audio samples
+     * but no eleven_voice_id yet. Best-effort and idempotent; failures are
+     * logged and surfaced via lastVoiceError without aborting the text reply.
+     */
+    private function ensureClonedVoice(Persona $persona): void
+    {
+        $samples = $persona->audioSamples()->where('status', '!=', 'failed')->get();
+        if ($samples->isEmpty()) {
+            return;
+        }
+
+        $preprocessor = app(\App\Services\AudioPreprocessorService::class);
+        $tempFiles = [];
+
+        try {
+            $preparedPaths = [];
+            foreach ($samples as $sample) {
+                $contents = Storage::disk('s3')->get($sample->storage_path);
+                if ($contents === null) {
+                    continue;
+                }
+                $ext = pathinfo($sample->storage_path, PATHINFO_EXTENSION) ?: 'mp3';
+                $tmp = sys_get_temp_dir() . '/voicra_clone_' . Str::uuid()->toString() . '.' . $ext;
+                file_put_contents($tmp, $contents);
+                $tempFiles[] = $tmp;
+                $preparedPaths[] = $preprocessor->process($tmp, $persona->id);
+            }
+
+            if (empty($preparedPaths)) {
+                return;
+            }
+
+            $voiceId = $this->voice->cloneVoiceFromLocalFiles($persona, $preparedPaths);
+            $persona->update([
+                'voice_status' => Persona::VOICE_READY_BASIC,
+                'clone_progress' => 100,
+            ]);
+
+            Log::channel('voice_pipeline')->info('VoiceChatService: lazy clone success', [
+                'persona_id' => $persona->id,
+                'voice_id' => $voiceId,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('VoiceChatService: lazy clone failed', [
+                'persona_id' => $persona->id,
+                'error' => $e->getMessage(),
+            ]);
+            $this->lastVoiceError = 'Could not build the cloned voice: ' . $this->friendlyVoiceError($e->getMessage());
+        } finally {
+            foreach ($tempFiles as $tmp) {
+                if (is_file($tmp)) {
+                    @unlink($tmp);
+                }
+            }
+            $preprocessor->cleanup($persona->id);
+        }
     }
 
     /**
