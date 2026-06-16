@@ -247,6 +247,9 @@ class VoiceChatService
                 'audio_duration_seconds' => round($estimatedDuration, 1),
             ]);
 
+            // Clear any stale error so the poll won't show a previous failure.
+            \Illuminate\Support\Facades\Cache::forget('voice_error:' . $conversation->id);
+
             return url("/audio-stream/{$personaMessage->id}");
         } catch (\Throwable $e) {
             Log::error('VoiceChatService: cloned-voice synthesis failed', [
@@ -256,6 +259,13 @@ class VoiceChatService
                 'error' => $e->getMessage(),
             ]);
             $this->lastVoiceError = $this->friendlyVoiceError($e->getMessage());
+            // Persist the specific reason for ~5 min so the wire:poll safety net
+            // (checkAudio) shows it instead of a generic message.
+            \Illuminate\Support\Facades\Cache::put(
+                'voice_error:' . $conversation->id,
+                $this->lastVoiceError,
+                now()->addMinutes(5)
+            );
             // Leave the written reply in place; mark audio so the UI shows text only.
             $personaMessage->update(['audio_path' => 'error']);
             return null;

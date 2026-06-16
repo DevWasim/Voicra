@@ -540,9 +540,16 @@ class ConversationChat extends Component
 
             // Synthesis failed (job marked the message as 'error'): the written
             // reply is already shown, so stop spinning and inform the user.
+            // Use the specific reason captured by VoiceChatService (cached per
+            // conversation) so the poll does NOT clobber it with a generic
+            // message. This is what makes the real ElevenLabs failure visible.
             if ($msg->audio_path === 'error') {
                 $this->stopProcessing();
-                $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown above.';
+                $reason = \Illuminate\Support\Facades\Cache::get(
+                    'voice_error:' . $this->conversation->id
+                );
+                $this->voiceNoteError = $reason
+                    ?: 'Voice playback is temporarily unavailable — the written reply is shown above.';
                 return;
             }
 
