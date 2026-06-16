@@ -1,4 +1,4 @@
-<div class="flex flex-col h-screen bg-[#0a0f1e] text-gray-200" x-data="audioRecorder()">
+<div class="flex flex-col h-screen bg-[#0a0f1e] text-gray-200" x-data="audioRecorder()" wire:poll.5s="checkAudio">
     <div class="flex items-center px-4 py-4 md:px-8 border-b border-[#1e2a3a] bg-[#0a0f1e]/90 backdrop-blur sticky top-0 z-10 min-h-[72px]">
         <a href="{{ route('conversations.index') }}" class="mr-4 p-2 text-gray-400 hover:text-white transition cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#1e2a3a]">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -16,12 +16,23 @@
         </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6" id="messages-container" x-init="$watch('messages', () => { setTimeout(() => { $el.scrollTop = $el.scrollHeight }, 100) })">
+    @if($voiceError)
+        <div class="px-4 md:px-8 py-3 bg-amber-500/10 border-b border-amber-500/30 text-amber-300 text-sm flex items-center justify-between">
+            <span>{{ $voiceError }}</span>
+            <button wire:click="dismissVoiceError" class="ml-4 text-amber-400 hover:text-amber-200 cursor-pointer">&times;</button>
+        </div>
+    @endif
+
+    <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6" id="messages-container">
         @foreach($conversation->messages as $message)
+            @php
+                $hasPlayableAudio = $message->audio_path && $message->audio_path !== 'error';
+                $audioUrl = $hasPlayableAudio ? url('/audio-stream/' . $message->id) : null;
+            @endphp
             <div class="flex w-full {{ $message->role === 'user' ? 'justify-end' : 'justify-start' }}">
                 <div class="max-w-[80%] md:max-w-[60%] rounded-2xl p-4 {{ $message->role === 'user' ? 'bg-[#f59e0b] text-[#451a03] rounded-tr-sm' : 'bg-[#1e2a3a] text-gray-200 rounded-tl-sm border border-gray-700/50' }}">
-                    @if($message->audio_path)
-                        <div class="flex items-center space-x-3 mb-2" x-data="audioPlayer('{{ $message->audio_path }}')">
+                    @if($hasPlayableAudio)
+                        <div class="flex items-center space-x-3 mb-2" x-data="audioPlayer('{{ $audioUrl }}')" data-message-id="{{ $message->id }}">
                             <button @click="togglePlay" class="w-10 h-10 rounded-full {{ $message->role === 'user' ? 'bg-[#451a03] text-[#f59e0b]' : 'bg-[#f59e0b] text-[#451a03]' }} flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 cursor-pointer min-w-[44px] min-h-[44px]">
                                 <svg x-show="!isPlaying" class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
@@ -43,13 +54,23 @@
                 </div>
             </div>
         @endforeach
+
+        @if($isProcessing)
+            <div class="flex w-full justify-start">
+                <div class="max-w-[60%] rounded-2xl p-4 bg-[#1e2a3a] text-gray-400 rounded-tl-sm border border-gray-700/50 flex items-center space-x-2">
+                    <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                    <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                    <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+                </div>
+            </div>
+        @endif
     </div>
 
     <div class="p-4 md:p-8 bg-[#0a0f1e] border-t border-[#1e2a3a]">
         <div class="max-w-3xl mx-auto flex items-center justify-center">
-            <button 
-                @mousedown="startRecording" 
-                @mouseup="stopRecording" 
+            <button
+                @mousedown="startRecording"
+                @mouseup="stopRecording"
                 @mouseleave="stopRecording"
                 @touchstart.prevent="startRecording"
                 @touchend.prevent="stopRecording"
@@ -75,7 +96,9 @@
                 init() {
                     this.audio = new Audio(url);
                     this.audio.addEventListener('timeupdate', () => {
-                        this.progress = (this.audio.currentTime / this.audio.duration) * 100;
+                        if (this.audio.duration) {
+                            this.progress = (this.audio.currentTime / this.audio.duration) * 100;
+                        }
                     });
                     this.audio.addEventListener('loadedmetadata', () => {
                         this.duration = this.audio.duration;
@@ -84,14 +107,23 @@
                         this.isPlaying = false;
                         this.progress = 0;
                     });
+                    // Auto-play when the pipeline signals this reply is ready.
+                    const mid = this.$el.getAttribute('data-message-id');
+                    window.addEventListener('voicra-play', (e) => {
+                        if (!e.detail || !e.detail.url) return;
+                        if (e.detail.url === url || (mid && e.detail.url.indexOf(mid) !== -1)) {
+                            this.audio.currentTime = 0;
+                            this.audio.play().then(() => { this.isPlaying = true; }).catch(() => {});
+                        }
+                    });
                 },
                 togglePlay() {
                     if (this.isPlaying) {
                         this.audio.pause();
+                        this.isPlaying = false;
                     } else {
-                        this.audio.play();
+                        this.audio.play().then(() => { this.isPlaying = true; }).catch(() => {});
                     }
-                    this.isPlaying = !this.isPlaying;
                 },
                 formatTime(seconds) {
                     if (!seconds || isNaN(seconds)) return '0:00';
@@ -144,19 +176,27 @@
                 }
             }));
         });
-        
+
         document.addEventListener('livewire:initialized', () => {
-            Livewire.on('message-sent', () => {
+            const scrollToBottom = () => {
                 setTimeout(() => {
                     const el = document.getElementById('messages-container');
-                    el.scrollTop = el.scrollHeight;
+                    if (el) el.scrollTop = el.scrollHeight;
                 }, 100);
+            };
+
+            Livewire.on('message-sent', scrollToBottom);
+
+            // Auto-play the cloned-voice reply as soon as it is ready.
+            Livewire.on('play-audio', (event) => {
+                const url = Array.isArray(event) ? event[0]?.url : event?.url;
+                if (url) {
+                    window.dispatchEvent(new CustomEvent('voicra-play', { detail: { url } }));
+                }
+                scrollToBottom();
             });
-            
-            setTimeout(() => {
-                const el = document.getElementById('messages-container');
-                el.scrollTop = el.scrollHeight;
-            }, 100);
+
+            scrollToBottom();
         });
     </script>
 </div>
