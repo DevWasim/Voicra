@@ -1,4 +1,4 @@
-<div class="flex flex-col h-screen bg-[#0a0f1e] text-gray-200" x-data="audioRecorder()" wire:poll.5s="checkAudio">
+<div class="flex flex-col h-screen bg-[#0a0f1e] text-gray-200" x-data="audioRecorder()">
     <div class="flex items-center px-4 py-4 md:px-8 border-b border-[#1e2a3a] bg-[#0a0f1e]/90 backdrop-blur sticky top-0 z-10 min-h-[72px]">
         <a href="{{ route('conversations.index') }}" class="mr-4 p-2 text-gray-400 hover:text-white transition cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#1e2a3a]">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -19,7 +19,7 @@
     @if($voiceError)
         <div class="px-4 md:px-8 py-3 bg-amber-500/10 border-b border-amber-500/30 text-amber-300 text-sm flex items-center justify-between">
             <span>{{ $voiceError }}</span>
-            <button wire:click="dismissVoiceError" class="ml-4 text-amber-400 hover:text-amber-200 cursor-pointer">&times;</button>
+            <button wire:click="dismissVoiceError" class="ml-4 text-amber-400 hover:text-amber-200 cursor-pointer" aria-label="Dismiss">&times;</button>
         </div>
     @endif
 
@@ -29,7 +29,7 @@
                 $hasPlayableAudio = $message->audio_path && $message->audio_path !== 'error';
                 $audioUrl = $hasPlayableAudio ? url('/audio-stream/' . $message->id) : null;
             @endphp
-            <div class="flex w-full {{ $message->role === 'user' ? 'justify-end' : 'justify-start' }}">
+            <div class="flex w-full {{ $message->role === 'user' ? 'justify-end' : 'justify-start' }}" wire:key="msg-{{ $message->id }}">
                 <div class="max-w-[80%] md:max-w-[60%] rounded-2xl p-4 {{ $message->role === 'user' ? 'bg-[#f59e0b] text-[#451a03] rounded-tr-sm' : 'bg-[#1e2a3a] text-gray-200 rounded-tl-sm border border-gray-700/50' }}">
                     @if($hasPlayableAudio)
                         <div class="flex items-center space-x-3 mb-2" x-data="audioPlayer('{{ $audioUrl }}')" data-message-id="{{ $message->id }}">
@@ -55,15 +55,13 @@
             </div>
         @endforeach
 
-        @if($isProcessing)
-            <div class="flex w-full justify-start">
-                <div class="max-w-[60%] rounded-2xl p-4 bg-[#1e2a3a] text-gray-400 rounded-tl-sm border border-gray-700/50 flex items-center space-x-2">
-                    <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-                    <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-                    <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 300ms"></span>
-                </div>
+        <div wire:loading wire:target="sendMessage" class="flex w-full justify-start">
+            <div class="max-w-[60%] rounded-2xl p-4 bg-[#1e2a3a] text-gray-400 rounded-tl-sm border border-gray-700/50 flex items-center space-x-2">
+                <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                <span class="w-2 h-2 bg-[#f59e0b] rounded-full animate-bounce" style="animation-delay: 300ms"></span>
             </div>
-        @endif
+        </div>
     </div>
 
     <div class="p-4 md:p-8 bg-[#0a0f1e] border-t border-[#1e2a3a]">
@@ -74,7 +72,8 @@
                 @mouseleave="stopRecording"
                 @touchstart.prevent="startRecording"
                 @touchend.prevent="stopRecording"
-                class="relative flex items-center justify-center w-20 h-20 rounded-full transition-all duration-300 shadow-lg cursor-pointer min-w-[80px] min-h-[80px]"
+                :disabled="$wire.isProcessing"
+                class="relative flex items-center justify-center w-20 h-20 rounded-full transition-all duration-300 shadow-lg cursor-pointer min-w-[80px] min-h-[80px] disabled:opacity-50 disabled:cursor-not-allowed"
                 :class="isRecording ? 'bg-red-500 scale-110 shadow-red-500/50' : 'bg-[#f59e0b] hover:bg-[#d97706] shadow-[#f59e0b]/20'"
             >
                 <span x-show="isRecording" class="absolute inset-0 rounded-full border-4 border-red-500 animate-ping opacity-75" style="display: none;"></span>
@@ -82,7 +81,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
                 </svg>
             </button>
-            <p class="ml-6 text-sm text-gray-400 font-medium" x-text="isRecording ? 'Recording... Release to send' : 'Hold to speak'"></p>
+            <p class="ml-6 text-sm text-gray-400 font-medium" x-text="$wire.isProcessing ? 'Thinking...' : (isRecording ? 'Recording... Release to send' : 'Hold to speak')"></p>
         </div>
     </div>
 
@@ -107,7 +106,8 @@
                         this.isPlaying = false;
                         this.progress = 0;
                     });
-                    // Auto-play when the pipeline signals this reply is ready.
+
+                    // Auto-play this reply when the backend signals it is ready.
                     const mid = this.$el.getAttribute('data-message-id');
                     window.addEventListener('voicra-play', (e) => {
                         if (!e.detail || !e.detail.url) return;
@@ -155,6 +155,7 @@
                     }
                 },
                 startRecording() {
+                    if (this.$wire.isProcessing) return;
                     if (this.mediaRecorder && this.mediaRecorder.state === 'inactive') {
                         this.isRecording = true;
                         this.mediaRecorder.start();
@@ -187,11 +188,13 @@
 
             Livewire.on('message-sent', scrollToBottom);
 
-            // Auto-play the cloned-voice reply as soon as it is ready.
+            // Auto-play the cloned-voice reply as soon as the turn completes.
             Livewire.on('play-audio', (event) => {
                 const url = Array.isArray(event) ? event[0]?.url : event?.url;
                 if (url) {
-                    window.dispatchEvent(new CustomEvent('voicra-play', { detail: { url } }));
+                    setTimeout(() => {
+                        window.dispatchEvent(new CustomEvent('voicra-play', { detail: { url } }));
+                    }, 150);
                 }
                 scrollToBottom();
             });
