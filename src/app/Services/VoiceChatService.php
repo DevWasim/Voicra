@@ -29,6 +29,12 @@ use Illuminate\Support\Str;
  */
 class VoiceChatService
 {
+    /**
+     * Human-readable reason the last synthesis failed (null when it succeeded).
+     * Surfaced to the UI so cloned-voice failures are diagnosable.
+     */
+    private ?string $lastVoiceError = null;
+
     public function __construct(
         private TranscriptionService $transcriber,
         private PersonaRAGService $rag,
@@ -97,6 +103,7 @@ class VoiceChatService
 
         // ── 3. Synthesize the reply in the CLONED voice (ElevenLabs). Never stock.
         $audioUrl = null;
+        $this->lastVoiceError = null;
         if ($persona && $persona->hasVoice()) {
             $audioUrl = $this->synthesizeReply($conversation, $personaMessage, $persona, $replyText);
         }
@@ -105,6 +112,7 @@ class VoiceChatService
             'user_message' => $userMessage,
             'persona_message' => $personaMessage->fresh(),
             'audio_url' => $audioUrl,
+            'voice_error' => $this->lastVoiceError,
         ];
     }
 
@@ -228,10 +236,6 @@ class VoiceChatService
             $emotion = $this->voice->detectEmotionalContext($replyText);
             $audioBytes = $this->voice->synthesize($persona->eleven_voice_id, $replyText, $emotion);
 
-            if ($audioBytes === '' ) {
-                throw new \RuntimeException('ElevenLabs returned empty audio');
-            }
-
             $path = "audio/conversations/{$conversation->id}/" . Str::uuid()->toString() . '.mp3';
             Storage::disk('s3')->put($path, $audioBytes, 'private');
 
@@ -245,13 +249,38 @@ class VoiceChatService
         } catch (\Throwable $e) {
             Log::error('VoiceChatService: cloned-voice synthesis failed', [
                 'persona_id' => $persona->id,
+                'voice_id' => $persona->eleven_voice_id,
                 'message_id' => $personaMessage->id,
                 'error' => $e->getMessage(),
             ]);
+            $this->lastVoiceError = $this->friendlyVoiceError($e->getMessage());
             // Leave the written reply in place; mark audio so the UI shows text only.
             $personaMessage->update(['audio_path' => 'error']);
             return null;
         }
+    }
+
+    /**
+     * Translate a raw ElevenLabs error into an actionable banner message.
+     */
+    private function friendlyVoiceError(string $raw): string
+    {
+        $r = strtolower($raw);
+
+        if (str_contains($r, 'voice_not_found') || str_contains($r, '"status":404') || str_contains($r, 'a voice for the voice_id')) {
+            return 'The cloned voice no longer exists on this ElevenLabs account (it was likely created with a different API key). Re-clone the memorial voice.';
+        }
+        if (str_contains($r, 'invalid_api_key') || str_contains($r, 'unauthorized') || str_contains($r, '401')) {
+            return 'The ElevenLabs API key is invalid or unauthorized. Check the key in the admin API Vault / .env.';
+        }
+        if (str_contains($r, 'quota') || str_contains($r, '429') || str_contains($r, 'payment') || str_contains($r, '402')) {
+            return 'The ElevenLabs account has hit its quota or billing limit. Upgrade or top up the ElevenLabs plan.';
+        }
+        if (str_contains($r, 'empty audio')) {
+            return 'ElevenLabs returned no audio for this reply. Please try again.';
+        }
+
+        return 'Voice playback is temporarily unavailable — the written reply is shown above.';
     }
 
     /**
