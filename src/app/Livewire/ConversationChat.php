@@ -44,7 +44,10 @@ class ConversationChat extends Component
     // force-released by the poll, so the UI can never hang indefinitely even
     // when broadcasting is disabled or a synthesis job dies silently.
     public ?int $processingDeadline = null;
-    private const PROCESSING_TIMEOUT_SECONDS = 45;
+    // ElevenLabs transcription + RAG + cloned-voice TTS is a real multi-step
+    // pipeline that can legitimately take 20-40s, so give it generous headroom
+    // before the UI force-releases with a timeout message.
+    private const PROCESSING_TIMEOUT_SECONDS = 90;
     public bool $showCrisisBanner = false;
     public ?array $crisisResources = null;
 
@@ -479,39 +482,71 @@ class ConversationChat extends Component
     {
         $this->checkCloningStatus();
 
-        $lastPersonaMsg = collect($this->messages)->where('role', 'persona')->last();
+        if (! $this->conversation) {
+            return;
+        }
 
-        if ($lastPersonaMsg) {
-            $msg = ConversationMessage::find($lastPersonaMsg['id']);
+        // The persona reply (and its cloned-voice audio) is created ASYNCHRONOUSLY
+        // inside the queued pipeline, so it may not be in $this->messages yet.
+        // Always resolve the latest persona message straight from the database.
+        $lastKnownPersonaId = collect($this->messages)->where('role', 'persona')->last()['id'] ?? null;
+
+        $msg = ConversationMessage::where('conversation_id', $this->conversation->id)
+            ->where('role', 'persona')
+            ->latest('created_at')
+            ->first();
+
+        if ($msg) {
+            $alreadyShown = collect($this->messages)
+                ->firstWhere('id', $msg->id);
+
+            // A brand-new persona reply landed (created by the job): pull the
+            // full message list in so the reply text + voice card render.
+            if (! $alreadyShown) {
+                $this->loadMessages();
+                $alreadyShown = collect($this->messages)->firstWhere('id', $msg->id);
+            }
 
             // Audio is ready: surface it and stop any spinner.
-            if ($msg && $msg->audio_path && $msg->audio_path !== 'error') {
-                if (empty($lastPersonaMsg['audio_path'])) {
-                    $url = url("/audio-stream/{$msg->id}");
+            if ($msg->audio_path && $msg->audio_path !== 'error') {
+                $url = url("/audio-stream/{$msg->id}");
+
+                // Only auto-play once (when we first see the audio for this reply).
+                if (empty($alreadyShown['audio_path']) || $msg->id !== $lastKnownPersonaId) {
                     $this->latestAudioUrl = $url;
                     $this->dispatch('play-audio', url: $url);
-
-                    $index = array_search($lastPersonaMsg['id'], array_column($this->messages, 'id'));
-                    if ($index !== false) {
-                        $this->messages[$index]['audio_path'] = $msg->audio_path;
-                        $this->messages[$index]['audio_url'] = $url;
-                    }
                 }
+
+                $index = array_search($msg->id, array_column($this->messages, 'id'));
+                if ($index !== false) {
+                    $this->messages[$index]['audio_path'] = $msg->audio_path;
+                    $this->messages[$index]['audio_url'] = $url;
+                }
+
                 $this->stopProcessing();
                 return;
             }
 
-            // Synthesis failed (job marked the message as 'error'): stop
-            // spinning and tell the user instead of waiting forever.
-            if ($msg && $msg->audio_path === 'error') {
+            // Synthesis failed (job marked the message as 'error'): the written
+            // reply is already shown, so stop spinning and inform the user.
+            if ($msg->audio_path === 'error') {
                 $this->stopProcessing();
                 $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown above.';
                 return;
             }
+
+            // A persona reply exists but audio is still being synthesized.
+            // Keep the spinner but do NOT let the deadline kill a live turn:
+            // the reply has landed, so we are no longer "stuck".
+            if (! $alreadyShown || empty($alreadyShown['audio_path'])) {
+                return;
+            }
         }
 
-        // Safety net: force-release a stuck processing state after the deadline.
+        // Safety net: only force-release when NO persona reply has been persisted
+        // yet and we have genuinely exceeded the deadline.
         if (($this->isProcessingVoiceNote || $this->isTyping)
+            && ! $msg
             && $this->processingDeadline !== null
             && now()->timestamp >= $this->processingDeadline) {
             $this->stopProcessing();

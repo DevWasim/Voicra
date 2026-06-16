@@ -141,16 +141,26 @@ class SynthesizeVoiceNoteJob implements ShouldQueue
                 }
             }
 
-            // Write complete audio to Minio
+            // Write complete audio to Minio first, so the playable reply exists
+            // regardless of what happens during the optional watermark step.
             Storage::disk('s3')->put($audioPath, $audioBytes, 'private');
 
-            // Embed provenance watermark (EU AI Act compliance)
-            $tempPath = tempnam(sys_get_temp_dir(), 'voicra_wm_');
-            file_put_contents($tempPath, $audioBytes);
-            app(AudioWatermarkService::class)->embedWatermark($tempPath, $this->userId, $this->personaId);
-            $watermarkedBytes = file_get_contents($tempPath);
-            @unlink($tempPath);
-            Storage::disk('s3')->put($audioPath, $watermarkedBytes, 'private');
+            // Embed provenance watermark (EU AI Act compliance) — best effort only.
+            // A watermark failure must NEVER discard a good cloned-voice reply.
+            try {
+                $tempPath = tempnam(sys_get_temp_dir(), 'voicra_wm_');
+                file_put_contents($tempPath, $audioBytes);
+                app(AudioWatermarkService::class)->embedWatermark($tempPath, $this->userId, $this->personaId);
+                $watermarkedBytes = file_get_contents($tempPath);
+                @unlink($tempPath);
+                if ($watermarkedBytes !== false && strlen($watermarkedBytes) > 0) {
+                    Storage::disk('s3')->put($audioPath, $watermarkedBytes, 'private');
+                }
+            } catch (\Throwable $wmError) {
+                Log::warning('SynthesizeVoiceNoteJob: watermark step skipped', [
+                    'error' => $wmError->getMessage(),
+                ]);
+            }
 
             $ttsMs = (int) ((microtime(true) - $ttsStart) * 1000);
 

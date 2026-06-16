@@ -39,7 +39,7 @@ class AudioWatermarkService
 
         try {
             $getId3 = new \getID3();
-            $fileInfo = $getID3->analyze($audioPath);
+            $fileInfo = $getId3->analyze($audioPath);
 
             $duration = $fileInfo['playtime_seconds'] ?? 0;
             $watermarkTimestamp = min(2.0, $duration * 0.1);
@@ -77,6 +77,7 @@ class AudioWatermarkService
         $getId3 = new \getID3();
 
         require_once $getId3->option_encode_tags_location;
+        // (variable name kept consistent below)
 
         $tagWriter = new \getid3_writetags();
         $tagWriter->filename = $audioPath;
@@ -119,7 +120,7 @@ class AudioWatermarkService
 
         try {
             $getId3 = new \getID3();
-            $fileInfo = $getID3->analyze($audioPath);
+            $fileInfo = $getId3->analyze($audioPath);
 
             if (isset($fileInfo['tags']['id3v2']['COMM'])) {
                 foreach ($fileInfo['tags']['id3v2']['COMM'] as $comment) {
