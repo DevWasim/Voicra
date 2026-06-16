@@ -6,6 +6,17 @@ $hasAudio = !empty($msg['audio_path']) || !empty($msg['audio_url']);
 $content = trim((string) ($msg['content'] ?? ''));
 $isProcessing = !$hasAudio && preg_match('/transcribing|processing|synthesizing/i', $content);
 $time = $msg['created_at'] ?? '';
+
+// The user's own voice note is recorded as webm, but be defensive and derive
+// the MIME from the stored extension so the <source> never mismatches.
+$audioExt = strtolower(pathinfo((string) ($msg['audio_path'] ?? ''), PATHINFO_EXTENSION));
+$audioMime = match ($audioExt) {
+    'mp3', 'mpeg' => 'audio/mpeg',
+    'wav' => 'audio/wav',
+    'ogg' => 'audio/ogg',
+    'mp4', 'm4a' => 'audio/mp4',
+    default => 'audio/webm',
+};
 @endphp
 
 @if($hasAudio)
@@ -25,7 +36,7 @@ $time = $msg['created_at'] ?? '';
         </div>
         <span class="sanctuary-audio-time" x-text="timeDisplay">0:00</span>
         <audio x-ref="audio" preload="metadata" style="display:none">
-            <source src="{{ $audioSrc }}" type="audio/webm">
+            <source src="{{ $audioSrc }}" type="{{ $audioMime }}">
         </audio>
     </div>
     <div class="sanctuary-msg-meta">

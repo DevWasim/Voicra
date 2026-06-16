@@ -16,7 +16,7 @@ class ConversationService
             'conversation_id' => $conversation->id,
             'role' => 'user',
             'content' => $userTextContent,
-            'audio_path' => $userAudioPath ? Storage::disk('s3')->url($userAudioPath) : null,
+            'audio_path' => $userAudioPath ?: null,
             'duration_seconds' => $userAudioDuration,
             'is_read' => true,
         ]);
@@ -61,14 +61,17 @@ class ConversationService
         ]);
 
         $audioContent = $elevenLabsResponse->body();
-        $filename = 'conversations/' . $conversation->id . '/' . Str::uuid() . '.mp3';
-        Storage::disk('s3')->put($filename, $audioContent);
+        // Store the relative storage key (NOT a full URL). The /audio-stream proxy
+        // streams the file with Storage::exists/get($path), which only works with a
+        // relative key. This also keeps audio_path consistent with the job pipeline.
+        $filename = 'audio/conversations/' . $conversation->id . '/' . Str::uuid() . '.mp3';
+        Storage::disk('s3')->put($filename, $audioContent, 'private');
 
         $aiMessage = ConversationMessage::create([
             'conversation_id' => $conversation->id,
             'role' => 'persona',
             'content' => $aiTextContent,
-            'audio_path' => Storage::disk('s3')->url($filename),
+            'audio_path' => $filename,
             'duration_seconds' => null,
             'is_read' => false,
         ]);

@@ -449,9 +449,12 @@ window.voiceNoteApp = function(conversationId, personaId) {
                     this.$wire.loadMessages();
                     this.$nextTick(() => {
                         this.scrollToBottom();
-                        if (e.audioUrl) {
-                            // Auto-play the cloned voice response
-                            setTimeout(() => this.playAudioUrl(e.audioUrl, e.messageId || 'external'), 500);
+                        // Auto-play the cloned voice response. Always play through the
+                        // /audio-stream proxy (reachable by the browser) rather than the
+                        // broadcast's internal Minio signed URL, which resolves to
+                        // minio:9000 and is not reachable from the client.
+                        if (e.messageId) {
+                            setTimeout(() => this.playAudioUrl(`/audio-stream/${e.messageId}`, e.messageId), 500);
                         }
                     });
                 })
