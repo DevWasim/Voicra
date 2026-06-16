@@ -2,89 +2,115 @@
 
 namespace App\Services;
 
+use App\Jobs\SynthesizeVoiceJob;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
-use Illuminate\Support\Facades\Http;
+use App\Services\Contracts\TranscriptionService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
+/**
+ * ConversationService
+ *
+ * Synchronous turn handler used by the Conversations screen. It transcribes the
+ * user's audio (when provided), generates the persona reply via the RAG engine,
+ * and synthesizes the reply in the persona's CLONED voice
+ * (persona->eleven_voice_id). It never falls back to a stock/default voice: if
+ * the persona has no cloned voice the reply is delivered as text only.
+ */
 class ConversationService
 {
-    public function processUserMessage(Conversation $conversation, string $userTextContent = null, string $userAudioPath = null, int $userAudioDuration = null): ConversationMessage
-    {
+    public function __construct(
+        private PersonaRAGService $rag,
+    ) {}
+
+    public function processUserMessage(
+        Conversation $conversation,
+        ?string $userTextContent = null,
+        ?string $userAudioPath = null,
+        ?int $userAudioDuration = null
+    ): ConversationMessage {
+        $persona = $conversation->persona;
+
+        // 1. Transcribe the user's audio so the persona responds to what was
+        //    actually said (instead of a placeholder string).
+        $userContent = $userTextContent;
+        if ($userAudioPath) {
+            $transcript = $this->transcribeUserAudio($userAudioPath);
+            if ($transcript !== null && trim($transcript) !== '') {
+                $userContent = $transcript;
+            }
+        }
+        $userContent = $userContent ?: 'Voice note';
+
         ConversationMessage::create([
             'conversation_id' => $conversation->id,
             'role' => 'user',
-            'content' => $userTextContent,
+            'message_type' => $userAudioPath ? 'voice_note' : 'text',
+            'content' => $userContent,
             'audio_path' => $userAudioPath ?: null,
             'duration_seconds' => $userAudioDuration,
             'is_read' => true,
         ]);
 
-        $memorial = $conversation->memorial;
-        $systemPrompt = $this->buildSystemPrompt($memorial);
-        
-        $messages = $conversation->messages()
+        // 2. Generate the persona reply via RAG (embedding + retrieval + LLM).
+        $history = $conversation->messages()
             ->orderBy('created_at', 'asc')
             ->get()
-            ->map(function ($msg) {
-                return [
-                    'role' => $msg->role === 'user' ? 'user' : 'assistant',
-                    'content' => $msg->content,
-                ];
-            })->toArray();
+            ->map(fn ($msg) => [
+                'role' => $msg->role === 'user' ? 'user' : 'persona',
+                'content' => $msg->content,
+            ])
+            ->toArray();
 
-        $claudeResponse = Http::withHeaders([
-            'x-api-key' => config('services.claude.key'),
-            'anthropic-version' => '2023-06-01',
-            'content-type' => 'application/json',
-        ])->post('https://api.anthropic.com/v1/messages', [
-            'model' => 'claude-3-opus-20240229',
-            'max_tokens' => 1024,
-            'system' => $systemPrompt,
-            'messages' => $messages,
-        ]);
-
-        $aiTextContent = $claudeResponse->json('content.0.text') ?? 'I am here with you.';
-
-        $voiceId = $memorial->voice_id ?? config('services.elevenlabs.default_voice_id');
-        $elevenLabsResponse = Http::withHeaders([
-            'xi-api-key' => config('services.elevenlabs.key'),
-            'Content-Type' => 'application/json',
-        ])->post("https://api.elevenlabs.io/v1/text-to-speech/{$voiceId}", [
-            'text' => $aiTextContent,
-            'model_id' => 'eleven_monolingual_v1',
-            'voice_settings' => [
-                'stability' => 0.5,
-                'similarity_boost' => 0.5,
-            ]
-        ]);
-
-        $audioContent = $elevenLabsResponse->body();
-        // Store the relative storage key (NOT a full URL). The /audio-stream proxy
-        // streams the file with Storage::exists/get($path), which only works with a
-        // relative key. This also keeps audio_path consistent with the job pipeline.
-        $filename = 'audio/conversations/' . $conversation->id . '/' . Str::uuid() . '.mp3';
-        Storage::disk('s3')->put($filename, $audioContent, 'private');
+        $result = $this->rag->generateResponse($persona, $userContent, $history);
 
         $aiMessage = ConversationMessage::create([
             'conversation_id' => $conversation->id,
             'role' => 'persona',
-            'content' => $aiTextContent,
-            'audio_path' => $filename,
-            'duration_seconds' => null,
+            'message_type' => 'voice_note',
+            'content' => $result['content'],
+            'confidence_score' => $result['confidence_score'] ?? null,
+            'chunks_used' => $result['chunks_used'] ?? 0,
+            'retrieved_chunk_ids' => $result['chunk_ids'] ?? [],
             'is_read' => false,
         ]);
+
+        // 3. Synthesize in the CLONED voice only. Never use a stock voice.
+        if ($persona && $persona->hasVoice()) {
+            SynthesizeVoiceJob::dispatch($aiMessage, $persona->eleven_voice_id, $result['content']);
+        }
 
         return $aiMessage;
     }
 
-    private function buildSystemPrompt($memorial): string
+    /**
+     * Transcribe the user's stored audio via the configured transcription
+     * service. Returns null on failure so the caller can fall back gracefully.
+     */
+    private function transcribeUserAudio(string $audioPath): ?string
     {
-        $traits = is_array($memorial->traits) ? implode(', ', $memorial->traits) : ($memorial->traits ?? 'warm, loving');
-        return "You are roleplaying as {$memorial->name}, a deceased loved one. " .
-               "Your personality traits are: {$traits}. " .
-               "Keep responses concise, warm, and natural as if spoken in a conversation. " .
-               "Never break character or acknowledge you are an AI.";
+        try {
+            $audio = Storage::disk('s3')->get($audioPath);
+            if (! $audio) {
+                return null;
+            }
+
+            $tmp = tempnam(sys_get_temp_dir(), 'voicra_user_');
+            file_put_contents($tmp, $audio);
+
+            $transcription = app(TranscriptionService::class)
+                ->transcribe($tmp, basename($audioPath));
+
+            @unlink($tmp);
+
+            return $transcription['text'] ?? null;
+        } catch (\Throwable $e) {
+            Log::warning('ConversationService: user audio transcription failed', [
+                'audio_path' => $audioPath,
+                'error' => $e->getMessage(),
+            ]);
+            return null;
+        }
     }
 }
