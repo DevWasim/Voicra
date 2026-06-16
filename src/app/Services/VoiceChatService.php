@@ -211,6 +211,7 @@ class VoiceChatService
         $conversation->increment('message_count', 2);
 
         $audioUrl = null;
+        $this->lastVoiceError = null;
         if ($persona && $persona->hasVoice()) {
             $audioUrl = $this->synthesizeReply($conversation, $personaMessage, $persona, $replyText);
         }
@@ -219,6 +220,7 @@ class VoiceChatService
             'persona_message' => $personaMessage->fresh(),
             'audio_url' => $audioUrl,
             'transcript' => $userContent,
+            'voice_error' => $this->lastVoiceError,
         ];
     }
 

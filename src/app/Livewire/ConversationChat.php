@@ -597,7 +597,10 @@ class ConversationChat extends Component
         } elseif (! $this->persona->hasVoice()) {
             $this->voiceNoteError = 'This memorial has no cloned voice yet — showing the written reply.';
         } else {
-            $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown.';
+            // Surface the real ElevenLabs reason (voice not found, bad key,
+            // quota, etc.) so the failure is diagnosable instead of generic.
+            $this->voiceNoteError = $result['voice_error']
+                ?? 'Voice playback is temporarily unavailable — the written reply is shown.';
         }
     }
 
