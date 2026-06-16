@@ -195,8 +195,9 @@ class ProcessVoiceNoteJob implements ShouldQueue
                 chunkIds: $result['chunk_ids'],
             );
 
-            // ─── Step 6: Clean up temporary voice input ─────────────
-            $this->cleanupMinioFile();
+            // Note: the uploaded voice note is intentionally NOT deleted here —
+            // it is the user's own voice note and remains referenced by the user
+            // message for playback in the chat.
 
             $totalMs = (int) ((microtime(true) - $startTime) * 1000);
             Log::info('ProcessVoiceNoteJob: Pipeline complete', [
