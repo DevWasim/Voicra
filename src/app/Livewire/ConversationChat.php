@@ -451,12 +451,14 @@ class ConversationChat extends Component
                 'content' => $m['content'],
             ])->toArray();
 
-            \App\Jobs\GeneratePersonaReplyJob::dispatch(
-                $this->conversation->id,
-                $this->persona->id,
-                $transcript,
-                $history
+            // Generate persona reply + cloned voice SYNCHRONOUSLY (no queue).
+            $result = app(\App\Services\VoiceChatService::class)->respondToText(
+                conversation: $this->conversation,
+                userContent: $transcript,
+                excludeMessageId: $userMsg->id,
             );
+
+            $this->appendPersonaReply($result);
 
             AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
 
