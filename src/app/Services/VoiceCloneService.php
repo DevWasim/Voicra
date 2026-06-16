@@ -304,11 +304,28 @@ class VoiceCloneService
             Log::error('VoiceCloneService: TTS synthesis failed', [
                 'voice_id' => $voiceId,
                 'status' => $response->status(),
+                'body' => $response->body(),
             ]);
-            throw new \RuntimeException("Voice synthesis failed: {$response->status()}");
+            // Include the ElevenLabs response body: it carries the real reason
+            // (e.g. "voice_not_found", "quota_exceeded", "invalid_api_key") which
+            // is essential for diagnosing why a cloned voice will not play.
+            throw new \RuntimeException(
+                "Voice synthesis failed: {$response->status()} — " . $response->body()
+            );
         }
 
-        return $response->body();
+        $bytes = $response->body();
+        if ($bytes === '' || strlen($bytes) < 256) {
+            // A 2xx with an empty/tiny body means no playable audio came back.
+            Log::error('VoiceCloneService: TTS returned empty audio', [
+                'voice_id' => $voiceId,
+                'bytes' => strlen($bytes),
+                'body' => substr($bytes, 0, 200),
+            ]);
+            throw new \RuntimeException('Voice synthesis returned empty audio');
+        }
+
+        return $bytes;
     }
 
     /**
