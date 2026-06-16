@@ -601,13 +601,13 @@ class ConversationChat extends Component
         if ($audioUrl) {
             $this->latestAudioUrl = $audioUrl;
             $this->dispatch('play-audio', url: $audioUrl);
-        } elseif (! $this->persona->hasVoice()) {
+        } elseif (! empty($result['voice_error'])) {
+            // A real failure reason (clone or synthesis) takes priority.
+            $this->voiceNoteError = $result['voice_error'];
+        } elseif (! $this->persona->fresh()->hasVoice()) {
             $this->voiceNoteError = 'This memorial has no cloned voice yet — showing the written reply.';
         } else {
-            // Surface the real ElevenLabs reason (voice not found, bad key,
-            // quota, etc.) so the failure is diagnosable instead of generic.
-            $this->voiceNoteError = $result['voice_error']
-                ?? 'Voice playback is temporarily unavailable — the written reply is shown.';
+            $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown.';
         }
     }
 
