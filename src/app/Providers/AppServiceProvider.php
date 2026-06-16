@@ -39,10 +39,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(ConversationService::class, function ($app) {
-            return new ConversationService();
-        });
-
+        // ConversationService and VoiceChatService are autowired by the container
+        // (they depend on TranscriptionService, PersonaRAGService and
+        // VoiceCloneService), so they must NOT be constructed with `new` here.
         $this->app->singleton(DeleteUserAccountAction::class, function ($app) {
             return new DeleteUserAccountAction();
         });
