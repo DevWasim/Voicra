@@ -343,23 +343,33 @@ class ConversationChat extends Component
                     'created_at' => now()->format('g:i A'),
                 ];
 
-                // ─── Dispatch async ElevenLabs transcription + reply pipeline ──
-                ProcessVoiceNoteJob::dispatch(
-                    minioPath: $minioPath,
-                    personaId: $this->persona->id,
-                    conversationId: $this->conversation->id,
-                    userId: Auth::id(),
-                    userMessageId: $userMsg->id,
+                // ─── Run the FULL turn synchronously through ElevenLabs ──────
+                // No queue/Horizon/broadcast dependency: VoiceChatService
+                // transcribes (Scribe), generates the RAG reply and synthesizes
+                // the cloned voice in-process, so the reply is ready now.
+                $result = app(\App\Services\VoiceChatService::class)->respondToUserMessage(
+                    conversation: $this->conversation,
+                    userMessage: $userMsg,
+                    userAudioPath: $minioPath,
                 );
+
+                // Reflect the resolved transcript on the user bubble.
+                $userMsg->refresh();
+                $idx = array_search($userMsg->id, array_column($this->messages, 'id'));
+                if ($idx !== false) {
+                    $this->messages[$idx]['content'] = $userMsg->content;
+                }
+
+                $this->appendPersonaReply($result);
 
                 app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
                 AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
+                $this->stopProcessing();
                 $this->dispatch('scroll-to-bottom');
 
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $this->voiceNoteError = 'Failed to process voice note — please try again';
-                $this->isProcessingVoiceNote = false;
-                $this->dispatch('voice-processing-complete');
+                $this->stopProcessing();
                 \Log::error('ConversationChat: handleVoiceText elevenlabs failed', [
                     'error' => $e->getMessage(),
                     'persona_id' => $this->persona->id,
@@ -441,12 +451,14 @@ class ConversationChat extends Component
                 'content' => $m['content'],
             ])->toArray();
 
-            \App\Jobs\GeneratePersonaReplyJob::dispatch(
-                $this->conversation->id,
-                $this->persona->id,
-                $transcript,
-                $history
+            // Generate persona reply + cloned voice SYNCHRONOUSLY (no queue).
+            $result = app(\App\Services\VoiceChatService::class)->respondToText(
+                conversation: $this->conversation,
+                userContent: $transcript,
+                excludeMessageId: $userMsg->id,
             );
+
+            $this->appendPersonaReply($result);
 
             AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
 
@@ -462,8 +474,7 @@ class ConversationChat extends Component
             $this->dispatch('scroll-to-bottom');
         } catch (\Exception $e) {
             $this->voiceNoteError = 'Failed to process voice text — please try again';
-            $this->isProcessingVoiceNote = false;
-            $this->dispatch('voice-processing-complete');
+            $this->stopProcessing();
             \Log::error('ConversationChat: handleVoiceText webspeech failed', [
                 'error' => $e->getMessage(),
                 'persona_id' => $this->persona->id,
@@ -551,6 +562,42 @@ class ConversationChat extends Component
             && now()->timestamp >= $this->processingDeadline) {
             $this->stopProcessing();
             $this->voiceNoteError = 'That took longer than expected — please try sending your message again.';
+        }
+    }
+
+    /**
+     * Append a freshly generated persona reply (from VoiceChatService) to the
+     * in-memory message list and trigger immediate cloned-voice playback.
+     *
+     * @param  array{persona_message: \App\Models\ConversationMessage, audio_url: ?string}  $result
+     */
+    private function appendPersonaReply(array $result): void
+    {
+        $msg = $result['persona_message'];
+        $audioUrl = $result['audio_url'] ?? null;
+
+        $this->messages[] = [
+            'id' => $msg->id,
+            'role' => 'persona',
+            'message_type' => $msg->message_type ?? 'voice_note',
+            'content' => $msg->content,
+            'audio_path' => $msg->audio_path,
+            'audio_url' => $audioUrl,
+            'audio_duration_seconds' => $msg->audio_duration_seconds,
+            'confidence_score' => $msg->confidence_score,
+            'confidence_level' => $msg->getConfidenceLevel(),
+            'confidence_color' => $msg->getConfidenceColor(),
+            'chunks_used' => $msg->chunks_used,
+            'created_at' => $msg->created_at->format('g:i A'),
+        ];
+
+        if ($audioUrl) {
+            $this->latestAudioUrl = $audioUrl;
+            $this->dispatch('play-audio', url: $audioUrl);
+        } elseif (! $this->persona->hasVoice()) {
+            $this->voiceNoteError = 'This memorial has no cloned voice yet — showing the written reply.';
+        } else {
+            $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown.';
         }
     }
 
