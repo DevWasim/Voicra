@@ -343,23 +343,33 @@ class ConversationChat extends Component
                     'created_at' => now()->format('g:i A'),
                 ];
 
-                // ─── Dispatch async ElevenLabs transcription + reply pipeline ──
-                ProcessVoiceNoteJob::dispatch(
-                    minioPath: $minioPath,
-                    personaId: $this->persona->id,
-                    conversationId: $this->conversation->id,
-                    userId: Auth::id(),
-                    userMessageId: $userMsg->id,
+                // ─── Run the FULL turn synchronously through ElevenLabs ──────
+                // No queue/Horizon/broadcast dependency: VoiceChatService
+                // transcribes (Scribe), generates the RAG reply and synthesizes
+                // the cloned voice in-process, so the reply is ready now.
+                $result = app(\App\Services\VoiceChatService::class)->respondToUserMessage(
+                    conversation: $this->conversation,
+                    userMessage: $userMsg,
+                    userAudioPath: $minioPath,
                 );
+
+                // Reflect the resolved transcript on the user bubble.
+                $userMsg->refresh();
+                $idx = array_search($userMsg->id, array_column($this->messages, 'id'));
+                if ($idx !== false) {
+                    $this->messages[$idx]['content'] = $userMsg->content;
+                }
+
+                $this->appendPersonaReply($result);
 
                 app(SessionGuardService::class)->recordMinutes(Auth::user(), 1);
                 AuditLog::record('voice_note_sent', Auth::id(), $this->persona->id, $this->conversation->id);
+                $this->stopProcessing();
                 $this->dispatch('scroll-to-bottom');
 
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $this->voiceNoteError = 'Failed to process voice note — please try again';
-                $this->isProcessingVoiceNote = false;
-                $this->dispatch('voice-processing-complete');
+                $this->stopProcessing();
                 \Log::error('ConversationChat: handleVoiceText elevenlabs failed', [
                     'error' => $e->getMessage(),
                     'persona_id' => $this->persona->id,
