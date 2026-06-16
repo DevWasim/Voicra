@@ -6,6 +6,18 @@ $hasAudio = !empty($msg['audio_path']) || !empty($msg['audio_url']);
 $content = trim((string) ($msg['content'] ?? ''));
 $isProcessing = !$hasAudio && (($msg['message_type'] ?? 'text') === 'voice_note');
 $time = $msg['created_at'] ?? '';
+
+// Persona replies are synthesized by ElevenLabs and stored as MP3. Declaring
+// the wrong type on <source> makes browsers refuse to load the audio, so derive
+// the MIME from the real file extension (default to mpeg for cloned voices).
+$audioExt = strtolower(pathinfo((string) ($msg['audio_path'] ?? ''), PATHINFO_EXTENSION));
+$audioMime = match ($audioExt) {
+    'wav' => 'audio/wav',
+    'webm' => 'audio/webm',
+    'ogg' => 'audio/ogg',
+    'mp4', 'm4a' => 'audio/mp4',
+    default => 'audio/mpeg',
+};
 @endphp
 
 @if($hasAudio)
@@ -25,7 +37,7 @@ $time = $msg['created_at'] ?? '';
         </div>
         <span class="sanctuary-audio-time" x-text="timeDisplay">0:00</span>
         <audio x-ref="audio" preload="metadata" style="display:none">
-            <source src="{{ $audioSrc }}" type="audio/webm">
+            <source src="{{ $audioSrc }}" type="{{ $audioMime }}">
         </audio>
     </div>
     <div class="sanctuary-msg-meta">
