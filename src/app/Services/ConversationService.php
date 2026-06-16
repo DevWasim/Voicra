@@ -16,7 +16,7 @@ class ConversationService
             'conversation_id' => $conversation->id,
             'role' => 'user',
             'content' => $userTextContent,
-            'audio_path' => $userAudioPath ? Storage::disk('s3')->url($userAudioPath) : null,
+            'audio_path' => $userAudioPath ?: null,
             'duration_seconds' => $userAudioDuration,
             'is_read' => true,
         ]);
