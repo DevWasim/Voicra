@@ -109,6 +109,112 @@ class VoiceChatService
     }
 
     /**
+     * Respond to an ALREADY-PERSISTED user message. Used by ConversationChat,
+     * which creates the user message itself (with the uploaded recording) and
+     * then needs the synchronous reply.
+     *
+     * When $userAudioPath is given and the user message still holds a
+     * placeholder transcript, the audio is transcribed and the user message is
+     * updated in place before generating the reply.
+     *
+     * @return array{persona_message: ConversationMessage, audio_url: ?string, transcript: string}
+     */
+    public function respondToUserMessage(
+        Conversation $conversation,
+        ConversationMessage $userMessage,
+        ?string $userAudioPath = null,
+    ): array {
+        $persona = $conversation->persona;
+
+        // Resolve the text the persona must respond to.
+        $userContent = (string) $userMessage->content;
+        $isPlaceholder = $userContent === '' || str_contains($userContent, 'transcribing');
+
+        if ($userAudioPath && $isPlaceholder) {
+            $transcript = $this->transcribe($userAudioPath);
+            if ($transcript !== null && trim($transcript) !== '') {
+                $userContent = $transcript;
+                $userMessage->update(['content' => $userContent]);
+            }
+        }
+        $userContent = trim($userContent) !== '' && ! $isPlaceholder
+            ? $userContent
+            : (trim($userContent) !== '' ? $userContent : 'Voice note');
+
+        return $this->generateAndSynthesize($conversation, $persona, $userContent, $userMessage->id);
+    }
+
+    /**
+     * Generate the persona reply for plain text (no user audio) and synthesize
+     * the cloned voice synchronously. Used by the text + web-speech paths.
+     *
+     * @return array{persona_message: ConversationMessage, audio_url: ?string, transcript: string}
+     */
+    public function respondToText(
+        Conversation $conversation,
+        string $userContent,
+        ?string $excludeMessageId = null,
+    ): array {
+        return $this->generateAndSynthesize(
+            $conversation,
+            $conversation->persona,
+            $userContent,
+            $excludeMessageId,
+        );
+    }
+
+    /**
+     * Shared: build history, generate the RAG reply, persist it and synthesize
+     * the cloned voice in-process.
+     *
+     * @return array{persona_message: ConversationMessage, audio_url: ?string, transcript: string}
+     */
+    private function generateAndSynthesize(
+        Conversation $conversation,
+        ?Persona $persona,
+        string $userContent,
+        ?string $excludeMessageId = null,
+    ): array {
+        $history = $conversation->messages()
+            ->when($excludeMessageId, fn ($q) => $q->where('id', '!=', $excludeMessageId))
+            ->orderBy('created_at', 'asc')
+            ->take(20)
+            ->get()
+            ->map(fn ($m) => [
+                'role' => $m->role === 'user' ? 'user' : 'persona',
+                'content' => $m->content,
+            ])
+            ->toArray();
+
+        $result = $this->rag->generateResponse($persona, $userContent, $history);
+        $replyText = $result['content'] ?? 'I am here with you.';
+
+        $personaMessage = ConversationMessage::create([
+            'conversation_id' => $conversation->id,
+            'role' => 'persona',
+            'message_type' => 'voice_note',
+            'content' => $replyText,
+            'confidence_score' => $result['confidence_score'] ?? null,
+            'chunks_used' => $result['chunks_used'] ?? 0,
+            'retrieved_chunk_ids' => $result['chunk_ids'] ?? [],
+            'is_read' => false,
+        ]);
+
+        $conversation->increment('message_count', 2);
+
+        $audioUrl = null;
+        if ($persona && $persona->hasVoice()) {
+            $audioUrl = $this->synthesizeReply($conversation, $personaMessage, $persona, $replyText);
+        }
+
+        return [
+            'persona_message' => $personaMessage->fresh(),
+            'audio_url' => $audioUrl,
+            'transcript' => $userContent,
+        ];
+    }
+
+    /**
      * Synthesize the persona reply with the cloned ElevenLabs voice and store it.
      * Returns a browser-playable proxy URL, or null on failure (text-only).
      */
