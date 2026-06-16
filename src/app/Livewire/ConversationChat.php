@@ -474,8 +474,7 @@ class ConversationChat extends Component
             $this->dispatch('scroll-to-bottom');
         } catch (\Exception $e) {
             $this->voiceNoteError = 'Failed to process voice text — please try again';
-            $this->isProcessingVoiceNote = false;
-            $this->dispatch('voice-processing-complete');
+            $this->stopProcessing();
             \Log::error('ConversationChat: handleVoiceText webspeech failed', [
                 'error' => $e->getMessage(),
                 'persona_id' => $this->persona->id,
@@ -563,6 +562,42 @@ class ConversationChat extends Component
             && now()->timestamp >= $this->processingDeadline) {
             $this->stopProcessing();
             $this->voiceNoteError = 'That took longer than expected — please try sending your message again.';
+        }
+    }
+
+    /**
+     * Append a freshly generated persona reply (from VoiceChatService) to the
+     * in-memory message list and trigger immediate cloned-voice playback.
+     *
+     * @param  array{persona_message: \App\Models\ConversationMessage, audio_url: ?string}  $result
+     */
+    private function appendPersonaReply(array $result): void
+    {
+        $msg = $result['persona_message'];
+        $audioUrl = $result['audio_url'] ?? null;
+
+        $this->messages[] = [
+            'id' => $msg->id,
+            'role' => 'persona',
+            'message_type' => $msg->message_type ?? 'voice_note',
+            'content' => $msg->content,
+            'audio_path' => $msg->audio_path,
+            'audio_url' => $audioUrl,
+            'audio_duration_seconds' => $msg->audio_duration_seconds,
+            'confidence_score' => $msg->confidence_score,
+            'confidence_level' => $msg->getConfidenceLevel(),
+            'confidence_color' => $msg->getConfidenceColor(),
+            'chunks_used' => $msg->chunks_used,
+            'created_at' => $msg->created_at->format('g:i A'),
+        ];
+
+        if ($audioUrl) {
+            $this->latestAudioUrl = $audioUrl;
+            $this->dispatch('play-audio', url: $audioUrl);
+        } elseif (! $this->persona->hasVoice()) {
+            $this->voiceNoteError = 'This memorial has no cloned voice yet — showing the written reply.';
+        } else {
+            $this->voiceNoteError = 'Voice playback is temporarily unavailable — the written reply is shown.';
         }
     }
 
