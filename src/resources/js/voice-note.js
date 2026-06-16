@@ -289,37 +289,39 @@ window.voiceNoteApp = function(conversationId, personaId) {
             this.finalConfidence = null;
             this.recordedAudioBlob = null;
 
-            if (transcript && transcript.trim().length > 0) {
+            // If we captured audio, always send it: the backend transcribes it
+            // with ElevenLabs Scribe, so we do NOT need a browser transcript.
+            if (audioBlob && audioBlob.size > 0) {
                 this.isProcessingVoice = true;
-
-                // Convert audio blob to base64 if we have one
-                if (audioBlob && audioBlob.size > 0) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                        const audioBase64 = reader.result; // data:audio/webm;base64,...
-                        this.$wire.handleVoiceText(
-                            transcript,
-                            confidence,
-                            personaId,
-                            audioBase64
-                        );
-                        if (inputEl) {
-                            inputEl.value = '';
-                            inputEl.dispatchEvent(new Event('input'));
-                        }
-                    };
-                    reader.readAsDataURL(audioBlob);
-                } else {
-                    // No audio blob — send transcript only
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const audioBase64 = reader.result; // data:audio/webm;base64,...
                     this.$wire.handleVoiceText(
-                        transcript,
+                        transcript || '',
                         confidence,
-                        personaId
+                        personaId,
+                        audioBase64
                     );
                     if (inputEl) {
                         inputEl.value = '';
                         inputEl.dispatchEvent(new Event('input'));
                     }
+                };
+                reader.readAsDataURL(audioBlob);
+                return;
+            }
+
+            // No audio captured — fall back to the browser transcript if present.
+            if (transcript && transcript.trim().length > 0) {
+                this.isProcessingVoice = true;
+                this.$wire.handleVoiceText(
+                    transcript,
+                    confidence,
+                    personaId
+                );
+                if (inputEl) {
+                    inputEl.value = '';
+                    inputEl.dispatchEvent(new Event('input'));
                 }
             } else {
                 this.showToast("Couldn't hear that clearly — please try again or type your message", 2000);
