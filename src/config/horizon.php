@@ -168,6 +168,23 @@ return [
                 'timeout' => 300,
                 'nice' => 0,
             ],
+
+            // ── Persistent User Memory extraction + summarization ──
+            // Isolated queue for memory-related background jobs.
+            // Low concurrency to avoid LLM API rate limits.
+            'memories' => [
+                'connection' => 'redis',
+                'queue' => ['memories'],
+                'balance' => 'auto',
+                'minProcesses' => 1,
+                'maxProcesses' => 3,
+                'maxJobs' => 0,
+                'maxTime' => 0,
+                'memory' => 256,
+                'tries' => 3,
+                'timeout' => 120,
+                'nice' => 10,
+            ],
         ],
 
         'local' => [
@@ -230,6 +247,20 @@ return [
                 'memory' => 128,
                 'tries' => 3,
                 'timeout' => 300,
+            ],
+
+            // ── Persistent User Memory extraction + summarization ──
+            'memories' => [
+                'connection' => 'redis',
+                'queue' => ['memories'],
+                'balance' => 'auto',
+                'minProcesses' => 1,
+                'maxProcesses' => 3,
+                'maxJobs' => 0,
+                'maxTime' => 0,
+                'memory' => 256,
+                'tries' => 3,
+                'timeout' => 120,
             ],
         ],
     ],

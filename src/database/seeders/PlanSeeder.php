@@ -43,6 +43,7 @@ class PlanSeeder extends Seeder
                 'has_yearly' => true,
                 'max_personas' => 1,
                 'max_voice_minutes' => 0,
+                'has_memory_feature' => false,
                 'trial_days' => 0,
                 'features' => [
                     ['label' => '1 memorial persona', 'feature_key' => 'max_personas', 'feature_value' => '1', 'is_highlighted' => true, 'sort_order' => 1],
@@ -70,6 +71,7 @@ class PlanSeeder extends Seeder
                 'has_yearly' => true,
                 'max_personas' => 3,
                 'max_voice_minutes' => 60,
+                'has_memory_feature' => true,
                 'trial_days' => 7,
                 'features' => [
                     ['label' => '3 memorial personas', 'feature_key' => 'max_personas', 'feature_value' => '3', 'is_highlighted' => true, 'sort_order' => 1],
@@ -99,6 +101,7 @@ class PlanSeeder extends Seeder
                 'has_yearly' => true,
                 'max_personas' => null,
                 'max_voice_minutes' => null,
+                'has_memory_feature' => true,
                 'trial_days' => 7,
                 'features' => [
                     ['label' => 'Unlimited memorial personas', 'feature_key' => 'max_personas', 'feature_value' => 'unlimited', 'is_highlighted' => true, 'sort_order' => 1],

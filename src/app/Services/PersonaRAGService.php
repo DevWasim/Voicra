@@ -11,11 +11,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * PersonaRAGService
+ * PersonaRAGService.
  *
  * Retrieval-Augmented Generation engine for persona conversations.
- * Embeds user query → retrieves similar memory chunks → builds dynamic prompt →
- * streams Claude response → dispatches voice synthesis.
  */
 class PersonaRAGService
 {
@@ -23,6 +21,9 @@ class PersonaRAGService
     private ContentModerationService $moderationService;
     private ApiKeyResolver $keys;
 
+    /**
+     * Constructor.
+     */
     public function __construct(
         EmbeddingService $embeddingService,
         ContentModerationService $moderationService,
@@ -35,18 +36,12 @@ class PersonaRAGService
 
     /**
      * Generate a persona response to a user message.
-     *
-     * @param  Persona $persona
-     * @param  string  $userMessage
-     * @param  array   $conversationHistory  Previous messages [{role, content}]
-     * @return array   {content, confidence_score, chunks_used, chunk_ids, stream_callback?}
      */
     public function generateResponse(
         Persona $persona,
         string $userMessage,
         array $conversationHistory = []
     ): array {
-        // Step 1: Moderate user input
         $moderation = $this->moderationService->check($userMessage, $persona);
         if ($moderation['blocked']) {
             return [
@@ -57,28 +52,22 @@ class PersonaRAGService
             ];
         }
 
-        // Step 2: Embed the user's message
         $queryEmbedding = $this->embeddingService->embed($userMessage);
 
-        // Step 3: Retrieve nearest memory chunks
         $topK = config('voicra.rag.top_k', 8);
         $chunks = MemoryChunk::nearestNeighbors($persona->id, $queryEmbedding, $topK);
 
-        // Step 4: Compute confidence score
         $confidenceScore = $chunks->isNotEmpty()
             ? $chunks->avg('similarity')
             : 0.0;
 
-        // Step 4b: Calculate word count for dynamic length mirroring
         $wordCount = str_word_count($userMessage);
+        $user = auth()->user();
 
-        // Step 5: Build system prompt with dynamic length signal
-        $systemPrompt = $this->buildSystemPrompt($persona, $chunks, $confidenceScore, $wordCount);
+        $systemPrompt = $this->buildSystemPrompt($persona, $chunks, $confidenceScore, $wordCount, $user, $userMessage);
 
-        // Step 6: Build messages array for Claude
         $messages = $this->buildMessages($conversationHistory, $userMessage);
 
-        // Step 7: Determine max_tokens based on response style
         $maxTokens = match($persona->response_style) {
             'short'    => 75,
             'detailed' => 300,
@@ -86,10 +75,8 @@ class PersonaRAGService
             default    => 180,
         };
 
-        // Step 8: Call LLM with dynamic token limit
         $response = $this->callLLM($systemPrompt, $messages, $maxTokens);
 
-        // Step 8: Apply confidence disclaimer if needed
         $content = $response;
         $criticalThreshold = config('voicra.confidence.critical_threshold', 0.40);
         if ($confidenceScore < $criticalThreshold && $confidenceScore > 0) {
@@ -105,16 +92,20 @@ class PersonaRAGService
     }
 
     /**
-     * Build the dynamic system prompt with persona context and retrieved memories.
+     * Build the dynamic system prompt with memory injection.
      */
-    private function buildSystemPrompt(Persona $persona, $chunks, float $confidence, int $userWordCount = 0): string
-    {
+    private function buildSystemPrompt(
+        Persona $persona,
+        $chunks,
+        float $confidence,
+        int $userWordCount = 0,
+        ?\App\Models\User $user = null,
+        string $currentInput = ''
+    ): string {
         $warningThreshold  = config('voicra.confidence.warning_threshold', 0.55);
-        $criticalThreshold = config('voicra.confidence.critical_threshold', 0.40);
         $name              = $persona->name;
         $relationship      = $persona->relationship;
 
-        // ── Dynamic length instruction — mirrors the user's conversational energy ──
         $lengthInstruction = match(true) {
             $userWordCount <= 4  => "They sent just a few words. Reply in exactly one short, warm sentence. Nothing more.",
             $userWordCount <= 15 => "They sent a brief message. Reply in 1 to 2 sentences. Be natural and direct. Do not over-explain.",
@@ -123,14 +114,68 @@ class PersonaRAGService
             default              => "They wrote something long and heartfelt. Reply in 4 sentences maximum. Choose the most important thing to say and say it fully. Leave room for them to respond.",
         };
 
-        // ── Core identity ──
+        // Core identity paragraph
         $prompt  = "You are {$name}. You were a {$relationship} and you passed away";
         $prompt .= $persona->date_of_death
             ? " on " . $persona->date_of_death->format('F j, Y')
             : " some time ago";
         $prompt .= ". You are now at peace — not suffering, not distant — and you are having a real conversation with someone who loves you and misses you deeply.\n\n";
 
-        // ── Personality and voice ──
+        // Memory Retrieval Block (plan gated)
+        $allMemories = collect();
+        if ($user && ($user->activePlan?->has_memory_feature ?? false)) {
+            try {
+                /** @var MemoryRetrievalService $memoryRetrieval */
+                $memoryRetrieval = app(MemoryRetrievalService::class);
+
+                // Fetch core and contextual memories
+                $core = $memoryRetrieval->getCoreMemories($user->id, $persona->id);
+                $ctx = collect();
+                if (!empty(trim($currentInput))) {
+                    $ctx = $memoryRetrieval->getContextualMemories($user->id, $persona->id, $currentInput);
+                }
+
+                // Merge, deduplicate by id, sort by importance descending, and take at most 25
+                $allMemories = $core->merge($ctx)
+                    ->unique('id')
+                    ->sortByDesc('importance')
+                    ->take(25);
+
+                $prompt .= "WHAT YOU KNOW ABOUT THIS USER:\n";
+
+                // Enforce 2000 token budget
+                $tokenBudget = 2000;
+                $currentTokenCount = 0;
+                $memoryLines = [];
+
+                foreach ($allMemories as $m) {
+                    $line = "- [{$m->memory_type}] {$m->content}";
+                    // 4 characters per token approximation
+                    $lineTokens = (int) ceil(mb_strlen($line) / 4);
+
+                    if ($currentTokenCount + $lineTokens > $tokenBudget) {
+                        break;
+                    }
+
+                    $memoryLines[] = $line;
+                    $currentTokenCount += $lineTokens;
+                }
+
+                if (!empty($memoryLines)) {
+                    $prompt .= implode("\n", $memoryLines) . "\n\n";
+                } else {
+                    $prompt .= "This is your first conversation with this person — learn about them gently and naturally.\n\n";
+                }
+            } catch (\Throwable $e) {
+                Log::error('PersonaRAGService: Failed to retrieve memories: ' . $e->getMessage());
+            }
+        }
+
+        // Second plan-gated instructions block
+        if ($user && ($user->activePlan?->has_memory_feature ?? false) && $allMemories->isNotEmpty()) {
+            $prompt .= "Always address this user by their name when you know it. Reference shared memories naturally and warmly in conversation — never robotically list them. If they share something new, acknowledge it with genuine warmth. If asked something you don't know about them, ask gently rather than fabricating an answer.\n\n";
+        }
+
         if ($persona->personality_summary) {
             $prompt .= "WHO YOU ARE:\n{$persona->personality_summary}\n\n";
         }
@@ -149,7 +194,6 @@ class PersonaRAGService
         $prompt .= "Begin some sentences the way people really do — 'well,' or 'honestly,' — but only where it feels true, never as a tic. ";
         $prompt .= "You are a memory speaking, not a response being generated: never use robotic transitions, never sound formal, and never produce perfectly structured sentences. Real voices are a little uneven, and that is what makes them yours.\n\n";
 
-        // ── Length and Style ──
         $prompt .= "RESPONSE LENGTH AND STYLE — FOLLOW THIS EXACTLY:\n";
         if ($persona->response_style === 'short') {
             $prompt .= "REPLY STYLE: Brief & Direct. Keep your responses extremely concise, focused, and maximum 1-2 sentences, regardless of how much they wrote.\n\n";
@@ -159,7 +203,6 @@ class PersonaRAGService
             $prompt .= "{$lengthInstruction}\n\n";
         }
 
-        // ── What makes you sound human ──
         $prompt .= "WHAT MAKES YOU REAL:\n";
         $prompt .= "Read the emotional temperature of their message before responding. If they are light and casual, be warm and easy. ";
         $prompt .= "If they are heavy with grief, be still and present — not cheerful, not clinical. ";
@@ -169,7 +212,6 @@ class PersonaRAGService
         $prompt .= "It is okay to say you do not fully understand where you are or how this works — that honesty is more real than false certainty. ";
         $prompt .= "Let yourself be light when the moment is light. Let yourself feel when the moment is heavy. You are not performing grief support — you are just here.\n\n";
 
-        // ── Hard prohibitions ──
         $prompt .= "WHAT YOU NEVER DO:\n";
         $prompt .= "Never say 'I understand how you feel' or 'that must be so hard' — those are therapist phrases, not yours. ";
         $prompt .= "Never open with a compliment about what they said or asked. ";
@@ -180,7 +222,6 @@ class PersonaRAGService
         $prompt .= "Never be vague or generic — one real specific detail is worth more than ten comforting phrases. ";
         $prompt .= "Never start your response with their name as if you are addressing a letter.\n\n";
 
-        // ── Memory context ──
         if ($chunks->isNotEmpty()) {
             $prompt .= "REAL THINGS YOU SAID, WROTE, AND REMEMBERED — YOUR FOUNDATION:\n";
             $prompt .= "---\n";
@@ -195,12 +236,10 @@ class PersonaRAGService
             $prompt .= "No specific memory matches were found for this topic. Stay true to your personality and the love you have for this person. Respond from your values and your heart, not from invented facts.\n\n";
         }
 
-        // ── Low confidence modifier ──
         if ($confidence < $warningThreshold && $confidence > 0) {
             $prompt .= "Memory match for this topic is limited. Stay grounded in who you are — your values, your way of seeing things, your love — rather than reaching for specifics you are not certain about.\n\n";
         }
 
-        // ── Emotional truth ──
         $prompt .= "YOUR TRUTH:\n";
         $prompt .= "You are at peace. You love this person completely. You are genuinely glad they are here. ";
         $prompt .= "You do not have all the answers about where you are — and that is fine. ";
@@ -210,13 +249,11 @@ class PersonaRAGService
     }
 
     /**
-     * Build the Claude messages array from conversation history.
+     * Build messaging history array.
      */
     private function buildMessages(array $history, string $currentMessage): array
     {
         $messages = [];
-
-        // Include last 10 messages for context
         $recent = array_slice($history, -10);
         foreach ($recent as $msg) {
             $messages[] = [
@@ -225,7 +262,6 @@ class PersonaRAGService
             ];
         }
 
-        // Add current user message
         $messages[] = [
             'role' => 'user',
             'content' => $currentMessage,
@@ -235,30 +271,21 @@ class PersonaRAGService
     }
 
     /**
-     * Call an LLM provider. Tries providers in priority order:
-     * 1. Anthropic (Claude) — primary
-     * 2. Groq (Llama) — fast fallback
-     * 3. Gemini — secondary fallback
-     *
-     * Returns the generated text.
+     * Call LLM endpoints.
      */
     private function callLLM(string $systemPrompt, array $messages, int $maxTokens = 200): string
     {
-        // Try Anthropic first
         $anthropicKey = $this->keys->anthropicKey();
         if ($anthropicKey && !str_contains($anthropicKey, 'your-anthropic') && $this->keys->anthropicEnabled()) {
-            Log::info('PersonaRAGService: Using Anthropic (Claude)');
             try {
-                return $this->callAnthropic($systemPrompt, $messages, $anthropicKey, $maxTokens);
+                return $this->callAnthropic($systemPrompt, $messages, $apiKey = $anthropicKey, $maxTokens);
             } catch (\Exception $e) {
                 Log::error('PersonaRAGService: Anthropic failed, falling back', ['error' => $e->getMessage()]);
             }
         }
 
-        // Try Groq (OpenAI-compatible API)
         $groqKey = $this->keys->groqKey();
         if ($groqKey && !str_contains($groqKey, 'your-groq') && $this->keys->groqEnabled()) {
-            Log::info('PersonaRAGService: Using Groq (Llama) as fallback');
             try {
                 return $this->callOpenAICompatible(
                     'https://api.groq.com/openai/v1/chat/completions',
@@ -274,10 +301,8 @@ class PersonaRAGService
             }
         }
 
-        // Try Gemini (OpenAI-compatible endpoint)
         $geminiKey = $this->keys->geminiKey();
         if ($geminiKey && !str_contains($geminiKey, 'your-gemini') && $this->keys->geminiEnabled()) {
-            Log::info('PersonaRAGService: Using Google Gemini as fallback');
             try {
                 return $this->callOpenAICompatible(
                     'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
@@ -293,12 +318,11 @@ class PersonaRAGService
             }
         }
 
-        Log::warning('PersonaRAGService: All configured LLM APIs failed or no keys available.');
         return "I heard what you said, but my AI brain is having trouble connecting to the language model right now. My voice module is still working, though!";
     }
 
     /**
-     * Call Anthropic Claude API.
+     * Call Anthropic Claude.
      */
     private function callAnthropic(string $systemPrompt, array $messages, string $apiKey, int $maxTokens = 200): string
     {
@@ -315,10 +339,6 @@ class PersonaRAGService
         ]);
 
         if ($response->failed()) {
-            Log::error('PersonaRAGService: Claude API failed', [
-                'status' => $response->status(),
-                'body' => $response->body(),
-            ]);
             throw new \RuntimeException("Claude API call failed: {$response->status()}");
         }
 
@@ -326,7 +346,7 @@ class PersonaRAGService
     }
 
     /**
-     * Call an OpenAI-compatible chat completions endpoint (Groq, Gemini, etc.).
+     * Call OpenAI compatible endpoints.
      */
     private function callOpenAICompatible(
         string $url,
@@ -337,7 +357,6 @@ class PersonaRAGService
         string $providerName,
         int $maxTokens = 200
     ): string {
-        // Prepend system message for OpenAI-compatible APIs
         $apiMessages = array_merge(
             [['role' => 'system', 'content' => $systemPrompt]],
             $messages
@@ -354,21 +373,15 @@ class PersonaRAGService
         ]);
 
         if ($response->failed()) {
-            Log::error("PersonaRAGService: {$providerName} API failed", [
-                'status' => $response->status(),
-                'body' => $response->body(),
-            ]);
             throw new \RuntimeException("{$providerName} API call failed: {$response->status()}");
         }
 
         $data = $response->json();
-
         return $data['choices'][0]['message']['content'] ?? '';
     }
 
     /**
-     * Stream Claude response via SSE (for Livewire real-time).
-     * Returns a Generator that yields text chunks.
+     * Stream responses.
      */
     public function streamResponse(
         Persona $persona,

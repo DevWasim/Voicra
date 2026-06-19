@@ -10,6 +10,7 @@ use App\Models\Persona;
 use App\Models\Subscription;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Models\UserMemory;
 use App\Observers\PersonaObserver;
 use App\Services\ConversationService;
 use App\Actions\DeleteUserAccountAction;
@@ -25,6 +26,7 @@ use App\Policies\GriefResourcePolicy;
 use App\Policies\PersonaPolicy;
 use App\Policies\SubscriptionPolicy;
 use App\Policies\SystemSettingPolicy;
+use App\Policies\UserMemoryPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -75,6 +77,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Announcement::class, AnnouncementPolicy::class);
         Gate::policy(AdminUser::class, AdminUserPolicy::class);
         Gate::policy(SystemSetting::class, SystemSettingPolicy::class);
+        Gate::policy(UserMemory::class, UserMemoryPolicy::class);
+
+        // ── Memory Feature Gate ──────────────────────────────────────────
+        // Single source of truth for the paid-only persistent memory check.
+        // Any future memory-touching route, controller, or middleware can
+        // use Gate::allows('use-memory') instead of duplicating the plan check.
+        Gate::define('use-memory', function (User $user): bool {
+            return (bool) ($user->currentPlan?->has_memory_feature ?? false);
+        });
 
         Persona::observe(PersonaObserver::class);
         Plan::observe(PlanObserver::class);
@@ -98,14 +109,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         \Illuminate\Support\Facades\Blade::directive('voicraUrl', function ($expression) {
-            return "<?php 
-                \$url = \Illuminate\Support\Facades\Storage::disk('s3')->temporaryUrl($expression, now()->addHour());
-                if (config('app.env') === 'local') {
-                    echo str_replace('http://minio:9000', 'http://localhost:9002', \$url);
-                } else {
-                    echo \$url;
-                }
-            ?>";
+            return "<?php echo route('media.stream', ['path' => trim(\$expression, \"'\")]); ?>";
         });
     }
 }

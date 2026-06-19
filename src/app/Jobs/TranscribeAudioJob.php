@@ -26,7 +26,7 @@ class TranscribeAudioJob implements ShouldQueue
     ) {
         // Pin to the redis connection Horizon supervises (the app default is
         // 'database', which Horizon does not process).
-        $this->onConnection('redis')->onQueue('transcription');
+                $this->onConnection('redis')->onQueue('transcription');
     }
 
     /**

@@ -31,6 +31,7 @@ class Plan extends Model
         'has_yearly',
         'max_personas',
         'max_voice_minutes',
+        'has_memory_feature',
         'trial_days',
         'cta_label',
         'cta_sublabel',
@@ -52,6 +53,7 @@ class Plan extends Model
         'sort_order' => 'integer',
         'max_personas' => 'integer',
         'max_voice_minutes' => 'integer',
+        'has_memory_feature' => 'boolean',
         'trial_days' => 'integer',
     ];
 

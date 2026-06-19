@@ -10,6 +10,7 @@ use App\Services\SessionGuardService;
 use App\Services\SubscriptionQuotaService;
 use App\Services\CrisisInterventionService;
 use App\Jobs\SynthesizeVoiceJob;
+use App\Jobs\ExtractConversationMemoriesJob;
 use App\Jobs\ProcessVoiceNoteJob;
 use App\Models\AuditLog;
 use Livewire\Component;
@@ -642,9 +643,34 @@ class ConversationChat extends Component
         $this->showCrisisBanner = false;
     }
 
+    /**
+     * Whether the current user's plan supports persistent memory.
+     *
+     * Drives the "Memory Active" / "Upgrade" badge in the chat header.
+     * Returns false for users who previously had a paid plan but downgraded.
+     *
+     * @return bool
+     */
+    public function getHasMemoryProperty(): bool
+    {
+        return (bool) (auth()->user()?->currentPlan?->has_memory_feature ?? false);
+    }
+
     public function endConversation(): void
     {
-        $this->conversation?->end();
+        if ($this->conversation) {
+            // Mark conversation as ended.
+            $this->conversation->update(['ended_at' => now()]);
+
+            // Dispatch memory extraction job for paid users with memory feature.
+            // The job itself also checks the plan gate, but we avoid dispatching
+            // entirely for free users to save queue resources.
+            if (auth()->user()?->currentPlan?->has_memory_feature ?? false) {
+                ExtractConversationMemoriesJob::dispatch($this->conversation)
+                    ->onQueue('memories');
+            }
+        }
+
         $this->redirect(route('dashboard'));
     }
 

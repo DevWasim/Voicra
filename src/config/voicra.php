@@ -185,4 +185,30 @@ return [
         'vad_silence_threshold' => env('LIVE_CALL_VAD_SILENCE_THRESHOLD', 0.015),
         'max_chunk_accumulation_seconds' => env('LIVE_CALL_MAX_CHUNK_ACCUMULATION_SECONDS', 30),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Persistent User Memory Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Cross-session user memory that lets the AI remember facts about the user
+    | across conversations. Gated behind paid plans with has_memory_feature.
+    |
+    */
+    'persistent_memory' => [
+        'groq_api_key'  => env('GROQ_API_KEY'),
+        'gemini_api_key' => env('GEMINI_API_KEY'),
+        // Maximum tokens of memory text injected into the system prompt.
+        'max_prompt_tokens' => env('VOICRA_MEMORY_MAX_PROMPT_TOKENS', 2000),
+        // Maximum number of combined (core + contextual) memories in the prompt.
+        'max_prompt_memories' => env('VOICRA_MEMORY_MAX_PROMPT_ENTRIES', 25),
+        // Redis cache TTL in seconds for core memories.
+        'core_cache_ttl' => env('VOICRA_MEMORY_CORE_CACHE_TTL', 300),
+        // Redis cache TTL in seconds for contextual (input-specific) memories.
+        'contextual_cache_ttl' => env('VOICRA_MEMORY_CONTEXTUAL_CACHE_TTL', 60),
+        // Minimum importance score for core memories.
+        'core_importance_threshold' => env('VOICRA_MEMORY_CORE_THRESHOLD', 0.80),
+        // Monthly summarization threshold (pairs with more memories get consolidated).
+        'summarization_threshold' => env('VOICRA_MEMORY_SUMMARIZATION_THRESHOLD', 50),
+    ],
 ];

@@ -9,7 +9,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -18,6 +17,11 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Str;
 
+/**
+ * PlanResource.
+ *
+ * Manage pricing plans and their associated limits/features.
+ */
 class PlanResource extends Resource
 {
     protected static ?string $model = Plan::class;
@@ -60,7 +64,7 @@ class PlanResource extends Resource
                     ]),
 
                 Section::make('Paddle Billing')
-                    ->description('Paddle Price IDs from your Paddle dashboard. These are the ONLY place price IDs should be stored.')
+                    ->description('Paddle Price IDs from your Paddle dashboard.')
                     ->columns(2)
                     ->schema([
                         TextInput::make('paddle_price_id_monthly')
@@ -74,7 +78,7 @@ class PlanResource extends Resource
                         TextInput::make('trial_days')
                             ->numeric()
                             ->default(0)
-                            ->helperText('Number of trial days for this plan (0 = no trial)'),
+                            ->helperText('Number of trial days for this plan'),
                     ]),
 
                 Section::make('Feature Limits')
@@ -84,11 +88,15 @@ class PlanResource extends Resource
                         TextInput::make('max_personas')
                             ->numeric()
                             ->nullable()
-                            ->helperText('Max memorial personas. Empty = unlimited.'),
+                            ->helperText('Max memorial personas.'),
                         TextInput::make('max_voice_minutes')
                             ->numeric()
                             ->nullable()
-                            ->helperText('Max voice minutes per month. Empty = unlimited.'),
+                            ->helperText('Max voice minutes per month.'),
+                        Toggle::make('has_memory_feature')
+                            ->label('Persistent User Memory')
+                            ->helperText('Paid subscribers can have the AI remember them across voice sessions')
+                            ->columnSpan('full'),
                     ]),
 
                 Section::make('Display Settings')
@@ -106,7 +114,7 @@ class PlanResource extends Resource
                             ->default(false),
                         Toggle::make('is_active')
                             ->default(true)
-                            ->helperText('Inactive plans are hidden from the pricing page'),
+                            ->helperText('Inactive plans are hidden'),
                         Textarea::make('testimonial_text')
                             ->columnSpanFull(),
                         TextInput::make('testimonial_avatar')
@@ -166,16 +174,6 @@ class PlanResource extends Resource
                 Tables\Columns\TextColumn::make('annual_price')
                     ->money('usd')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('paddle_price_id_monthly')
-                    ->label('Paddle Monthly')
-                    ->limit(20)
-                    ->copyable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('paddle_price_id_yearly')
-                    ->label('Paddle Yearly')
-                    ->limit(20)
-                    ->copyable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('max_personas')
                     ->label('Personas')
                     ->default('∞'),
@@ -200,8 +198,7 @@ class PlanResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make()
-                    ->modalDescription('Are you sure you want to delete this plan? This will remove the plan and all its features permanently and will affect any users currently on this plan.'),
+                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

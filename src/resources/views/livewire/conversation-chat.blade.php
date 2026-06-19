@@ -224,6 +224,25 @@
                 <span class="text-[10px] font-bold text-[#F59E0B] uppercase tracking-widest">Listening</span>
             </div>
 
+            {{-- Memory Feature Badge --}}
+            @if($this->hasMemory)
+                {{-- Paid user: Memory Active badge --}}
+                <div class="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 shadow-[0_0_10px_rgba(16,185,129,0.1)] cursor-default"
+                     title="I remember you across conversations">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_5px_rgb(52,211,153)] animate-pulse"></span>
+                    <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Memory Active</span>
+                </div>
+            @else
+                {{-- Free user: Locked upgrade badge --}}
+                <button type="button"
+                        wire:click="openUpgrade"
+                        class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 flex items-center gap-2 hover:bg-white/10 transition-colors cursor-pointer"
+                        title="Upgrade your plan to enable persistent memory">
+                    <svg class="w-3.5 h-3.5 text-white/40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <span class="text-[10px] font-medium text-white/40 uppercase tracking-wider">Memory</span>
+                </button>
+            @endif
+
             {{-- Settings Button --}}
             <button type="button" @click="$dispatch('open-settings-modal')" class="w-10 h-10 flex items-center justify-center rounded-full text-white/50 hover:text-[#F59E0B] hover:bg-[#F59E0B]/10 transition-all cursor-pointer" aria-label="Settings">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>

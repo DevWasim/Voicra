@@ -62,3 +62,12 @@ Schedule::command('voicra:reset-monthly-conversations')
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/reset-monthly-conversations.log'))
     ->emailOutputOnFailure(config('mail.admin_email'));
+
+// ── Persistent User Memory: Monthly memory bank consolidation ──
+// Finds user–persona pairs with >50 memories and condenses them to ≤20
+// high-importance summary facts using Groq LLM. Keeps the memory bank lean.
+Schedule::job(new \App\Jobs\SummarizeUserMemoriesJob)
+    ->monthly()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->appendOutputTo(storage_path('logs/summarize-user-memories.log'));

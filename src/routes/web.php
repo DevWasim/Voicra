@@ -81,4 +81,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Voice pipeline polling endpoints
     Route::get('/voice/progress/{personaId}', [\App\Http\Controllers\ProgressController::class, 'cloneProgress'])->name('voice.progress');
     Route::get('/voice/enhance/{personaId}', [\App\Http\Controllers\ProgressController::class, 'enhanceStatus'])->name('voice.enhance.status');
+
+    // Proxy media (images, avatars) to avoid exposing MinIO or dealing with mismatched signatures
+    Route::get('/media/{path}', [\App\Http\Controllers\MediaController::class, 'stream'])
+        ->where('path', '.*')
+        ->name('media.stream');
 });

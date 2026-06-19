@@ -115,11 +115,42 @@ class User extends Authenticatable
     }
 
     /**
+     * User's persistent cross-session memories.
+     *
+     * @return HasMany<UserMemory>
+     */
+    public function memories(): HasMany
+    {
+        return $this->hasMany(UserMemory::class);
+    }
+
+    /**
+     * Whether the user's current plan supports persistent cross-session memory.
+     *
+     * This is a convenience method that checks the plan's has_memory_feature flag.
+     * For gate-level checks, use Gate::allows('use-memory') instead.
+     *
+     * @return bool
+     */
+    public function hasMemoryFeature(): bool
+    {
+        return (bool) ($this->currentPlan?->has_memory_feature ?? false);
+    }
+
+    /**
      * The Plan this user is currently subscribed to (set by webhook).
      */
     public function currentPlan(): BelongsTo
     {
         return $this->belongsTo(Plan::class, 'current_plan_id');
+    }
+
+    /**
+     * Alias for currentPlan to satisfy the activePlan interface.
+     */
+    public function activePlan(): BelongsTo
+    {
+        return $this->currentPlan();
     }
 
     public function getActivitylogOptions(): LogOptions
